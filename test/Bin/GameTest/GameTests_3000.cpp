@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <set>
 #include <string>
 #include <utility>
@@ -100,9 +101,8 @@ GAME_TEST(Issues, Issue3015) {
     engine->config->gameplay.SpawnCountMultiplier.setValue(2);
     game.startNewGame();
     test.startTaping();
-    pParty->_questBits.set(QBIT_TOLBERTI_ASSASSINATION_ACTIVE);
+    pParty->_questBits.set(QBIT_TOLBERTI_ASSASSINATION_ACTIVE); // Without it the door opens the Hostel.
     game.teleportTo(MAP_PIT, Vec3f(-7558, -6672, 59), 180); // In front of Tolberti's door.
-    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressGuiButton("Transition_Yes");

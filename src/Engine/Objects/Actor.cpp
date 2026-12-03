@@ -4162,7 +4162,7 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
 /**
  * Monsters that a spawn point spawns.
  */
-struct SpawnPointEncounter {
+struct RolledEncounter {
     const SpawnPoint *spawn = nullptr;
     std::string baseInternalName;
     int monsterCategoryOddsSet = 0; // Row of `word_4E8152` to roll each monster's A, B or C variant from, 0 spawns `baseInternalName` as is.
@@ -4173,12 +4173,12 @@ struct SpawnPointEncounter {
 /**
  * @param mapData                       Map whose encounter table the spawn point refers to.
  * @param spawn                         Actor spawn point.
- * @param monsterCatMod                 Added to the map's odds of the stronger variants.
- * @param countOverride                 Number of monsters to spawn, 0 to roll it from the encounter table.
+ * @param monsterCatMod                 Added to the map's row of `word_4E8152`, higher rows roll more B and C variants.
+ * @param countOverride                 Number of monsters to spawn, 0 for the spawn point's own count.
  * @return                              Monsters the spawn point spawns before `spawn_count_multiplier` applies, or
  *                                      `std::nullopt` if it spawns none.
  */
-static std::optional<SpawnPointEncounter> rollEncounter(MapData *mapData, const SpawnPoint &spawn, int monsterCatMod, int countOverride) {
+static std::optional<RolledEncounter> rollEncounter(const MapData *mapData, const SpawnPoint &spawn, int monsterCatMod, int countOverride) {
     assert(spawn.type == OBJECT_Actor);
 
     char v8;               // zf@5
@@ -4254,25 +4254,28 @@ static std::optional<SpawnPointEncounter> rollEncounter(MapData *mapData, const 
             return std::nullopt; // MM6, MM7 and MM8 all have spawn points outside the level, vanilla MM7 spawns nothing there.
     }
 
-    return SpawnPointEncounter{&spawn, std::move(baseInternalName), monsterCategoryOddsSet, pSector, NumToSpawn};
+    return RolledEncounter{&spawn, std::move(baseInternalName), monsterCategoryOddsSet, pSector, NumToSpawn};
 }
 
+/**
+ * @param count                         Number of monsters before `spawn_count_multiplier` applies.
+ * @return                              `count` times the multiplier, rounded up and at least 1.
+ */
 static int multipliedSpawnCount(int count) {
     return std::max(1, static_cast<int>(std::ceil(count * engine->config->gameplay.SpawnCountMultiplier.value())));
 }
 
 /**
  * @param encounter                     Encounter returned by `rollEncounter`.
- * @param count                         Number of monsters to spawn.
+ * @param count                         Number of monsters to spawn, used instead of `encounter.count`.
  * @param aggro                         Whether to flag the monsters with `ACTOR_AGGRESSOR`.
  */
-static void spawnRolledEncounter(const SpawnPointEncounter &encounter, int count, int aggro) {
+static void spawnRolledEncounter(const RolledEncounter &encounter, int count, bool aggro = false) {
     const SpawnPoint *spawn = encounter.spawn;
     const std::string &baseInternalName = encounter.baseInternalName;
     int monsterCategoryOddsSet = encounter.monsterCategoryOddsSet;
     int pSector = encounter.sectorId;
 
-    // spawning loop
     std::string fullInternalName = baseInternalName;
     for (int i = 0; i < count; ++i) {
         Actor *pMonster = AllocateActor();
@@ -4360,25 +4363,25 @@ static void spawnRolledEncounter(const SpawnPointEncounter &encounter, int count
 
 //----- (0044F57C) --------------------------------------------------------
 void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int monsterCatMod, int countOverride, int aggro) {
-    if (std::optional<SpawnPointEncounter> encounter = rollEncounter(mapData, *spawn, monsterCatMod, countOverride))
+    if (std::optional<RolledEncounter> encounter = rollEncounter(mapData, *spawn, monsterCatMod, countOverride))
         spawnRolledEncounter(*encounter, multipliedSpawnCount(encounter->count), aggro);
 }
 
 void spawnAtSpawnPoints(MapData *mapData, std::span<SpawnPoint> spawns) {
-    std::vector<std::pair<SpawnPointEncounter, int>> extras;
+    std::vector<std::pair<RolledEncounter, int>> extras;
     for (SpawnPoint &spawn : spawns) {
         if (spawn.type != OBJECT_Actor) {
             SpawnRandomTreasure(mapData, &spawn);
-        } else if (std::optional<SpawnPointEncounter> encounter = rollEncounter(mapData, spawn, 0, 0)) {
-            int count = multipliedSpawnCount(encounter->count);
-            spawnRolledEncounter(*encounter, std::min(count, encounter->count), 0);
-            if (count > encounter->count)
-                extras.emplace_back(std::move(*encounter), count - encounter->count);
+        } else if (std::optional<RolledEncounter> encounter = rollEncounter(mapData, spawn, 0, 0)) {
+            int totalCount = multipliedSpawnCount(encounter->count);
+            spawnRolledEncounter(*encounter, std::min(totalCount, encounter->count));
+            if (totalCount > encounter->count)
+                extras.emplace_back(*encounter, totalCount - encounter->count);
         }
     }
 
-    for (const auto &[encounter, count] : extras)
-        spawnRolledEncounter(encounter, count, 0);
+    for (const auto &[encounter, extraCount] : extras)
+        spawnRolledEncounter(encounter, extraCount);
 }
 
 void evaluateAoeDamage() {
