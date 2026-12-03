@@ -14,6 +14,46 @@ grep for the TODO text before starting on one.
 | design | 141 | Needs a maintainer decision. |
 | unclear | 2 | Meaning could not be determined. |
 
+## Possible bugs
+
+Bugs the triage turned up next to a TODO, tracked here until each one has an issue and a fix. "Unchecked" means the
+finding comes from reading OpenEnroth's code alone, nobody has looked at vanilla or run the game yet.
+
+- [ ] `src/Engine/Objects/Character.cpp:1160`: the Lich immunity in `CalculateIncommingDamage` never fires.
+  - Status: Confirmed in mm7.exe and by a game test. Issue #3061, fix on branch `fix/lich-immunity`.
+  - Finding: The check compares damage types 0..12 with attribute ids 14, 15 and 33. Vanilla MM7 instead returns 0 for
+    a Lich whose resistance to the damage type is at least 200 (0x48D501), and promotion sets Mind and Body to 200.
+- [ ] `src/Engine/Objects/Character.cpp:1200`: luck halves damage that vanilla never halves.
+  - Status: Checked in mm7.exe and mm8.exe, not yet in the game.
+  - Finding: OpenEnroth rolls the four halving checks whenever the luck bonus plus the resistance is positive. Vanilla
+    MM7 (0x48D51C) and MM8 (0x48E9D0) skip them when the resistance is 0. So in OpenEnroth a lucky character can halve
+    Physical, Magic, Light, Dark and Energy damage, and any element they have no resistance to.
+- [ ] `src/Engine/Graphics/Indoor.cpp:1581`: `ProcessPartyCollisionsBLV` can leave the face id at -1.
+  - Status: Unchecked.
+  - Finding: `GetIndoorFloorZ` writes -1 on an out-of-bounds step, and the footstep sound code above the TODO then reads
+    `faces[-1]`.
+- [ ] `src/GUI/UI/UIPopup.cpp:1760`: right-clicking an item in a chest uses the wrong grid offset for some chests.
+  - Status: Unchecked.
+  - Finding: The offset is hardcoded to (42, 34), while chest types 1, 2 and 6 use (18, 30), so right-click describes
+    the wrong item in those chests.
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:2473`: `DrawOutdoorBuildings` looks a missing texture up in the
+  wrong map.
+  - Status: Unchecked.
+  - Finding: The fallback branch searches `bsptexmap` instead of `outbuildtexmap`.
+- [ ] `src/Engine/Graphics/TurnBasedOverlay.cpp:91`: the movement icon index runs past the end of its array.
+  - Status: Unchecked.
+  - Finding: `5 - uActionPointsLeft / 26` is 5 at zero action points, one past the five-entry `_movementIconIds`.
+- [ ] `src/Engine/Objects/Monsters.cpp:146`: archers never shoot their flaming arrows.
+  - Status: Unchecked.
+  - Finding: The "FireAr" second attack of Archer A, B and C parses to no missile.
+- [ ] `src/Engine/Objects/Monsters.cpp:105`: "Ener" attacks deal Earth damage.
+  - Status: Known, the TODO itself says so. Unchecked in the game.
+  - Finding: 11 MM7 monsters attack with "Ener", which the parser maps to Earth.
+- [ ] `src/Engine/Objects/Monsters.cpp:441`: death explosions ignore their damage type.
+  - Status: Unchecked.
+  - Finding: The type sits in the third field of the explode cell ("light", "fire", "earth" in MM7), but the parser
+    reads the first, so every explosion is Physical.
+
 ## stale (15)
 
 - [ ] `src/Application/GameWindowHandler.cpp:289`: many of hardcoded keys below should be moved out of there and made configurable
@@ -1282,10 +1322,12 @@ grep for the TODO text before starting on one.
   - Why: MM7 npcprof.txt excludes armor from the Alchemist, but the exact vanilla bound must come from the exe.
   - Tags: behavior · exe-research
 - [ ] `src/Engine/Objects/Character.cpp:1160` (captainurist): these are some weird casts to CharacterAttributeType
+  - In flight: issue #3061, branch `fix/lich-immunity`.
   - Fix: Compare against DAMAGE_MIND, DAMAGE_BODY and DAMAGE_SPIRIT once mm7.EXE 0x48D4B3 confirms which damage types liches ignore.
   - Why: The casts compare DamageType 0..12 with attributes 14, 15 and 33, so the lich immunity never fires today, and fixing it makes liches immune to whole schools, which needs vanilla confirmation and a test.
   - Tags: behavior · exe-research, game-test · group lich-immunity
 - [ ] `src/Engine/Objects/Character.cpp:1164` (_): determine if spirit resistance should be handled by body res. modifier
+  - In flight: issue #3061, branch `fix/lich-immunity`.
   - Fix: Decide the spirit case while fixing the lich immunity check above, from the same exe reading.
   - Why: Same dead condition as the line above, so it can only be settled together with it.
   - Tags: behavior · exe-research, game-test · group lich-immunity
