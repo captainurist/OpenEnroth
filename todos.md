@@ -20,7 +20,7 @@ Bugs the triage turned up next to a TODO, tracked here until each one has an iss
 finding comes from reading OpenEnroth's code alone, nobody has looked at vanilla or run the game yet.
 
 - [ ] `src/Engine/Objects/Character.cpp:1160`: the Lich immunity in `CalculateIncommingDamage` never fires.
-  - Status: Confirmed in mm7.exe and by a game test. Issue #3061, fix on branch `fix/lich-immunity`.
+  - Status: Confirmed in mm7.exe and by a game test. Issue #3061, PR #3062.
   - Finding: The check compares damage types 0..12 with attribute ids 14, 15 and 33. Vanilla MM7 instead returns 0 for
     a Lich whose resistance to the damage type is at least 200 (0x48D501), and promotion sets Mind and Body to 200.
 - [ ] `src/Engine/Objects/Character.cpp:1200`: luck halves damage that vanilla never halves.
@@ -53,6 +53,11 @@ finding comes from reading OpenEnroth's code alone, nobody has looked at vanilla
   - Status: Unchecked.
   - Finding: The type sits in the third field of the explode cell ("light", "fire", "earth" in MM7), but the parser
     reads the first, so every explosion is Physical.
+- [ ] `src/Application/GameWindowHandler.cpp:293`: the window mode key ignores the movie guard.
+  - Status: Checked in the code, not in the game. Found in the review of PR #3063.
+  - Finding: The `INPUT_ACTION_TOGGLE_WINDOW_MODE` check at the top of `OnKey` returns early, so the two later checks
+    with `&& !pMovie_Track`, in the Arcomage and default branches, never run, and the key toggles window mode while a
+    movie plays.
 
 ## stale (15)
 
@@ -1322,12 +1327,12 @@ finding comes from reading OpenEnroth's code alone, nobody has looked at vanilla
   - Why: MM7 npcprof.txt excludes armor from the Alchemist, but the exact vanilla bound must come from the exe.
   - Tags: behavior · exe-research
 - [ ] `src/Engine/Objects/Character.cpp:1160` (captainurist): these are some weird casts to CharacterAttributeType
-  - In flight: issue #3061, branch `fix/lich-immunity`.
+  - In flight: issue #3061, PR #3062.
   - Fix: Compare against DAMAGE_MIND, DAMAGE_BODY and DAMAGE_SPIRIT once mm7.EXE 0x48D4B3 confirms which damage types liches ignore.
   - Why: The casts compare DamageType 0..12 with attributes 14, 15 and 33, so the lich immunity never fires today, and fixing it makes liches immune to whole schools, which needs vanilla confirmation and a test.
   - Tags: behavior · exe-research, game-test · group lich-immunity
 - [ ] `src/Engine/Objects/Character.cpp:1164` (_): determine if spirit resistance should be handled by body res. modifier
-  - In flight: issue #3061, branch `fix/lich-immunity`.
+  - In flight: issue #3061, PR #3062.
   - Fix: Decide the spirit case while fixing the lich immunity check above, from the same exe reading.
   - Why: Same dead condition as the line above, so it can only be settled together with it.
   - Tags: behavior · exe-research, game-test · group lich-immunity
