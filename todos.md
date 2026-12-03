@@ -1,2485 +1,2536 @@
-# TODOs
-
-Every `TODO` in `src/` and `test/` as of `23f7cce94ce` (Move CI to ubuntu 26.04, drop the gcc-15 source build (#2659)). 697 were triaged at `1d460fb7b41`, the ones master resolved since are ticked, and the ones master added since were triaged on 2026-08-30.
-Each one was read in context and rated by how much work fixing it actually is.
-This file is a worklist - tick entries off as they land.
-
-The rating is a starting point, not a verdict. An entry rated easy can still turn out to hide a design
-question once you open the file, and a design one can turn out to have an obvious answer. Line numbers
-are as of `1d460fb7b41`, or `23f7cce94ce` for the entries added on 2026-08-30, and drift as the code changes; `git grep` for the TODO text if one does not match.
-
-## Counts
-
-| tier | count | what it means |
-|---|---:|---|
-| Trivial | 40 | Mechanical, minutes of work, no behavior risk. |
-| Easy | 168 | Localized fix in one file or function, clear what to do, low risk. |
-| Stale | 7 | Already done or obsolete - the comment itself is the thing to delete. |
-| Medium | 190 | Clear goal, but touches several files or needs care and tests. |
-| Hard | 22 | Significant refactor or deep investigation. |
-| Design | 284 | Blocked on a decision, missing data, or original-game research. |
-| Unclear | 1 | Meaning could not be determined from the code. |
-| **total** | **712** | |
-
-By subsystem:
-
-| subsystem | count |
-|---|---:|
-| `src/Engine` | 500 |
-| `src/GUI` | 92 |
-| `src/Application` | 29 |
-| `src/Library` | 24 |
-| `src/Media` | 12 |
-| `src/Io` | 11 |
-| `src/Utility` | 8 |
-| `src/Arcomage` | 7 |
-| `src/Scripting` | 7 |
-| `test/Bin` | 3 |
-| `src/Bin` | 2 |
-| `test/Testing` | 2 |
-
-## Trivial (40)
-
-_Mechanical, minutes of work, no behavior risk._
-
-### `src/Arcomage/Arcomage.cpp`
-
-- [x] **2685** - TODO(pskelton): translate comments to English
-  - GameResultsApply is full of Russian comments (e.g. 'проверка построена ли башня'); mechanically translate them in place, no code change.
-- [ ] **421** - TODO(pskelton): hardcoded 640x480 screen bounds
-  - Only the two magic 639/479 comparisons in DrawSparks are left of the old "Hardcoded limit checks need changing" TODO (the 10/150 loop limits already use .size()); Arcomage already reads render->GetRenderDimensions() for card spacing (lines 1693/1807/1991), so bound the sparks by a Recti(0, 0, dims.w, dims.h).contains(pos) check or name the logical 640x480 canvas as a constant.
-
-### `src/Engine/Evt/EvtInstruction.cpp`
-
-- [ ] **311** - TODO
-  - In getVariableSetStr, replace the numeric placeholder for VAR_CircusPrises with a named string matching sibling cases, e.g. fmt::format("CircusPrises, {}", value).
-- [ ] **319** - TODO
-  - For VAR_Unknown1 in getVariableSetStr, emit fmt::format("Unknown1, {}", value) to match sibling style; identifying what the variable actually is would be a separate research task.
-- [ ] **634** - TODO
-  - In getVariableCompareStr, replace the placeholder for VAR_CircusPrises with e.g. fmt::format("CircusPrises >= {}", value) matching sibling cases.
-- [ ] **642** - TODO
-  - For VAR_Unknown1 in getVariableCompareStr, emit fmt::format("Unknown1 >= {}", value) to match sibling style; the variable's real meaning is a separate research question.
-
-### `src/Engine/Evt/EvtInterpreter.cpp`
-
-- [x] **582** - TODO: seems unused
-  - EVENT_SpecialJump is already confirmed absent from game data at EvtInstruction.cpp:1185 ("not present in used MM7 data"); replace the tentative comment with that definitive note and keep the assert(false).
-- [x] **586** - TODO: seems unused
-  - EVENT_IsTotalBountyHuntingAwardInRange is confirmed unused at EvtInstruction.cpp:1188; reword the comment to the definitive "not present in used MM7 data" note, keeping the assert.
-- [x] **590** - TODO: seems unused
-  - EVENT_IsNPCInParty is confirmed unused at EvtInstruction.cpp:1191; same fix - replace "seems unused" with the definitive note matching EvtInstruction.cpp.
-
-### `src/Engine/Graphics/Camera.cpp`
-
-- [ ] **308** - TODO(yoctozepto): just have this as a global constant instead of random vars/4 around
-  - Add a constexpr int (e.g. kFrustumPlaneCount = 4) in Camera.h and replace the local NumFrustumPlanes const and the magic 4s at frustum call sites/array sizes.
-
-### `src/Engine/Graphics/Indoor.cpp`
-
-- [x] **442** - TODO(pskelton): these arent face normals - they are texture shift vectors
-  - Pure rename: BLVFace::_get_normals has a single caller (Indoor.cpp:713) and one declaration (Indoor.h:93) — rename to something like getTextureAxes(outU, outV) and fix the comment.
-
-### `src/Engine/Graphics/LightmapBuilder.cpp`
-
-- [x] **3** - TODO(pskelton): rename - lighting functions
-  - Nothing in this file builds lightmaps any more (it holds GetActorTintColor, GetLightLevelAtPoint, the light stacks); git mv LightmapBuilder.cpp/.h to e.g. Lighting.cpp/.h and update the 10 #include sites plus src/Engine/Graphics/CMakeLists.txt.
-
-### `src/Engine/Graphics/LightmapBuilder.h`
-
-- [x] **3** - TODO(pskelton): rename - lighting functions
-  - Header half of the same rename as LightmapBuilder.cpp:3; the header only declares the light stacks and three lighting helpers, so renaming it to Lighting.h costs one CMakeLists edit and 10 include updates.
-
-### `src/Engine/Graphics/LocationInfo.h`
-
-- [ ] **4** - TODO(captainurist): this isn't graphics, it belongs in Engine/ rather than Engine/Graphics/.
-  - git mv to Engine/LocationInfo.h, fix the CMakeLists entry and the four includes (Indoor.h:19, LocationFunctions.h:5, Outdoor.h:15 use the relative "LocationInfo.h", Temple.cpp:13 the full path); fold it into the Map- rename in the line-3 entry if that lands first.
-
-### `src/Engine/Graphics/LocationTime.h`
-
-- [x] **8** - TODO(captainurist): rename to smth like MapTime.
-  - Target name is already given: rename struct LocationTime to MapTime and the file to MapTime.h, touching ~11 files (Indoor.h/Outdoor.h members, LocationTime_MM7 snapshot pair, SaveLoad.cpp, Evt/Processor.cpp) with no behaviour change.
-
-### `src/Engine/Graphics/Outdoor.cpp`
-
-- [x] **1862** - TODO(pskelton): drop this
-  - sub_47C3D7_get_fog_specular has zero callers - the only two hits in the tree are its definition here and the declaration in Outdoor.h:116; delete both.
-- [x] **1945** - TODO(pskelton): move this - used both indoors and out
-  - TeleportToStartingPoint has exactly two callers (Outdoor.cpp:1820 and Indoor.cpp:1063); move the body plus the Outdoor.h:119 declaration into a level-neutral home such as src/Engine/TeleportPoint.cpp/.h and fix the two includes.
-
-### `src/Engine/Objects/Character.cpp`
-
-- [x] **3615** - TODO(_) change pValue to long long
-  - experience is uint64_t and pValue is int, but line 3570 already asserts pValue >= 0 and the value originates from a 32-bit EVT script field (EvtInterpreter.cpp:138/301), so widening buys nothing; either add an explicit cast for clarity or just delete the comment.
-
-### `src/Engine/Objects/Item.cpp`
-
-- [x] **638** - TODO(captainurist): what is this code about? ^
-  - Item::IsRegularEnchanmentForAttribute has zero callers and a fully commented-out body that unconditionally returns false - delete the function (Item.cpp:632-640) together with its declaration at Item.h:42.
-
-### `src/Engine/Objects/ItemEnums.h`
-
-- [x] **1038** - TODO(captainurist): come up with a better name for this value.
-  - ITEM_TYPE_NONE has only 4 references in the tree (its definition, the ITEM_TYPE_LAST alias, ItemTable.cpp:146 fallback, ItemEnumFunctions.h:265); rename to ITEM_TYPE_MISC (ores/quest items are 'miscellaneous', not 'none') with a global find/replace.
-
-### `src/Engine/Objects/Monsters.cpp`
-
-- [x] **513** - TODO(captainurist): get rid of magic numbers in txt deserialization.
-  - 264 is exactly MONSTER_ULTRA_DRAGON_C (the last real monster; rows 265-276 in monsters.txt are the unused cat/chicken/dog/rat); replace the literal with `std::to_underlying(MONSTER_ULTRA_DRAGON_C)` or a named MONSTER_LAST_REAL alias in MonsterEnums.h.
-
-### `src/Engine/Objects/SpriteObject.cpp`
-
-- [x] **772** - TODO(Nik-RE-dev): unreachable, these cases does not process this sprite type
-  - Confirmed dead: the case only covers the nine elemental bolts, and updateSpriteOnImpact() at line 766 has already rewritten object->spriteId to the impact sprite, so the comparison can never be true - delete lines 771-774 (the always-true twin check at line 811 deserves the same treatment).
-
-### `src/Engine/Party.cpp`
-
-- [x] **838** - drop unsigned
-  - Change `GivePartyExp(unsigned int pEXPNum)` to `int` in Party.h:123 and Party.cpp:840 and drop the `static_cast<int>(pEXPNum)` at line 851; the existing `if (pEXPNum > 0)` already guards negatives, and all 5 call sites pass ints.
-
-### `src/Engine/Spells/CastSpellInfo.cpp`
-
-- [x] **996** - TODO(Nik-RE-dev): condition is always false
-  - j,k are in [-512,511] and originHeight-2500 is in [-2500,-1501], so the vector length is always >= 1501 > 1.0f; delete the if-branch and keep only the atan2 else-branch.
-- [x] **1200** - TODO(Nik-RE-dev): condition is always false
-  - Identical copy of the meteor-shower code for Starburst; same bounds argument, so delete the dead if-branch and keep the atan2 computation.
-
-### `src/Engine/Tables/NPCTable.cpp`
-
-- [x] **58** - TODO(Nik-RE-dev): move out of table back to Engine/Objects/NPC.cpp
-  - Move setNPCNamesOnLoad() to NPC.cpp as a free function alongside the other pNPCStats-based helpers (getNPCData, PartyHasDragon), qualifying the two member accesses as pNPCStats->pNPCData / pNPCStats->pNPCUnicNames; the only caller is Engine.cpp:560.
-- [x] **78** - TODO(captainurist): just make this 1-based too?
-  - pNPCUnicNames has exactly three uses, all in NPCTable.cpp: grow the array in NPCTable.h:128 from 500 to 501 and drop the `- 1` at lines 61, 77 and 78.
-
-### `src/Engine/Time/Timer.h`
-
-- [x] **51** - TODO(captainurist): pAnimTimer?
-  - Pure rename: pMiscTimer has 59 references and is only used for UI/portrait/icon animation (UIGame.cpp, UIPartyCreation.cpp, its own tick() at Game.cpp:1575 is commented "used for animations"), so sed it to pAnimTimer.
-- [x] **54** - TODO(captainurist): pGameTimer?
-  - Pure rename of the global driving game logic/physics dt: 119 references, mechanical sed of pEventTimer -> pGameTimer with no semantic change.
-
-### `src/Engine/mm7_data.cpp`
-
-- [ ] **8** - TODO(pskelton): move me - to spellfxrendere.h?
-  - Move the sphereVertPos and sphereVertInd definitions out of mm7_data.cpp into SpellFxRenderer.cpp — they are already declared in SpellFxRenderer.h:19-20 and used only by SpellFxRenderer.cpp:119-128.
-
-### `src/Engine/stru314.h`
-
-- [ ] **5** - TODO(captainurist): this is a facet plane plus a decal basis - rename the struct and its field_* members accordingly.
-  - Contained rename: the only users are stru314.cpp, DecalBuilder.cpp (static_FacePlane at 67, the FacetNormals parameter, field_10/field_1C at 119-125), the DecalBuilder.h forward declaration and signature, and two CMakeLists lines; e.g. DecalBasis { Vec3f normal, u, v; float dist; } with the file renamed to match, and the "facet normals face / wall / celings" trailing comment dropped.
-
-### `src/GUI/GUIButton.h`
-
-- [x] **35** - TODO(Nik-RE-dev): rename properly. In most cases it is a hover hint for status bar.
-  - Rename the field to `label` (it is not only a hint — UIDialogue.cpp:292-313 draws it as the visible dialogue option text) across its 14 references in GUIWindow.cpp, UIGame.cpp, UIDialogue.cpp and UIHouses.cpp.
-
-### `src/GUI/UI/NPCTopics.cpp`
-
-- [x] **285** - TODO(pskelton) :: extract this common teleport to func
-  - The identical 5-line block (pos = Vec3f(3849, 5770, 1); velocity = {}; uFallStartZ = 1; _viewYaw = 512; _viewPitch = 0) appears at lines 255-259 and 285-289 in the same file; hoist it into a file-local `static void teleportPartyToArena()` and call it from both.
-
-### `src/GUI/UI/UIBooks.cpp`
-
-- [x] **100** - TODO(pskelton): make a constant for this magic number
-  - The 10 is a frame countdown for the pressed-button overlay; add e.g. `static constexpr int BOOK_BUTTON_CLICK_FRAMES = 10;` next to `_bookButtonClicked` in UIBooks.h and use it here and at the four `_bookButtonClicked == 10` comparisons in Books/AutonotesBook.cpp:205, JournalBook.cpp:85/89, MapBook.cpp:111, QuestBook.cpp:72/79.
-
-### `src/GUI/UI/UIDialogue.cpp`
-
-- [x] **189** - TODO(pskelton): nothing done with fame here?
-  - Party::getPartyFame() (Party.cpp:369-377) only sums character experience and returns a value — no side effects — so the bare `pParty->getPartyFame();` statement is dead; delete the line (it is a leftover of the `#if 0`-ed fame gate above).
-
-### `src/GUI/UI/UIGame.cpp`
-
-- [x] **1716** - TODO(pskelton): this used to check if character had the spell activated - no longer required here ??
-  - The question is answered by GUIWindow_Spellbook::openSpellbook (src/GUI/UI/UISpellbook.cpp:111-122): the button that sends UIMSG_Spellbook_ShowHightlightedSpellInfo is only created for spells with player.bHaveSpell (or debug.AllMagic), so the check is redundant - delete the comment.
-
-### `src/GUI/UI/UIHouses.cpp`
-
-- [ ] **671** - TODO(Nik-RE-dev): looks like this function is not needed anymore
-  - BackToHouseMenu()'s whole body is an unused `pMouse` local plus an `#if 0` block, so it is a no-op: delete the function, its declaration in UIHouses.h:24, and the 9 call sites (Game.cpp:302, Arcomage.cpp:965, UIHouses.cpp:477/486/502/509/514/571/597).
-- [ ] **674** - TODO(Nik-RE-dev): Looks like it's artifact of MM6
-  - This annotates the `#if 0` block inside BackToHouseMenu that hardcodes houseId() == 165 and HOUSE_BODY_GUILD_MASTER_ERATHIA; it is unreachable dead code and goes away with the same deletion as the previous item.
-- [ ] **693** - TODO(captainurist): encapsulate
-  - Wrap the magic formula SoundId(type + 100 * (roomSoundId + 300)) in a named helper (e.g. `SoundId houseSoundId(HouseId, HouseSoundType)` or a method on the room descriptor) and reuse it for the duplicated `pAnimatedRooms[houseTable[h].uAnimationID].uRoomSoundId` guards in UITransition.cpp:164/177.
-
-### `src/Utility/System/NativePath.h`
-
-- [ ] **37** - TODO(captainurist): fromWtf8 / toWtf8 are misnomers, the strings are WTF-8 on Windows only. Rename.
-  - Mechanical sed of 46 references in 12 files (NativePath.cpp/h, PathResolver, OpenEnroth.cpp, DirectoryFileSystem, the test binaries and five _ut files) once a name is picked, e.g. fromString/toString clash with the serialization vocabulary so something like fromPathString/toPathString or fromBytes/toBytes; the class docs already spell out the per-platform semantics, so trim the "named somewhat improperly" paragraph in the same change.
-
-## Easy (168)
-
-_Localized fix in one file or function, clear what to do, low risk._
-
-### `src/Application/Game.cpp`
-
-- [x] **171** - TODO(Nik-RE-dev): should not be an assert but an exception or error message.
-  - Replace the assert with `throw Exception("Invalid starting map '{}'", ...)` — the MAP_INVALID case only happens when gameplay.StartingMap config is bad, and Exception is already used for fatal startup errors (see GameStarter.cpp:172), so a localized one-line change.
-- [x] **1685** - TODO(Nik-RE-dev): should not be an assert but an exception or error message.
-  - Same as line 171: replace the assert on the party-wipe respawn path with `throw Exception(...)` naming the invalid gameplay.StartingMap config value — one-line localized change.
-
-### `src/Application/GameConfig.h`
-
-- [ ] **99** - TODO(captainurist): Move to [audio]?
-  - Move the NoSound entry from the Debug section into the Audio section class and update the `config->debug.NoSound` references; it is a debug flag so silently losing its saved ini value on the section change is acceptable — only needs the maintainer's nod on the question mark.
-
-### `src/Application/GameTraceHandler.cpp`
-
-- [x] **29** - TODO(captainurist): do this properly, trace00001.json, etc.
-  - Localized: probe ufs for the first free traceNNNNN.json/traceNNNNN.mm7 pair (formatted with fmt) and write the recording there instead of the fixed trace.json/trace.mm7 names; all in this one lambda.
-- [x] **56** - TODO(captainurist) : make configurable
-  - Add a KeyConfigEntry (e.g. debug.TraceTriggerKey) to GameConfig and read it here instead of the hardcoded KEY_R; small plumbing to give GameTraceHandler config access (constructor arg or engine->config), and note the broader hotkey-system TODO in the header would subsume this.
-- [x] **61** - TODO(captainurist) : make configurable
-  - Same config entry as line 56 covers this: store the trigger key plus its Ctrl+Shift modifiers in one configurable binding and consult it in both isTriggerKey and isTriggerKeySequence.
-
-### `src/Application/GameWindowHandler.cpp`
-
-- [ ] **588** - TODO: deadzone should be configurable and default should be lowered once we implement proper axis event processing.
-  - The actionable half is small: add a Float config entry (e.g. gamepad deadzone, default 0.5) in GameConfig and compare `value` against it here; lowering the default stays gated on the axis-handling rework from line 573.
-
-### `src/Application/GameWindowHandler.h`
-
-- [ ] **24** - TODO(captainurist): this probably doesn't even belong here. Find a place to move to.
-  - UpdateWindowFromConfig/UpdateConfigFromWindow and the two position helpers are window<->config bridging with few callers (GameStarter and this class); extract them into a small helper file under Application (e.g. WindowConfig.h/cpp) as free functions and update the two call sites.
-
-### `src/Arcomage/Arcomage.cpp`
-
-- [x] **1191** - TODO(pskelton): was 1 - what was this meant to do? Check for dual key press??
-  - The whole branch is dead: ARCO_MSG_FORCEQUIT is never produced anywhere in src, and ArcomageGame_InputMSG::field_4 is never assigned (declared 'unsused' in Arcomage.h:159), so field_4 == 129 can never hold. Delete the case (together with the Arcomage.h:136 unused-enum cleanup) instead of researching the original intent.
-- [ ] **2864** - TODO(pskelton): stop audio comment?
-  - The '// stop all audio' comment in PrepareArcomage has no code behind it. Check whether game music/sounds keep playing when Arcomage starts; if so add a pAudioPlayer stop/pause call here, otherwise delete the orphan comment and the TODO.
-
-### `src/Arcomage/Arcomage.h`
-
-- [x] **136** - TODO(pskelton): cleanup unused
-  - ARCO_MSG_LM_UP/RM_UP/LM_DOWN/RM_DOWN/SWITCH_FULLSCREEN are referenced nowhere, and ARCO_MSG_KEYDOWN/FORCEQUIT are only consumed but never produced; delete those enumerators, their dead consumers (Arcomage.cpp:883-886 and the FORCEQUIT case at 1190), and the unused field_4.
-
-### `src/Engine/Data/HouseData.h`
-
-- [x] **10** - TODO(captainurist): drop everything that's not used here.
-  - Grep each suspicious field (field_14, field_1E, field_32, _state, _rep, _per, uExitPicID, uAnimationID...), delete the unused ones together with their parse assignments in src/Engine/Tables/HouseTable.cpp; struct is only consumed via houseTable and PriceCalculator.
-
-### `src/Engine/Engine.cpp`
-
-- [ ] **301** - TODO(pskelton): set this on level load
-  - The outdoor TorchLightDistance=1024 override is recomputed every frame in StackPartyTorchLight; hoist it into level-load code (or cache an effective-distance member updated on load/config change) and verify traces still pass.
-- [ ] **328** - TODO(pskelton): move this
-  - Hoist the outdoor-daytime check to the top of StackPartyTorchLight as an early-out; only care point is that the current code still stores TorchLightLastIntensity=0 and pushes a zero-distance light, so keep the lastIntensity reset.
-- [ ] **446** - TODO(captainurist): Right now we can have popups for monsters that are not reachable with a bow, and this is OK. However, such monsters also don't get a hint displayed on mouseover. Probably should fix this?
-  - Make the mouseover-hint code path pick with pCamera3D->GetMouseInfoDepth() (as PickMouseInfoPopup does at Engine.cpp:448) instead of the RangedAttackDepth used by PickMouseNormal/PickMouseTarget; one call-site depth change, verifiable in game.
-- [x] **551** - TODO(captainurist): drop?
-  - floor_face_id feeds pressure-plate edge detection (Indoor.cpp:1539, Collisions.cpp:1008, Outdoor.cpp:987), so resetting it on map load prevents a stale id from the previous map suppressing a plate trigger; conclusion is likely 'keep the line, delete the TODO', confirmable by reading those three users and running game tests.
-- [x] **566** - TODO(captainurist): shouldn't we also set uTreasureLevel = ITEM_TREASURE_LEVEL_INVALID?
-  - Yes - loot generation gates on treasureLevel != ITEM_TREASURE_LEVEL_INVALID (Actor.cpp:207, 3561), so without it monsters on these no-loot maps can still drop items; add the line mirroring Actor.cpp:1761 and retrace any traces covering Breeding Zone / Walls of Mist.
-- [x] **937** - TODO(pskelton): starts at 1?
-  - Faces are matched by cogNumber and sCogNumber==0 is already excluded by the guard, so starting the loop at 0 is safe and matches the outdoor branch; change it here and in the identical sub_44861E_set_texture_indoor loop (Engine.cpp:900), then run game tests.
-
-### `src/Engine/Evt/EvtInstruction.cpp`
-
-- [ ] **874** - TODO(yoctozepto): this downcasts a DWORD to WORD
-  - SoundId's underlying type is int16_t, so the static_cast from the uint32_t read silently truncates; add a range check that throws an Exception (mirroring the requireSize style) before casting, or a small checked-narrowing helper shared with the two sibling downcast sites in this function.
-- [ ] **1042** - TODO(yoctozepto): this downcasts a DWORD to WORD
-  - SpriteId's underlying type is uint16_t, so the cast from the uint32_t read truncates; add the same throw-on-out-of-range guard as for the SoundId site (a shared checked-narrowing helper covers all three downcast TODOs in this function).
-- [ ] **1162** - TODO(yoctozepto): this downcasts a DWORD to WORD
-  - ChestFlag's underlying type is uint16_t, so the C-style cast from the uint32_t read truncates; add the same throw-on-out-of-range guard as the SoundId/SpriteId sites (one shared checked-narrowing helper resolves all three).
-
-### `src/Engine/Evt/EvtInstruction.h`
-
-- [ ] **40** - TODO(yoctozepto): only a byte is read in
-  - The parser (EvtInstruction.cpp:998) reads fromStream<uint8_t> into each element, so change std::array<int, 6> to std::array<uint8_t, 6>; the only consumers are fmt::join in toString (still prints as integers) and an int-returning jump-target lookup in EvtInterpreter.cpp:364, both fine with uint8_t.
-
-### `src/Engine/Evt/EvtInterpreter.cpp`
-
-- [ ] **171** - TODO: magic number
-  - 167 is the jail house animation ID: enterHouse (UIHouses.cpp:347-350) redirects to HOUSE_JAIL and sets uCurrentHouse_Animation from houseTable[HOUSE_JAIL].uAnimationID when the party has a fine; replace the literal with houseTable[HOUSE_JAIL].uAnimationID (or have enterHouse report the actual house entered).
-
-### `src/Engine/Evt/Processor.cpp`
-
-- [x] **154** - TODO: rename and contain in this module or better remove it altogether
-  - dword_5B65C4_cancelEventProcessing has only 4 usage sites (EvtInterpreter.cpp:611, Character.cpp:5214/5648, plus this reset); rename it, move the definition from mm7_data.cpp/h into the Evt module with a declaration in Processor.h, and update the sites. Full removal would need Character::SubtractVariable to signal cancellation another way, but rename+contain alone satisfies the TODO.
-
-### `src/Engine/Graphics/BspRenderer.cpp`
-
-- [ ] **116** - TODO(yoctozepto): remove it from here
-  - pPortalBounding is pure scratch for CalcPortalShapePoly (single caller, output never read here); make the 4-element bounding buffer a local inside CalcPortalShapePoly, drop the pOutBounding parameter, and delete the static array.
-
-### `src/Engine/Graphics/Camera.cpp`
-
-- [x] **61** - TODO(captainurist): function belongs to stru314
-  - GetFacetOrientation is static with one external caller (DecalBuilder.cpp:71) that immediately stores results into stru314 fields; move it into stru314 (e.g. a method filling field_10/field_1C from Normal in stru314.h) and drop it from Camera3D.
-- [ ] **166** - TODO(pskelton): fov calcs only need recalculating on level change or if we add config option
-  - Hoist the fov/projection block (halfFovTan, ViewPlaneDistPixels, fov_y_deg, screen center, aspect) out of the per-frame CreateViewMatrixAndProjectionScale into a recalc method invoked on level load/viewport change, or cache it keyed on level type; localized to Camera3D.
-- [ ] **217** - TODO(pskelton): does this func need to copy verts or could it be eliminated
-  - CullFaceToCameraFrustum only culls then memcpy's, and its single caller is the debug-only do_draw_debug_line_sw (Camera.cpp:127); drop the copy output parameter and use the input buffer at the call site (which also fixes the caller's use of a possibly-unfilled pVertices when the cull fails).
-
-### `src/Engine/Graphics/Collisions.cpp`
-
-- [ ] **465** - TODO: this doesn't respect ignore_ethereal parameter
-  - Change the condition to skip ethereal faces only when ignore_ethereal is set (CollideBodyWithFace at line 101 already re-checks it), i.e. drop the unconditional mface.Ethereal() skip; the only caller passing false is SpriteObject.cpp:228, so verify projectile behavior with game tests.
-- [x] **916** - TODO: whaaa?
-  - The `return` is the last statement path of the 5-attempt loop (loop ends at line 1025, function at 1026), so it is behaviourally identical to `break`; fix by replacing it with `break` plus the explanation already used for the identical actor-side check in ProcessActorCollisionsBLV (Collisions.cpp:631-632, "New pos is out of bounds, running more iterations won't help").
-- [x] **932** - TODO(pskelton): common to odm/blv so extract
-  - Lines 933-949 are character-for-character identical to lines 1124-1140 in ProcessPartyCollisionsODM; extract a file-local `static Vec3f decorationSlideDirection()` returning newDirection and leave only `speed = dir * dot(dir, speed)` at each site.
-- [x] **1123** - TODO(pskelton): common to odm/blv so extract
-  - Same duplicated decoration-slide block as Collisions.cpp:932 (lines 1124-1140 vs 933-949); one shared helper removes both copies, with only the final assignment target (pParty->velocity vs *partyInputSpeed) differing.
-
-### `src/Engine/Graphics/DecalBuilder.h`
-
-- [x] **38** - TODO(captainurist): doesn't belong to this struct, should be moved out.
-  - faceDist is a per-face scratch value written in ApplyBloodsplatDecalsToFace (DecalBuilder.cpp:198) and ApplyBloodSplatToTerrain (:235) and read once in BuildAndApplyDecals (:86); add a `std::array<float, 1024> splatDistsThisFace` parallel to DecalBuilder::WhichSplatsOnThisFace, write/read it there and delete the field plus its zeroing at :37.
-
-### `src/Engine/Graphics/FaceEnums.h`
-
-- [ ] **60** - TODO(captainurist): most closed doors are in DOOR_OPEN, and most open doors are in DOOR_CLOSED. Rename states?
-  - Only ~29 usages and the names are never serialized (EntitySnapshots.cpp:1539 casts the raw int), so it is a pure symbol rename to neutral names like DOOR_AT_INITIAL/DOOR_AT_ALTERNATIVE matching the existing per-enumerator comments.
-
-### `src/Engine/Graphics/ImageLoader.h`
-
-- [ ] **111** - TODO(captainurist): this is the next level of ugly, redo.
-  - The templated ctor + `std::function<Blob()>` has exactly one instantiation, AssetsManager.cpp:144 with `pIcons_LOD` (a LodTextureCache*), and LoadCompressedTexture only exists on LodTextureCache — replace with a plain `LodTextureCache *lod` member like the sibling loaders.
-
-### `src/Engine/Graphics/Indoor.cpp`
-
-- [ ] **205** - TODO(captainurist): using pEventTimer here is weird. This means that e.g. cleric in the haunted mansion is not animated in turn-based mode. Use misc timer?
-  - One-line change to `pMiscTimer->time()`, which is already the timer used for decoration sprite animation in BaseRenderer::PrepareDecorationsRenderList_ODM (BaseRenderer.cpp:169); GetTexture() is only consumed by renderers plus the door texture-shift code at Indoor.cpp:736/742, so it is purely visual.
-- [x] **379** - TODO(captainurist): we do get here sometimes (e.g. in dragon cave), increase limit?
-  - Bump `int FoundFaceStore[5]` and the two `>= 5` guards (or switch to a small vector) in IndoorLocation::GetSector; low risk but it can change which sector is picked in the overflow case, so recorded game-test traces should be re-checked.
-- [x] **942** - TODO(Nik-RE-dev): why there's logic for loading maps that are not listed in info?
-  - The branch is dead: MAP_INVALID == 0 and isMapIndoor(MAP_INVALID) is false (MapEnumFunctions.h:15), so Engine.cpp:555 always routes MAP_INVALID to loadAndPrepareODM — replace this else-branch with an assert and drop the other `mapid == MAP_INVALID` checks at lines 954 and 1025.
-- [x] **1015** - TODO(captainurist): merge with ArrangeSpriteObjects?
-  - OutdoorLocation::ArrangeSpriteObjects (Outdoor.cpp:610-622) is this exact loop plus terrain-height snapping and a progress-bar tick; hoist the shared `postGenerate(ITEM_SOURCE_MAP)` loop into one free function taking a flag (or let the ODM version call it after snapping).
-- [ ] **1054** - TODO(captainurist): can drop this? Was loaded because light elementals can be summoned.
-  - Delete the three lines: the ODM counterpart is already commented out as "no use for this" (Outdoor.cpp:681-684), and every summon path calls actor->PrepareSprites(0) itself (Actor.cpp:3245, 4183, 4332), which does the same pSpriteFrameTable->InitializeSprite work lazily.
-- [ ] **1185** - TODO(pskelton): common emit fire code
-  - The same particle setup is duplicated verbatim in BaseRenderer::PrepareDecorationsRenderList_ODM (BaseRenderer.cpp:243-255); extract e.g. `void emitDecorationFireParticle(const Vec3f &pos)` and call it from both.
-- [ ] **1314** - TODO(captainurist): what's going on in this check?
-  - It is algebraically `|NegFacePlaceDist / dirDotNormal| <= 16384`, i.e. an original fixed-point overflow guard capping the intersection distance at 2^14; replace the TODO with that explanation (same check duplicated at Indoor.cpp:1366) and optionally drop it as subsumed by the `IntersectionDist <= dist` test two lines below.
-- [ ] **1386** - TODO(Nik-RE-dev): does not belong here, it's common function for interaction for both indoor/outdoor
-  - Move DoInteractionWithTopmostZObject out of Indoor.cpp/Indoor.h:273 into Viewport.cpp/Viewport.h, where the ItemInteraction/InteractWithActor/DecorationInteraction helpers it dispatches to already live (Viewport.cpp:158-202); the only external caller is Game.cpp:1519.
-- [ ] **1387** - TODO(Nik-RE-dev): get rid of external function declaration inside
-  - ItemInteraction, CanInteractWithActor, InteractWithActor and DecorationInteraction are defined in Viewport.cpp:158-202 but declared nowhere; add their prototypes to Viewport.h and include it here, deleting the four inline `extern` declarations at lines 1403, 1414, 1415, 1427.
-- [ ] **1895** - TODO(pskelton): configurable thresholds for treasure
-  - Replace the literal 20 and 60 in SpawnRandomTreasure with two new Int entries in GameConfig::Gameplay (same pattern as ChestTryPlaceItems / ArtifactLimit, with a 0..100 validator), keeping current values as defaults so RNG-sensitive game tests are unaffected.
-- [ ] **421** - TODO(captainurist): asserts are on in release builds, so the line below is unreachable. Work out whether every face can really be above the party here, and drop it if not.
-  - All-faces-above-the-party is not the way in: a negative CalcZDist goes to backupID, so pSectorID == 0 && backupID == 0 needs every candidate face to carry sectorId == 0, and foundFaces come from sectors 1.. (loop starts at i = 1) filtered to POLYGON_Floor/InBetweenFloorAndWall. Scan MM6/MM7/MM8 BLVs for floor faces with sectorId 0 listed in another sector's floorIds; if none, delete the dead fallback and keep the assert, otherwise turn assert+fallback into the same MM_WARNING + return-0 path the "No face found" branch uses.
-
-### `src/Engine/Graphics/Indoor.h`
-
-- [ ] **188** - TODO(captainurist): #enum
-  - Only two bits are ever read (`flags & 8` in Indoor.cpp:1120 and `flags & 0x10` in BspRenderer.cpp:235), so declare an enum class SectorAttribute with MM_DECLARE_FLAGS in FaceEnums.h style, change the field type, and cast in reconstruct(BLVSector_MM7) where flags comes in as int32_t.
-- [ ] **262** - TODO(pskelton): move to party?
-  - uPartySectorID/uPartyEyeSectorID are pure party state with ~13 direct accesses across 8 files; move them onto Party, move the two assignments in BLVRenderParams::Reset() to where the party position updates, and update Collisions.cpp:921 — the only judgement call is that they stay non-serialized runtime state.
-
-### `src/Engine/Graphics/LightmapBuilder.cpp`
-
-- [ ] **21** - TODO(pskelton): this needs reworking if we want lights to be outlined
-  - The body is entirely commented out and references StationaryLight::pVertices/NumVertices, which no longer exist (lights are now pos + radius); re-implement by iterating pStationaryLightsStack/pMobileLightsStack and drawing a sphere/cylinder via pCamera3D->do_draw_debug_line_sw, like drawDebugCylinder in Engine.cpp — debug-only path behind config->debug.LightmapDecals, so no gameplay risk.
-
-### `src/Engine/Graphics/LocationFunctions.h`
-
-- [ ] **8** - TODO(captainurist): move to Engine/ and drop the Location- prefix, should be MapSmth.
-  - Move the file out of Engine/Graphics into Engine/ under a new name (e.g. MapFunctions.h/.cpp), update the 8 includes and CMakeLists; only real work is picking a name that does not collide with the existing Engine/MapInfo.h and MapEnumFunctions.h.
-
-### `src/Engine/Graphics/LocationInfo.h`
-
-- [ ] **3** - TODO(captainurist): we also have MapInfo, rename this into something more sane with Map- prefix.
-  - Pure rename of a 4-field POD (e.g. to MapState/MapRespawnState) across ~15 files including the LocationInfo_MM7 snapshot type and its snapshot/reconstruct declarations in EntitySnapshots.h; mechanical once the name is chosen so it does not clash with Engine/MapInfo.h.
-
-### `src/Engine/Graphics/Outdoor.cpp`
-
-- [ ] **688** - TODO: move to actors?
-  - OutdoorLocation::PrepareActorsDrawList() handles both level types and is even called as pOutdoor->PrepareActorsDrawList() from PrepareDrawLists_BLV (Indoor.cpp:153); make it a free function in Actor.cpp/a render file, replacing the two spell_fx_renderer member uses with EngineIocContainer::ResolveSpellFxRenderer(), then update the two call sites and Outdoor.h.
-- [ ] **791** - TODO(pskelton): what is this for?
-  - BILLBOARD_0X200 is write-only dead: it is set here and at BaseRenderer.cpp:238 and never tested anywhere (grep for the flag and for 0x200 confirms no reads), so delete both assignments and the enumerator in SpriteEnums.h:12.
-- [ ] **931** - TODO(pskelton): Pass party as param
-  - Mechanical: change the signature to ODM_ProcessPartyActions(Party *party) (declared in Outdoor.h), replace the pParty uses inside the function body, and update the single caller; no behaviour change, though it is a large diff and is naturally done together with the split TODO above.
-- [x] **1956** - TODO: (Chaosit) dummy variables created for the sake of passing pointers
-  - Give ODM_GetFloorLevel's out-params defaults (bool *pIsOnWater = nullptr, int *faceId = nullptr) and null-guard the three writes at Outdoor.cpp:804/849/(final store); only Outdoor.cpp+Outdoor.h change and the dummy locals here disappear.
-
-### `src/Engine/Graphics/ParticleEngine.cpp`
-
-- [ ] **183** - TODO(Nik-RE-dev): check colour format use in particles
-  - Effectively already answered: Color is now a channel-named struct (r/g/b/a) and the value flows straight to vertex diffuse via toColorf(), so there is no bgr/rgb swap left - drop the TODO and rename the misleading Particle::uLightColor_bgr field (ParticleEngine.h:72, 3 use sites).
-- [ ] **226** - TODO(pskelton): reinstate this guard check
-  - The commented-out screen-space cull used pBLVRenderParams, which is invalid outdoors; replace `if (true)` with a check of the projected p->uScreenSpaceX/Y against the global `pViewport` rect (pBLVRenderParams->viewportRect is just a copy of it, Indoor.cpp:177).
-
-### `src/Engine/Graphics/Renderer/BaseRenderer.cpp`
-
-- [ ] **62** - TODO: Move this to sprites ?
-  - DrawSpriteObjects only uses free functions/globals (IsCylinderInFrustum, pBspRenderer, render->AddBillboardIfVisible), so it can become a free function in Sprites.cpp/SpriteObject.cpp; delete the pure-virtual at Renderer.h:122 plus the BaseRenderer.h:25 override and fix 2 call sites (Indoor.cpp:152, Outdoor.cpp:207).
-- [ ] **143** - TODO(pskelton): Move to outdoors - clean up
-  - Same shape as DrawSpriteObjects: move the body to Outdoor.cpp as a free function, drop Renderer.h:121 and BaseRenderer.h:26, update the single caller Outdoor.cpp:205; the 'clean up' part is local (the leftover v6/v7/v13/v37 decompiler names and the uninitialised v38 BillboardFlags).
-- [ ] **237** - TODO(pskelton): what is this for?
-  - Answer: nothing - BILLBOARD_0X200 is only ever written (here and Outdoor.cpp:792) and never tested anywhere; delete both writes and the enum member in SpriteEnums.h:12.
-- [ ] **307** - TODO(captainurist): what's going on here?
-  - Color::c32 is a memcpy of {r,g,b,a} so `0x007F7F7F & (c32 >> 1)` is just per-channel halving with the inter-channel bleed masked off and alpha forced to 0; replace with the explicit `Color(diffuse.r / 2, diffuse.g / 2, diffuse.b / 2, 0)`.
-- [ ] **365** - TODO(pskelton): replace asserts with warning and return false
-  - Turn the three asserts in AddBillboardIfVisible into `logger->warning(...); return false;` - the function already returns bool and every caller checks it (Outdoor.cpp:786, BaseRenderer.cpp:135/234).
-- [ ] **411** - TODO(captainurist): taking cos of an INT angle? WTF?
-  - Particle::angle is in TrigLUT units (seeded with vrng->random(TrigLUT.uIntegerDoublePi) and advanced by rotation_speed), so std::cos/std::sin are wrong; swap to TrigLUT.cos(p.angle)/TrigLUT.sin(p.angle) - it changes rotating-particle visuals, so verify with a screenshot diff.
-- [ ] **527** - TODO(captainurist): Old code used BR - TL (one less than actual width/height), preserving that behavior for now.
-  - Drop the `- 1`s so the quad is Recti(pViewport.x, pViewport.y, pViewport.w, pViewport.h); one line, but it shifts the special-effect overlay by a pixel, so confirm with a screenshot diff on a prismatic-light/effect frame.
-- [ ] **538** - TODO: should this be combined / moved out of render
-  - getActorsInViewport is pure hit-testing over the billboard list plus vis->DoesRayIntersectBillboard; move it to Vis (or a picking helper), remove Renderer.h:137 / BaseRenderer.h:35 and update the 6 `render->getActorsInViewport` call sites in CastSpellInfo.cpp.
-
-### `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp`
-
-- [ ] **128** - TODO(pskelton): clean up and move out of here
-  - SkyBillboardStruct is declared in Renderer.h and only its method body lives in the GL backend; move CalcSkyFrustumVec (and the `SkyBillboard` global, currently in Outdoor.cpp:67) into a dedicated Sky/SkyBillboard translation unit - pure code motion, no GL calls involved.
-- [ ] **783** - TODO(captainurist): subImage().scale()
-  - Neither subImage nor scale exists in Library/Image (only makeRgbaImage/flipVertically in ImageFunctions.h); add a subImage(RgbaImageView, Recti) and a nearest-neighbour scale(RgbaImageView, Sizei) there and replace the manual double loop, keeping the built-in vertical flip (index outputRender.h - (y+1)*interval_y).
-- [ ] **1145** - TODO(captainurist): terrible, terrible hack, redo this.
-  - terraintexmap is map<name, unit|layer> so the generated-tile flag is lost and re-guessed from the 'generated/tiles/...' name prefix (TileGenerator.cpp:39); change the map's value to carry TILE_GENERATED_TRANSITION (or store the GraphicsImage* fetched at line 1035) and pass that to getBitmap instead of starts_with.
-- [ ] **1227** - TODO(pskelton): this should be a separate function
-  - The ~50-line torch/stationary/mobile light-stacking block is byte-for-byte duplicated at line 2603 (TerrainUniforms vs OutBuildUniforms, both std::array<PointLightUniform,20>); extract a helper taking std::span<PointLightUniform> and call it from both (the indoor copy at 3117 has extra sector/frustum culling and stays separate).
-- [ ] **1413** - TODO(pskelton): do we need this?
-  - No: sky_texture is always assigned during outdoor load (OutdoorLocation::Load, Outdoor.cpp:538) and by CreateDebugLocation (Outdoor.cpp:413), assets->getBitmap never returns nullptr, and DrawOutdoorSky is only reachable from OutdoorLocation::Draw - drop the plansky3 fallback and turn the following null check into an assert.
-- [ ] **2603** - TODO(pskelton): this should be a separate function
-  - Duplicate of line 1227 - the same light-stacking block; both call sites collapse into one helper filling std::span<PointLightUniform> from pMobileLightsStack/pStationaryLightsStack.
-- [ ] **2832** - TODO(pskelton): make this a pair/struct rather than encoding
-  - Change `std::map<std::string, int> bsptexmap`/`outbuildtexmap` in OpenGLRenderer.h to map to a small `struct {int unit; int layer;}` and drop the `(unit << 8) | layer` pack/unpack at the ~6 sites in this file (2796, 2832, 2864-2868, 2915-2930 and the outbuild twins at 2273, 2336, 2367, 2427).
-- [ ] **2966** - TODO(pskelton): check tickcount usage here
-  - This is the only place in the renderer using wall-clock `platform->tickCount()` for animation; every other animated path (lines 2584, 3099, 705, 1469) uses `pMiscTimer->time().realtimeMilliseconds()`, so swap the two skymodtime lines to pMiscTimer so indoor sky scroll pauses with the game and stays deterministic.
-- [ ] **3362** - TODO(captainurist): this is probably the place to check OpenGL version & exit. openenroth requires opengl core 4.1 or opengles 3.2 capable gpu to run.
-  - Right after the successful gladLoad, compare GLAD_VERSION_MAJOR/MINOR(version) against 4.1 (or 3.2 when `OpenGLES`), log an error and `return false` from OpenGLRenderer::Initialize, which already propagates a startup failure.
-
-### `src/Engine/Graphics/TurnBasedOverlay.cpp`
-
-- [ ] **89** - TODO(captainurist): get rid of this dependency.
-  - The only TurnEngine reference in the overlay; pass the value in from the single caller (Game.cpp:1604 already passes `pTurnEngine->turn_stage`) as e.g. `update(dt, newStep, pTurnEngine->uActionPointsLeft)`, store the computed movement icon index in a member, and drop the TurnEngine.h include.
-
-### `src/Engine/Localization.h`
-
-- [ ] **28** - TODO(captainurist): what if fmt throws?
-  - Format strings come from game data (mm7text.txt), so a malformed/edited localization makes fmt::sprintf throw fmt::format_error straight into ~54 UI call sites; wrap the call in try/catch, log the LstrId plus e.what() via logger->error (same pattern as SaveLoad.cpp:218) and return str(index) unformatted.
-
-### `src/Engine/Objects/Actor.cpp`
-
-- [ ] **1553** - TODO(captainurist): yaw/pitch angles are actually initialized to 0 despite the name!
-  - AIDirection (Actor.h:34) has default member initializers, so doNotInitializeBecauseShouldBeRandom is always {0,0} and AI_Stand copies that into yawAngle/pitchAngle; either rename the variable to zeroDirection (4 mechanical uses, no behavior change) or, to honour the name, seed it with grng->random(TrigLUT.uIntegerDoublePi) - the rename is the safe resolution.
-- [x] **2414** - TODO(captainurist): encapsulate monster level arithmetic properly.
-  - Add a helper next to monsterTierForMonsterId in MonsterEnumFunctions.h, e.g. monsterIdForTypeAndTier(MonsterType, MonsterTier), and replace static_cast<MonsterId>(to_underlying(base) + extraSummonLevel - 1) with it.
-- [x] **2419** - TODO(captainurist): encapsulate monster level arithmetic properly.
-  - Same fix as the previous one: the +1/+2 tier bumps become monsterIdForTypeAndTier(monsterTypeForMonsterId(base), MONSTER_TIER_B/C) using the new helper in MonsterEnumFunctions.h.
-- [ ] **4316** - TODO(captainurist): MONSTER_ANGEL_A is monster #1, why do we even need this check?
-  - The check exists because FindMonsterByInternalName returns MONSTER_INVALID (=0) for unknown names while pMonsterStats->infos is an IndexedArray starting at MONSTER_FIRST=1, so indexing would assert; replace the silent Angel substitution with a logger->warning plus `continue` to skip the bad spawn (the loop already uses continue at 4347), or at minimum document the reason.
-
-### `src/Engine/Objects/ActorEnums.h`
-
-- [ ] **74** - TODO(captainurist): rename to Summoning? This is a transient state, takes 2s.
-  - Pure rename of AIState::Summoned to Summoning; ~18 usages (Actor.cpp:174/181/188/2229/2454/2549/2583/3375, Outdoor.cpp, Indoor.cpp, Collisions.cpp, Engine.cpp, BaseRenderer.cpp). Careful not to touch the unrelated LSTR_SUMMONED string constant.
-
-### `src/Engine/Objects/Character.cpp`
-
-- [ ] **132** - TODO(captainurist): #enum
-  - pBaseHealthByClass/pBaseManaByClass are raw int[12] indexed by std::to_underlying(classType)/4 at lines 1780 and 1850 (with 3 trailing unused zeros). Replace with IndexedArray<int, CLASS_FIRST, CLASS_LAST> spelling out all 36 classes (mirroring pBaseHealthPerLevelByClass right below) and index by classType directly, dropping the /4.
-- [ ] **540** - TODO(captainurist): this doesn't belong to a getter!!!
-  - Character::HasSkill fires engine->_statusBar->setEvent(LSTR_S_DOES_NOT_HAVE_THE_SKILL) as a side effect, which is actively wrong in GameBindings.cpp:395 where it is called in a loop over every skill. Make HasSkill a pure const getter and move the setEvent call to the four equip call sites in UICharacter.cpp (1778, 1881, 1914, 1965).
-- [ ] **3041** - TODO(Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents) In MM7 these item IDs are invalid (plus index 161 used twice which is wrong)
-  - The branch is entered only when isReagent() (ItemId 200-219) yet compares against ITEM_161/ITEM_162, so all three arms are unreachable and every reagent already falls through to the 'can not be used that way' else. Collapse the whole isReagent() block to that error message + sound + return, deleting the dead eat/recovery code below it (note the MM6 support goal if the engine ever loads MM6 data).
-- [ ] **3210** - TODO(Nik-RE-dev): why not playerAffected?
-  - ITEM_POTION_DIVINE_RESTORATION saves playerAffected's DEAD/PETRIFIED/ERADICATED times, then calls this->conditions.resetAll() and restores them onto playerAffected - so via the portrait path (UIPopup.cpp:99, where this != playerAffected) it wipes the drinker's conditions and does nothing for the target. Fix is `playerAffected->conditions.resetAll();`.
-- [ ] **3617** - TODO(captainurist): values coming from scripts should be bound-checked.
-  - pValue comes straight from EVT data and is cast to QuestBit indexing IndexedBitset<QBIT_FIRST=1, QBIT_LAST=512>, whose operator[] only asserts (UB in release). Guard with Segment(QBIT_FIRST, QBIT_LAST).contains(bit) plus a logger warning and return false; same fix applies to lines 4070, 4682 and 5196.
-- [ ] **4070** - TODO(captainurist): qbits value is coming from a script, need to bound-check.
-  - Same fix as line 3617, but here the unchecked cast also indexes pQuestTable (IndexedArray<std::string, QBIT_FIRST, QBIT_LAST>) before _questBits.set(); add the Segment(QBIT_FIRST, QBIT_LAST).contains() guard and bail out with a warning.
-- [ ] **4682** - TODO(captainurist): quest bit is coming from a script, do range checking here.
-  - Identical to lines 3617/4070 in the AddVariable path - `val` from the script indexes both pQuestTable and _questBits unchecked; add the same Segment contains() guard.
-- [ ] **5196** - TODO(captainurist): quest bit is coming from a script, do range checking here.
-  - Same guard needed in the SubtractVariable path, where pParty->_questBits.reset(static_cast<QuestBit>(pValue)) uses std::bitset::set and would throw out_of_range on a bad script value; wrap with the Segment(QBIT_FIRST, QBIT_LAST).contains() check.
-- [ ] **5599** - TODO(Nik-RE-dev): decreasing 1 seems wrong, also bits indexing was changed
-  - Party::_autonoteBits is an IndexedBitset<1, 208> and every other path (Character.cpp:3839 get, 4325/4922 set) indexes it with the raw event value, so replace the assert(false) plus commented-out `reset(pValue - 1)` with `pParty->_autonoteBits.reset(pValue);`.
-- [ ] **5947** - TODO(captainurist): doesn't look like a proper default.
-  - This else-branch is unreachable: it sits inside `if (uActorType == OBJECT_Sprite)` (line 5920), so `uActorType != OBJECT_Character` is always true and CalcSpellDamage always wins - delete the condition and the dead else block (lines 5939, 5945-5948), keeping the spell-damage path.
-- [ ] **6530** - TODO(captainurist): encapsulate the logic here.
-  - Extract the variant pick plus the magic `byte_4ECF08[pickedVariant - 1][uVoiceID]` / `2 * (pickedVariant + 50 * uVoiceID) + 4998` sound-id math into a named helper (e.g. `soundIdForSpeech(SpeechId, voiceId)`) next to the tables in mm7_data; pure refactor, no behavior change.
-- [ ] **6610** - TODO(captainurist): just implement properly?
-  - The only callers are NPCTopics.cpp:540/543 with the four honorary promotion classes, so replace the asserting default with a plain `return false` (or a tiny Class -> AWARD_PROMOTION_*_HONORARY lookup) since no other class has an honorary award.
-- [ ] **6617** - TODO(_): probably move this somewhere else, not really Character:: stuff
-  - Move SelectPhrasesTransaction (shop/house logic, uses houseTable + PriceCalculator) into GUI/UI/Houses/Shops as a function taking the Character, and update the 9 call sites in Shops.cpp/MagicGuild.cpp; mechanical, no behavior change.
-
-### `src/Engine/Objects/Character.h`
-
-- [ ] **359** - TODO(captainurist): #enum
-  - bodyType is 0..3 = {non-dwarf male, non-dwarf female, dwarf male, dwarf female} (Character.cpp:5728); introduce a small enum (e.g. PaperdollBodyType) with FIRST/LAST, use it in the signature and in the single caller loop at UICharacter.cpp:1395, indexing the paperdoll arrays via std::to_underlying or IndexedArray.
-
-### `src/Engine/Objects/Chest.cpp`
-
-- [ ] **132** - TODO(Nik-RE-dev): chest is originator in this case
-  - There is no OBJECT_Chest Pid type, but the trap explosion sprite created one line above is the natural originator: capture `int id = pSpellObject.Create(0, 0, 0, 0);` and call playSound(SOUND_fireBall, SOUND_MODE_PID, Pid(OBJECT_Sprite, id)) instead of SOUND_MODE_UI so the blast is positional.
-- [ ] **162** - TODO(captainurist): need to use mouse->pickedItemOffset here?
-  - Yes - the click handler at Chest.cpp:241 uses `mapToInventoryGrid(mousePos + mouse->pickedItemOffset, offset, &pParty->pPickedItem)`, so the hover status string should use the same expression, otherwise the text describes a different cell than the one a click would hit while carrying an item.
-- [ ] **336** - TODO(captainurist): GenerateArtifact calls Reset on failure, this messes up inventory state. Rewrite properly.
-  - Item::GenerateArtifact (Item.cpp:236) resets *this before deciding success; convert it into a factory (e.g. `static std::optional<Item> Item::randomUnfoundArtifact()`) and fix the only two call sites - here and Indoor.cpp:1912, which also has a suspicious post-success Reset() at 1916; RNG consumption stays identical.
-
-### `src/Engine/Objects/Item.cpp`
-
-- [ ] **160** - TODO(captainurist): can drop potionPower?
-  - For potions standardEnchantmentStrength is 0 and specialEnchantment is NULL, so dropping `potionPower ||` makes GetValue fall through to the same `return uBaseValue`; just confirm no potion ever carries a nonzero standardEnchantmentStrength (they share a save slot only with potionPower, see EntitySnapshots.cpp:451-458).
-
-### `src/Engine/Objects/Monsters.cpp`
-
-- [ ] **73** - TODO(captainurist): this does happen, investigate.
-  - The TODO predates the 2025 rewrite of parseSpellEntry: scanning the spell columns of the en/de/fr/ru monsters.txt shows every non-empty cell is either "<spell>,<NEMG>,<digits>" or the special "Lightning Bolt,M10", both of which now parse; replace the silent CombinedSkillValue::none() with a logger->warning (or assert) and drop the TODO.
-- [ ] **146** - TODO(captainurist): this is broken, we get "FireAr" for flaming arrow here.
-  - monsters.txt only ever contains 0/Arrow/FireAr/Fire/Air/Water/Earth/Light/Dark/Ener, so the "ARROWF" branch is dead - change it to "FireAr"; this gives Archer/Bowman/Elite Archer a real attack1MissileType (they currently get MONSTER_PROJECTILE_NONE and so never make ranged attacks), which is a gameplay change requiring `OpenEnroth retrace`.
-- [ ] **441** - TODO(captainurist): makes no sense.
-  - Real bug: the explode cells are "explode,4D10,earth", so the damage type is props[2], not props[0] - ParseAttackType("explode") falls through to DAMAGE_PHYSICAL, meaning Gogs/golems/light elementals all explode for physical damage; change to props[2] (guarding props.size() >= 3) and retrace.
-
-### `src/Engine/Objects/Monsters.h`
-
-- [ ] **41** - TODO(captainurist): that's... a weird default.
-  - DAMAGE_FIRE is just enum value 0; the field is unconditionally overwritten by ParseAttackType at Monsters.cpp:538, so change the in-class initializer to DAMAGE_PHYSICAL (matching ParseAttackType's own fallback) - only the 12 never-spawned unused-monster slots would ever observe the default.
-- [ ] **47** - TODO(captainurist): and here, weird default.
-  - Same as attack1Type on line 41 - always overwritten at Monsters.cpp:542; default it to DAMAGE_PHYSICAL and drop both comments in one edit.
-
-### `src/Engine/Objects/NPC.cpp`
-
-- [ ] **98** - TODO(captainurist): This looks broken. pNPCTopics[407].pTopic = "Mind Guild Membership" pNPCTopics[407].pText = "With Expert Air Magic you can learn all of the Expert spells for this element...." Double broken!
-  - The default branch is unreachable: the sole caller (NPCTopics.cpp:615) is only reached for DIALOGUE_USE_HIRED_NPC_ABILITY, which UIDialogue.cpp:129-134 only offers for exactly the 11 professions the switch already lists - replace the pNPCTopics[407] fallback with assert(false) plus a static empty string.
-
-### `src/Engine/Objects/NPC.h`
-
-- [ ] **21** - TODO(Nik-RE-dev): remove
-  - CheckPortretAgainstSex is a stub that always returns true; delete it, the stale mismatched forward declaration at NPC.cpp:22, and collapse NPCTable.cpp:238 (`if (Check...) break_gen = true;` becomes unconditional, which also makes the gen_attempts retry dead) - RNG consumption is unchanged so traces stay valid.
-
-### `src/Engine/Objects/NPCEnums.h`
-
-- [ ] **26** - TODO(captainurist): #enum renamings needed
-  - NpcProfession's 59 enumerators are CamelCase (Smith, ExpertHealer, ChimneySweep) instead of the HACKING.md rule of type-prefixed SNAKE_CASE_ALL_CAPS - the FIRST/LAST aliases already use NPC_PROFESSION_*; a mechanical, compiler-verified rename across NPCTable/UIDialogue/NPCTopics/NPC.cpp.
-
-### `src/Engine/Objects/SpriteObject.cpp`
-
-- [ ] **236** - TODO: why pActors.size() - 1? Should just check for .size()
-  - The guard is just an actorId range check, so `pActors.size() - 1` makes projectiles fired by the last actor in the array skip actor collision entirely; change to `actorId < pActors.size()` and retrace (the empty-vector underflow is harmless today because the inner loop runs zero times).
-- [ ] **371** - TODO(Nik-RE-dev): check purpose of inner loop
-  - Answerable from the code: the loop re-runs collision detection after a portal crossing moved the sprite into a new sector, and it is dead today because CollideIndoorWithPortals() is hard-stubbed to `return true` at Collisions.cpp:500-503, so it always breaks after one iteration - replace the TODO with that comment (same pattern as Collisions.cpp:619 and :901).
-
-### `src/Engine/Pid.h`
-
-- [ ] **7** - rename according to codestyle
-  - HACKING.md requires SNAKE_CASE_ALL_CAPS enum values, so OBJECT_None/OBJECT_Door/... become OBJECT_NONE/OBJECT_DOOR/...; a mechanical sed over ~396 occurrences in src/ and test/ plus a rebuild, no behavior risk.
-
-### `src/Engine/Resources/LodSpriteCache.cpp`
-
-- [ ] **13** - dependency doesn't belong here
-  - The include exists only for the `assets->getSprite()` call at line 59; drop both once that call is moved to the 4 callers in Engine/Graphics/Sprites.cpp (lines 52/75/107/148), which already hold the sprite name.
-- [ ] **59** - very weird dependency here.
-  - The resource-layer cache calls up into AssetsManager to fill Sprite::texture; move `sprite->texture = assets->getSprite(name)` into the only 4 callers of loadSprite() (Engine/Graphics/Sprites.cpp:52/75/107/148) so the cache stays pure data-loading.
-
-### `src/Engine/Resources/LodTextureCache.h`
-
-- [ ] **27** - doesn't belong here.
-  - LoadCompressedTexture is a one-line forwarder to `lod::decodeMaybeCompressed(_reader.read(...))` with only two users (GUIFont.cpp:36 and the PCX_LOD_Compressed_Loader template in ImageLoader.h:117 constructed at AssetsManager.cpp:144); expose `LodReader &reader()` and move the decode call to those two sites.
-- [ ] **28** - doesn't belong here.
-  - `read()` is a pure forwarder to _reader.read() with a single user (TileGenerator.cpp:93); delete it in favour of a `reader()` accessor on the cache.
-
-### `src/Engine/SaveLoad.cpp`
-
-- [ ] **113** - TODO(captainurist): the start point is a placeholder, the save carries the party's position and the loaders skip placement when loading. MapDestination has no way to say that.
-  - The _arrival variant already has a monostate meaning "don't move the party", only the constructors can't produce it together with a map (the two-arg ctors take a start point or a placement); add a factory like MapDestination::keepPlacement(MapId) in PartyPlacement.h, use it here, and leave the !bLoading guards in loadAndPrepareBLV/ODM (Indoor.cpp:1013, Outdoor.cpp:1798) alone since they also gate the view reset.
-
-### `src/Engine/SpellFxRenderer.cpp`
-
-- [ ] **72** - TODO (mcgreentn): should we use an epsilon here?
-  - pOnPlane (exact float ==) is only ever used as `pInFront | pOnPlane` (lines 76 and 84), i.e. plain `p[1].x >= ViewPlaneDistPixels`; collapse the two bools into one `>=` comparison and the epsilon question disappears with zero behaviour change.
-- [ ] **506** - TODO(Nik-RE-dev): check colour format
-  - History shows the line replaced `vrng->random(0x10000) | (vrng->random(0x10000) << 16)`, i.e. a fully random 32-bit diffuse; since all four Color components are now independent uniform bytes, channel order cannot matter, so the only real question is whether alpha should be random or 255 - fix alpha (or confirm) and delete the comment.
-
-### `src/Engine/Spells/CastSpellInfo.cpp`
-
-- [ ] **568** - TODO(captainurist): why transparent black?
-  - Color() is a sentinel: sparklesOnActorAfterItCastsBuff (SpellFxRenderer.cpp:503) treats a default-constructed Color as "randomize each particle's colour"; make the parameter std::optional<Color> (or add a no-colour overload) and update the three sentinel call sites (568, 611, 1676) - the ten Actor.cpp callers pass real colours and stay as is.
-- [ ] **611** - TODO(captainurist): why transparent black?
-  - Same sentinel-as-Color() issue as line 568 (Earth Slow); fixed by the same std::optional<Color> change to SpellFxRenderer::sparklesOnActorAfterItCastsBuff.
-- [ ] **667** - TODO: spell_id different?
-  - initSpellSprite already sets pSpellSprite.uSpellID = SPELL_DARK_SHRINKING_RAY, then line 676 overwrites it with SPELL_FIRE_PROTECTION_FROM_FIRE; uSpellID only feeds playSpellSound, so the sprite currently plays sound 10021 instead of 18031 on the shrink-ray AoE path (SpriteObject.cpp:1074) - delete line 676.
-- [ ] **1676** - TODO(captainurist): why transparent black?
-  - Third occurrence of the Color()-as-"random colour" sentinel (Spirit Fate on an actor); resolved by the same signature change to sparklesOnActorAfterItCastsBuff.
-- [ ] **2204** - TODO(captainurist): investigate, that's a very weird std::to_underlying call.
-  - The condition indexes pLevelDecorations with the item id of an unrelated sprite object (pSpriteObjects[obj_id].containing_item.itemId) - an out-of-bounds read in a decoration branch whose body uses pLevelDecorations[obj_id]; replace it with pLevelDecorations[obj_id].IsInteractive().
-- [ ] **2653** - TODO: why call SetCondition and then conditions.set?
-  - Character::SetCondition already does conditions.set(condition, GetPlayingTime()) at its end, so the extra call only matters when SetCondition bailed out early (lich, eradicated, already zombie) - i.e. it force-zombifies characters the game refuses to zombify; delete line 2652 (and consider guarding the portrait reload the same way).
-
-### `src/Engine/Spells/SpellBuff.h`
-
-- [ ] **7** - TODO(pskelton): style
-  - Methods violate HACKING.md ("method names should start with a lowercase letter"): Apply/Reset/IsBuffExpiredToTime/Active/Inactive/Expired/GetExpireTime, plus Hungarian params uSkillMastery/uPower/uOverlayID; a purely mechanical, compiler-checked rename over ~90 call sites in 8 files.
-
-### `src/Engine/Spells/Spells.cpp`
-
-- [ ] **486** - TODO(captainurist): #enum, use enum serialization
-  - Add MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(DamageType, CASE_INSENSITIVE, {...}) to src/Engine/Objects/ItemEnumFunctions.cpp plus MM_DECLARE_SERIALIZATION_FUNCTIONS(DamageType) in ItemEnums.h, then drop the local spellSchoolMaps and do `DamageType t = DAMAGE_PHYSICAL; tryDeserialize(tokens[3], &t);` — the serializer already supports case-insensitive lookup and alias names.
-
-### `src/Engine/Tables/ItemTable.cpp`
-
-- [ ] **92** - TODO(captainurist): #enum use enum serialization
-  - Same mechanical change as the spell school map: declare serialization for ItemType in ItemEnums.h / ItemEnumFunctions.cpp with the alias rows (weapon1or2, missile, herb...) — the EnumSerializer explicitly supports repeated values as deserialize-only aliases — then replace valueOr(equipStatMap, ...) with tryDeserialize into an ITEM_TYPE_NONE-initialized variable.
-
-### `src/Engine/Tables/ItemTable.h`
-
-- [ ] **51** - TODO(captainurist): do a proper struct here
-  - Replace the ItemId payload with e.g. `struct PotionCombination { ItemId result = ITEM_NULL; int damageLevel = 0; }`; only two places need updating — the parser at ItemTable.cpp:266-275 which stuffs the "E{n}" damage level into an ItemId, and UIPopup.cpp:2077-2089 which decodes it back via isPotion()/to_underlying.
-
-### `src/Engine/Time/Duration.h`
-
-- [ ] **95** - TODO(captainurist): #time add unit tests.
-  - Add src/Engine/Time/Tests/Duration_ut.cpp covering roundedUp/roundedDown, toCivilDuration/toLongCivilDuration and the from*/realtime* conversions, and wire it up in src/Engine/Time/CMakeLists.txt with the same OE_BUILD_TESTS block used by src/Engine/Spells/CMakeLists.txt.
-
-### `src/Engine/mm7text_ru.cpp`
-
-- [ ] **810** - TODO(captainurist): this is sus!
-  - The special-name lookup is contents.starts_with(candidate.name), so a ^P name that merely extends one of the four table rows gets the declined prefix plus an undeclined tail; check whether the DLL compared by prefix too (the fidelity rule for this file) and scan the Buka string tables for ^P contents longer than "Мэри Джо" / "Ли Энн" / "Врата в Бездну" / "Стены тумана", then either switch to an exact compare and drop the substr line, or replace the TODO with a comment saying the prefix match is the DLL's.
-
-### `src/GUI/GUIEnums.h`
-
-- [ ] **285** - TODO(captainurist): #enum class
-  - Do exactly what MenuType/ScreenType above already do: make it `enum class WindowType {...}` followed by `using enum WindowType;`, then drop the elaborated `enum` keyword at src/GUI/GUIWindow.cpp:70 and src/GUI/GUIWindow.h:217; no arithmetic or int conversions on WINDOW_* exist, and MM_DEFINE_ENUM_MAGIC_SERIALIZATION_FUNCTIONS works either way.
-
-### `src/GUI/GUIFont.cpp`
-
-- [ ] **42** - TODO(pskelton): Save built atlas so it doesnt get recalcualted on reload?
-  - CreateFontTex() re-packs all glyphs into a new RgbaImage every time AssetsManager::ReloadFonts() runs (src/Engine/AssetsManager.cpp:19-40); since GraphicsImage keeps its _rgba and re-uploads lazily via renderId(), the fix is to add a GUIFont method that just calls _texture->releaseRenderId() and use it in ReloadFonts instead of CreateFontTex().
-
-### `src/GUI/GUIWindow.cpp`
-
-- [ ] **157** - TODO(captainurist): Sus. Comparing height to width?
-  - Change `pWindow->frameRect.h == width` to compare against the height, and use render->GetRenderDimensions() (windows are constructed with render dims, not present dims); note the break currently never fires at 640x480, so hotkey scanning will start stopping at the first fullscreen window - needs a game test pass.
-- [ ] **185** - TODO(captainurist): logger can be NULL here if we're called from cxa_finalize.
-  - `logger` is a plain global pointer initialized to nullptr (src/Library/Logger/Logger.cpp:9); wrap the trace call in `if (logger)` in ~GUIWindow (the same guard the constructor's trace at line 446 would want), or ensure the window globals are torn down before the logger.
-- [ ] **942** - TODO(captainurist): encapsulate this logic in PriceCalculator
-  - Add e.g. `PriceCalculator::itemSellingPriceForPlayerCheap(player, item, mult)` doing the `/2` with the min-1 clamp and call it here and at line 920 (base price variant); the path is MM6-only (SHOP_SCREEN_SELL_FOR_CHEAP is unused in MM7 per GUIEnums.h:357), so risk is nil.
-
-### `src/GUI/GUIWindow.h`
-
-- [ ] **48** - TODO(pskelton): move to button
-  - ButtonType belongs in GUIButton.h, but GUIButton.h currently includes GUIWindow.h while GUIWindow::CreateButton takes a ButtonType, so the move needs the include cycle broken (drop GUIButton.h's include of GUIWindow.h, or park the enum in GUIEnums.h) - otherwise mechanical.
-- [ ] **84** - TODO(pskelton): string_view or ref?
-  - DrawMessageBox's `std::string hint` is only read, so change it to std::string_view; the one catch is `callObserver->notify(CALL_DRAW_MESSAGE_BOX, sHint)` deduces T from the parameter and test/Testing/Game/CommonTapeRecorder.cpp:180 records `std::string`, so pass `std::string(hint)` (or update the recorder).
-- [ ] **85** - TODO(pskelton): inside_game_viewport used anywhere?
-  - No: all 21 call sites (UIPopup.cpp, UIGameOver, UIPartyCreation, UIMessageScroll, LoadStep2State) pass 0/false, so delete the parameter and the dead pViewport branch in GUIWindow.cpp:213-217 and drop the leading argument at each call.
-
-### `src/GUI/UI/Books/TownPortalBook.cpp`
-
-- [ ] **210** - render->DrawQuad2D(game_ui_statusbar, {0, 352}); // TODO(captainurist): engine->_statusBar->smthSmth()???
-  - Add a small `StatusBar::drawBackground()` that does the DrawQuad2D, use it from StatusBar::draw()/drawForced() (UIStatusBar.cpp:25,34) and call it here and at UIBranchlessDialogue.cpp:39 so game_ui_statusbar stops being poked directly from UI code.
-
-### `src/GUI/UI/NPCTopics.cpp`
-
-- [ ] **777** - TODO(captainurist): #unicode
-  - ascii::noCaseEquals only case-folds ASCII, so it degrades to exact compare for localized (e.g. Russian) NPC names; the hireling entry is a copy of the same NPCData, and the same identity check at line 794 already uses plain `==`, so replace the call with `pParty->pHirelings[hirelingId].name == npcData->name`.
-- [ ] **799** - TODO(captainurist): #unicode
-  - Same as line 777: hireling slot 0 name vs npcData->name; replace ascii::noCaseEquals with `==` to match the exact comparison already used at line 794 in the same block.
-- [ ] **801** - TODO(captainurist): #unicode
-  - Same as line 799 for hireling slot 1; both branches can be replaced with plain `==` in one edit.
-
-### `src/GUI/UI/UICharacter.cpp`
-
-- [ ] **1001** - TODO(captainurist): need to also z-draw arms and wrists.
-  - In the underwater-suit branch only the body is registered in equipmentHitMap (line 1004) while the arm texture paperdoll_dlads is drawn at 1011 without a hit-map entry and the two-handed-grip variant paperdoll_dlaus is not drawn at all; mirror lines 1080-1088 and add `equipmentHitMap.add(...)` with `player->inventory.entry(ITEM_SLOT_ARMOUR).index()` for those quads, guarded by `!bRingsShownInCharScreen`.
-- [ ] **1312** - TODO(pskelton): #time check tickcount usage here
-  - The blend phase uses wall-clock `platform->tickCount() / 10` while the animation's lifetime right above is driven by ItemEnchantmentTimer (game time via pEventTimer->dt()); derive the phase from ItemEnchantmentTimer.ticks() instead so the effect is consistent and deterministic under trace replay.
-
-### `src/GUI/UI/UICredits.cpp`
-
-- [ ] **45** - TODO(captainurist): #time gotta be dt-based.
-  - GUICredits::Update() advances _moveY by a fixed 0.25 per frame, so the credits scroll faster at higher frame rates; store the previous platform->tickCount() (game timers are irrelevant in CreditsState) and scale the increment by the elapsed milliseconds.
-
-### `src/GUI/UI/UIDialogue.cpp`
-
-- [ ] **361** - TODO(captainurist): #unicode this is not ascii
-  - Same pattern as NPCTopics.cpp:799 — the loop just above at line 358 already compares the very same names with plain `==`, so replace ascii::noCaseEquals(pParty->pHirelings[0].name, speakingNPC->name) with `==`.
-- [ ] **363** - TODO(captainurist): #unicode this is not ascii
-  - The hireling-slot-1 half of the same comparison; fixed by the same one-line change to `==`.
-
-### `src/GUI/UI/UIGame.cpp`
-
-- [ ] **250** - TODO(pskelton): #time check tickcount usage here
-  - GameMenuUI_GetKeyBindingColor blinks using wall-clock `platform->tickCount() % 1000`, which makes the keybindings menu render non-deterministically across trace replays/screenshot comparisons; either swap it for an engine-side frame/Duration counter or confirm real time is acceptable here and drop the TODO.
-- [ ] **992** - TODO(captainurist): get rid of this std::to_underlying cast.
-  - An ItemId is funnelled through the int `pickedObjectID` only so the legacy z-buffer checks at 1002-1003 (`== 0 || == -65536 || >= 5000`) can run, and those are meaningless for an item id; rewrite this branch to test the InventoryEntry directly (`if (pItemGen) { setPermanent(pItemGen->GetDisplayName()); ... }`) and drop the cast.
-- [ ] **1372** - TODO(pskelton): actually check for party movement
-  - `partymoved` is hardcoded true so the outdoor minimap texture is rebuilt and reuploaded every frame and the else branch is dead; cache the party position, zoom and the viewparams->location_minimap pointer in statics next to `minimaptemp` and only regenerate when one of them changes (the minimap pointer check also covers map reloads).
-
-### `src/GUI/UI/UIPartyCreation.cpp`
-
-- [ ] **748** - TODO(pskelton): why just CHARACTER_BUFF_RESIST_WATER?
-  - This runs once after party creation finishes on freshly constructed Character objects that have no active buffs, so the single Reset() is a no-op decompilation artifact - either drop the line or reset all pCharacterBuffs entries in a loop; no observable behavior change either way.
-
-### `src/GUI/UI/UIPopup.cpp`
-
-- [ ] **1198** - TODO(captainurist): fmt can throw
-  - fmt::sprintf is called with a runtime format string from game data (LSTR_FMT_RECOVERY_TIME_D), which throws fmt::format_error on a malformed %-spec; route it through localization->format(LSTR_FMT_RECOVERY_TIME_D, ticks) and make Localization::format (Localization.h:27, which carries the same TODO) catch format_error and fall back to the raw string.
-- [ ] **1214** - TODO(captainurist): fmt can throw
-  - Identical to line 1198 - the fmt::sprintf on line 1219 with the game-data format string LSTR_FMT_RECOVERY_TIME_D; same fix (use localization->format plus a non-throwing fallback there).
-- [ ] **1662** - TODO(captainurist): do a 2nd rewrite here
-  - Cleanup-only: GameUI_CharacterQuickRecord_Draw still carries decompiler locals (v13, v36, uFramesetIDa, the declared-far-from-use spellName) and builds its text as four concatenated fmt::format calls; merge into one format call with named locals, keeping the emitted string byte-identical.
-- [ ] **1717** - TODO(captainurist): we need a saner check for baby dragon, comparing pointers here is questionable.
-  - NPCData has no id field, but the same magic index is already hardcoded in PartyHasDragon() (NPC.cpp:50) - add a named constant (e.g. NPC_ID_BABY_DRAGON = 57) plus a small `isBabyDragon(const NPCData *)` helper next to it and use it in both places.
-- [ ] **1768** - TODO(captainurist): use pchestoffsets
-  - The hardcoded (42, 34) origin is the old pChestOffsets; the modern table is chestTable[vChests[id].chestTypeId].inventoryOffset - replace the two divisions with mapToInventoryGrid(mousePos, chestTable[...].inventoryOffset) exactly as Chest.cpp:163 does.
-
-### `src/GUI/UI/UISaveLoad.cpp`
-
-- [x] **183** - TODO(captainurist): #unicode might not be ascii
-  - The on-disk name is always written as "saves/autosave.mm7" by autoSave() (SaveLoad.cpp:230), so compare pFileList[i] against that shared constant instead of the localized LSTR_AUTOSAVE_MM7 string, which removes the encoding question entirely (LSTR_AUTOSAVE stays for the displayed name).
-
-### `src/GUI/UI/UITransition.cpp`
-
-- [ ] **40** - TODO(Nik-RE-dev): Use location enums here.
-  - Replace the 11 .blv strings with a std::array<MapId, 11> (MAP_DRAGON_CAVES, MAP_LORD_MARKHAMS_MANOR, MAP_BANDIT_CAVES, ...) and compare pMapStats->pInfos[map].fileName against the argument, keeping the same 1-based return index; don't call MapStats::GetMapInfo directly since it asserts on unknown names.
-
-### `src/Io/KeyboardActionMapping.h`
-
-- [ ] **18** - #enum
-  - TextInputType's values None/Text/Number violate HACKING.md (SNAKE_CASE_ALL_CAPS prefixed with the type name plus a `using enum`); rename to TEXT_INPUT_TYPE_NONE/_TEXT/_NUMBER, add `using enum TextInputType;`, and update the ~15 mechanical call sites in KeyboardInputHandler and the GUI/Application files - optionally also move the enum out of KeyboardActionMapping.h, where it does not belong.
-
-### `src/Io/Mouse.cpp`
-
-- [ ] **252** - actual shape is oval, this check is bugged.
-  - Confirmed bug: the click test uses sqrt(dx*dx+dy*dy) < rect.w (a circle of radius = width) while the hover test in UIGame.cpp:1041-1051 uses the correct ellipse test dx*dx/w*w + dy*dy/h*h < 1.0; replace the check with the ellipse form, ideally extracting it into a GUIButton helper shared by all three sites.
-- [ ] **341** - Move this to keyboard
-  - UI_OnKeyDown (lines 342-452) is already declared in KeyboardInputHandler.h yet defined in Mouse.cpp; cut it into KeyboardInputHandler.cpp, add includes for GUI/GUIButton.h, Media/Audio/AudioPlayer.h and Engine/EngineIocContainer.h, and drop the local `extern bool UI_OnKeyDown` re-declaration at GUIWindow.cpp:556.
-
-### `src/Library/FileSystem/Mounting/MountingFileSystem.cpp`
-
-- [ ] **148** - this is not symmetric with that's done in read / openForReading / openForWriting.
-  - Mirror the read path: `auto [node, mount, tail] = walk(path); return mount ? mount->displayPath(tail) : join(_displayName, "://", path.string());` - MountingFileSystem has no users outside its own unit test and no displayPath assertions there, so the risk is limited to picking what virtual (node-only) directories should report.
-
-### `src/Media/Audio/OpenALSoundProvider.h`
-
-- [ ] **43** - contain?
-  - setSourceDefaults()/checkOpenALError() are free functions used only inside media_audio (OpenALSample16.cpp, OpenALTrack16.cpp, OpenALAudioDataSource.cpp); make them static members of OpenALSoundProvider (or move them to an internal header in an anonymous/detail namespace) and mechanically update the ~30 call sites.
-
-### `src/Media/Audio/SoundList.h`
-
-- [ ] **9** - should be const
-  - soundInfo() can't be const only because AudioPlayer::loadSoundDataSource lazily fills si->dataSource; mark `mutable PAudioDataSource dataSource;` in SoundInfo, make soundInfo() const returning `const SoundInfo *`, and change loadSoundDataSource to take `const SoundInfo *` (two call sites, AudioPlayer.cpp:198 and :427).
-
-### `src/Scripting/GameBindings.cpp`
-
-- [ ] **30** - This static variable must be moved elsewhere
-  - Drop the `static` from GameBindings::_characterInfoQueryTable, declare it `mutable std::unique_ptr<...>` in the header (createBindingTable is const), delete the out-of-line definition at GameBindings.cpp:26 and the destructor body; ScriptingSystem owns the bindings and destroys them before _solState, so lifetime is still safe.
-- [ ] **37** - This check is also a hack to avoid initializing the static characterInfoTable. multiple times, Needs to be moved to another place where the ScriptingSystem is providing binding helpers
-  - Same fix as the static above - once _characterInfoQueryTable is a per-instance mutable member, the `if (!_characterInfoQueryTable)` guard stops being a hack and becomes a plain lazy init; the larger "ScriptingSystem provides binding helpers" idea can be dropped from the comment.
-- [ ] **63** - We shouldn't have a misc table but it will disappear soon
-  - The table holds only two entries: goToScreen, which no Lua script calls (only declared in resources/scripts/_definitions/def_common.lua:13) and can be deleted, and canClassLearn, whose single caller is skills_command.lua:58 - move it onto an existing table (e.g. Game.party/Game.items style) and update def_common.lua/def_game.lua.
-- [ ] **146** - #enum need proper toDisplayString.
-  - Mastery has no serialization functions anywhere in the tree; add MM_DECLARE/MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(Mastery) next to CharacterEnums.h/CharacterEnumFunctions and replace `static_cast<int>(*mastery)` with `toString(*mastery)` in the Exception message.
-
-### `src/Scripting/GameBindings.h`
-
-- [ ] **24** - This variable becoming a static is just a temporary hack Needs to be moved to another place where the ScriptingSystem is providing binding helpers instead
-  - Duplicate of the GameBindings.cpp:30 item - making _characterInfoQueryTable a `mutable` non-static member removes the hack and lets both comments be deleted.
-
-## Stale (7)
-
-_Already done or obsolete - the comment itself is the thing to delete._
-
-### `src/Engine/Evt/EvtInstruction.cpp`
-
-- [ ] **844** - TODO(yoctozepto): zeroing-out the struct to prevent values from previous events from lingering; this makes it slightly easier to spot uninitialised members but, since the 0s may have a proper meaning, not always;
-  - The zero-initialization it describes is already implemented on the next line (EvtInstruction ir = {}); the comment is an explanatory note about a tradeoff, not an open task, and can be demoted to a plain comment.
-
-### `src/Engine/Graphics/Collisions.cpp`
-
-- [ ] **894** - TODO(captainurist): why there is no call to _46ED8A_collide_against_sprite_objects? See ProcessPartyCollisionsODM.
-  - The question is answered by pskelton's follow-up comment on the next line (essentially no sprite objects exist in BLV maps), and the original binary's BLV path matches; downgrade the TODO to a NOTE or delete it.
-
-### `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp`
-
-- [ ] **758** - TODO (pskelton): should force drawing if buffer is full
-  - Obsolete since commit 6124bcf1e4e (#2309, 'Use vectors for vertex buffer data') replaced the fixed store + forceperstorecnt with std::vector<ForcePerVertex> _forcePerVertices that grows unbounded and is uploaded wholesale in DrawForcePerVerts; there is no 'full' state anymore, delete the comment.
-- [ ] **2750** - might have to pass a texture width through for the waterr flow textures to size right and get the correct water speed
-  - glbspshader.frag now computes `ivec3 texsize = textureSize(textureArray0, 0)` and divides all flow/water deltas by it, so no width needs to be passed through from C++; the comment can be deleted.
-- [ ] **3029** - TODO(captainurist): adding in IDs below?
-  - The question came from the old field names `pVertexUIDs`/`pTextureUIDs` (introduced in d2dc72f44d6), which read as if vertex IDs were being added to UVs; the fields are now `textureUs`/`textureVs` (plain UV coords) and faceExtras indirection is gone, so the comment can be deleted.
-- [ ] **3044** - TODO(captainurist): adding in IDs???
-  - Same as the TODO 15 lines above — an artifact of the old `pVertexUIDs`/`pVertexVIDs` naming; the code now adds `face->textureUs[z+i] + face->textureDeltaU`, which is plainly UV math, so delete the comment.
-- [ ] **3513** - TODO: invalidate all previously loaded textures and then load them again as they can be no longer alive on GPU (issue #199).
-  - The two lines below it already do exactly this — `assets->releaseAllTextures()` drops every render id (AssetsManager.cpp:42-56) so textures are re-uploaded lazily, plus ReleaseTerrain/ReleaseBSP; the comment can be deleted (the remaining open point is the platform-testing TODO on the next line).
-
-## Medium (190)
-
-_Clear goal, but touches several files or needs care and tests._
-
-### `src/Application/Game.cpp`
-
-- [ ] **814** - TODO(Nik-RE-dev): need separate message type
-  - Requires adding a new UIMSG enum value and making the sender side (the character-portrait buttons created in UISpell.cpp / handled through the enchant path in UICharacter.cpp and Character.cpp, all gated on the IsEnchantingInProgress global) post it instead of overloading UIMSG_CastSpell_TargetCharacter — touches several GUI files and the spell-targeting flow needs retesting.
-- [x] **1107** - TODO: sometimes it is called twice, prevent that for now and investigate why later
-  - The TODO is the investigation itself: trace why UIMSG_Rest8Hour is sometimes enqueued twice (double posting from the rest UI button vs. keyboard path) before removing the defensive clear(); no obvious repro, so it needs message-queue debugging rather than a known fix.
-
-### `src/Application/GameConfig.h`
-
-- [ ] **31** - TODO(captainurist): apply codestyle here.
-  - Renaming the UpperCamelCase config entry members (NoSound, TurboSpeed, ...) to the project's member naming convention is purely mechanical but ripples through hundreds of `config->section.Entry` use sites across the whole codebase, so it is a large, review-heavy rename rather than an easy fix.
-- [ ] **124** - TODO(captainurist): move all Trace* options into a separate section.
-  - Mechanical but multi-file: add a new `Trace : ConfigSection` class, move the ~5 Trace* entries, and update all `config->debug.Trace*` references in the trace/test components; dev-only options so the ini section rename is harmless, but the change spans several files.
-- [ ] **467** - TODO(captainurist): #enum, will need to support cycleIncrement for enums entries.
-  - Converting RenderFilter from Int to a proper enum ConfigEntry needs a new enum type with serialization plus extending the config-entry cycling machinery (used by the in-game options UI) to enumerate enum values — a small feature in the config framework, not a local edit.
-- [ ] **611** - TODO(captainurist): move to [audio]?
-  - The move itself is mechanical, but music_level is a real user setting persisted in [settings] and wired to the in-game sliders; GameStarter explicitly migrates nothing but saves, so moving the key silently resets users' volume unless a config-migration mechanism is decided on first.
-- [ ] **626** - TODO(captainurist): move to [audio]?
-  - Same situation as MusicLevel at line 611: mechanically trivial move of walk_sound to [audio], but it is a persisted user setting and there is no config migration, so it needs the same decision about resetting existing users' configs.
-
-### `src/Application/GameMenu.cpp`
-
-- [x] **43** - TODO(Nik-RE-dev): drop variable and load game only on double click
-  - The click-then-click-again load flow via this static flag is shared between GameMenu.cpp and GUIWindow_Load::slotSelected in UISaveLoad.cpp (which also has an unused shadow member isLoadSlotClicked); switching to real double-click needs plumbing the double-click event into the save-slot list and retesting both the main-menu and in-game load screens.
-
-### `src/Application/GameWindowHandler.cpp`
-
-- [ ] **226** - TODO(captainurist): `UI_OnMouseRightClick` is a mixed-concern dispatcher — it both draws popups and runs actions (potion mixing, identify/repair, monster-id speech). It should be split into two functions: one for popup rendering (called from `GUI_UpdateWindows`) and one for press-time actions (called from here). When that split happens, this `tryUseItemOnPortrait` call should be folded into the actions function so all "right-click mutates something" paths sit alongside each other in the press handler.
-  - The target design is fully spelled out, but executing it means teasing apart a ~250-line per-screen switch in UIPopup.cpp:1745 into draw-every-frame vs run-once-at-press halves — behavior-sensitive (actions must not re-run each frame) and needs game-test coverage across many screens.
-- [ ] **291** - TODO: many of hardcoded keys below should be moved out of there and made configurable
-  - Requires auditing the key dispatch in OnKey, defining new InputAction values for the currently hardcoded keys, and wiring them through KeyboardActionMapping (and potentially the key-binding options UI) — clear goal but spread over the input-mapping files.
-
-### `src/Application/Startup/GameStarter.cpp`
-
-- [x] **172** - TODO(captainurist): Initialize should throw?
-  - Mechanical but multi-file: change Renderer::Initialize from bool to void-throwing across Renderer.h, BaseRenderer, NullRenderer and OpenGLRenderer (whose internals currently return false in several failure paths that would each need descriptive exceptions), plus this caller — aligns with the codebase's exception style but spans the renderer hierarchy.
-
-### `src/Application/Startup/PathResolver.cpp`
-
-- [ ] **97** - TODO(captainurist): need a mechanism to show user-visible errors. Commenting out for now.
-  - Partially superseded — GameStarter::failOnInvalidPath now shows a platform message box for bad data paths — but it runs after platform creation while this Android no-storage case fires earlier (and an empty candidate list would hit candidates.back() on an empty vector in resolveDataPath), so surfacing this specific error needs startup reordering or a deferred-error mechanism.
-
-### `src/Arcomage/Arcomage.h`
-
-- [ ] **132** - TODO(pskelton): make vector ?
-  - cards_at_hand uses fixed slots with -1 sentinel holes plus a parallel card_shift[10] array, and slot indices drive card positions/animations across ~28 use sites in Arcomage.cpp; a vector changes slot semantics (holes would shift), so this is a careful rework, not a type swap.
-
-### `src/Engine/Components/Control/EngineControlComponent.h`
-
-- [ ] **17** - TODO(captainurist): Engine- in component names kinda doesn't make sense. Drop?
-  - Mechanical but wide rename: EngineControlComponent/EngineController/EngineControlState/EngineTrace* classes, their files, CMakeLists and every include/test that uses them; also needs the maintainer's yes before doing it.
-
-### `src/Engine/Components/Trace/EngineTracePlayer.cpp`
-
-- [ ] **104** - TODO(captainurist): this really should be just a JSON diff.
-  - Replacing ~60 lines of field-by-field checkState comparisons requires a generic JSON diff helper that still produces readable per-field error messages, plus wiring EventTraceGameState through its JSON snapshot form; clear goal but new utility code and error-reporting rework.
-
-### `src/Engine/Components/Trace/EngineTraceStateAccessor.cpp`
-
-- [ ] **57** - TODO(captainurist): Right now setting keybindings here doesn't work
-  - Needs investigation of why keybinding config entries applied by patch.apply() during playback don't take effect (the keyboard action mapping is presumably read from config only at startup) and then adding a resync/notification path between config and the input mapping.
-
-### `src/Engine/Data/PortraitFrameData.h`
-
-- [ ] **3** - TODO(captainurist): Data -> Objects dependency, we don't want that.
-  - PortraitId lives in Engine/Objects/CharacterEnums.h; breaking the layering means splitting/moving that enum header below Engine/Data and updating many includes, and the destination is itself undecided (see the Engine/Data/CMakeLists.txt TODO).
-
-### `src/Engine/Data/SpecialEnchantmentData.h`
-
-- [ ] **5** - TODO(captainurist): Data -> Objects dependency, we don't want that.
-  - The struct needs ItemType and the ITEM_TYPE_*_SPECIAL_ENCHANTABLE range from Engine/Objects/ItemEnums.h; splitting ItemEnums out of Engine/Objects is a wide include-graph refactor whose target location is still an open question.
-
-### `src/Engine/Data/StandardEnchantmentData.h`
-
-- [ ] **7** - TODO(captainurist): Data -> Objects dependency, we don't want that.
-  - Same layering problem as SpecialEnchantmentData.h: requires relocating ItemType enums out of Engine/Objects/ItemEnums.h, touching many includes, with the destination undecided.
-
-### `src/Engine/Engine.cpp`
-
-- [ ] **315** - TODO(captainurist): this math makes no sense
-  - The flicker term (ran - RAND_MAX*.4)/torchLightFlicker scales with the platform-dependent RAND_MAX macro (32767 on MSVC vs 2^31-1 on glibc) and is biased upward, so behavior differs per platform; fixing needs a deliberately designed flicker model plus visual verification (vrng, so traces are unaffected).
-- [ ] **615** - TODO(captainurist): on error in `open` we had this: Error(localization->str(LSTR_MIGHT_AND_MAGIC_VII_IS_HAVING_TROUBLE), localization->str(LSTR_REINSTALL_NECESSARY)); however, at this point localization isn't initialized yet, so this was a guaranteed crash. Implement proper user-facing error reporting!
-  - Needs an error-reporting mechanism (platform message box with hardcoded English text) that works before localization and game data are loaded, plus wiring it into the LOD/resource open failure paths in MM7_LoadLods and startup.
-- [ ] **1460** - TODO(captainurist): six more sites set _pendingTransition and uGameState by hand, route them through here.
-  - The hand-rolled sites are Game.cpp:744-745 (foot travel), Game.cpp:832/841 (house NPC teleport), Game.cpp:912-914 (UIMSG_DD debug), EngineController.cpp:324-326, LloydsBook.cpp:198-200, TownPortalBook.cpp:170-171 and Transport.cpp:161-163, and they disagree on what goes with the transition: most set GAME_SETTINGS_SKIP_WORLD_UPDATE, some call onMapLeave(), EngineController and TownPortalBook don't autoSave() while startMapTransition autosaves whenever the map differs - so routing them through needs a flags/enum parameter or leaving the flag and onMapLeave at the call sites, plus a game-test pass (the EngineController one drives the tests).
-
-### `src/Engine/EngineGlobals.h`
-
-- [ ] **17** - TODO(captainurist): drop all of these, they are accessible through PlatformApplication
-  - Replacing the platform/window/eventHandler/eventLoop/openGLContext globals with accessors through the application global is mechanical but touches roughly 58 use sites across ~27 files.
-
-### `src/Engine/EngineIocContainer.h`
-
-- [ ] **14** - TODO(captainurist): this is a legacy class, drop.
-  - Engine already holds all six objects (decal_builder, mouse, vis, etc.), so the goal is clear: move construction out of the container and replace ~57 Resolve() calls in 22 files, but init order needs care since RendererFactory and GameStarter use it before Engine is fully up.
-
-### `src/Engine/Evt/EvtEnums.h`
-
-- [ ] **7** - TODO(captainurist): rename the enum values properly
-  - Renaming ~150 EVENT_*/VAR_* mixed-case values (e.g. EVENT_SpeakInHouse) to codebase-style UPPER_SNAKE names is compiler-checked and mechanical, but spans ~360 use sites in the event interpreter and needs a naming scheme decided first.
-
-### `src/Engine/Evt/EvtInstruction.cpp`
-
-- [ ] **859** - TODO(captainurist): verify enum ranges here.
-  - parse() does a dozen raw static_casts to enums (HouseId, SoundId, ItemId, ChestFlag, SpeechId, Season, ...) without validation; fixing needs per-enum valid-range checks plus a consistent failure policy matching requireSize's exceptions, and tests against real evt data.
-
-### `src/Engine/Evt/EvtInterpreter.cpp`
-
-- [ ] **178** - TODO(captainurist): ir.data.sound_descr.x, ir.data.sound_descr.y used to be passed in.
-  - The parsed x/y coordinates are dropped because AudioPlayer::playSound only supports Pid-based positioning, not raw coordinates; restoring this needs a coordinate-positioned playback path in the audio subsystem plus checking how the original spatializes scripted sounds.
-
-### `src/Engine/Evt/Processor.cpp`
-
-- [ ] **90** - TODO(Nik-RE-dev): using time of last visit will help timers only slightly because each map leaving resets it. To support fair timers they need to be saved directly.
-  - Requires persisting per-map MapTimer state into savegames: new snapshot structs and serialization plumbing in Engine/Snapshots plus rework of the alarm-recomputation logic in registerTimerTriggers, with save-compat handling.
-
-### `src/Engine/Graphics/BSPModel.h`
-
-- [ ] **12** - visibility flag TODO(pskelton): use for map tooltip checking or remove
-  - Either path is multi-file: removal touches the writers in OpenGLRenderer.cpp (2284, 2473) and the snapshot copy in CompositeSnapshots.cpp:433/EntitySnapshots.h (save-format care), while using it for map tooltips is new feature work in the outdoor tooltip code.
-
-### `src/Engine/Graphics/BspRenderer.cpp`
-
-- [ ] **9** - TODO(yoctozepto): we should not see it here
-  - Asks to eliminate the file-scope global pBspRenderer instance; de-globalizing means deciding an owner (Engine vs indoor renderer) and updating 26 references across 8 files including Vis, Outdoor and both renderers.
-- [ ] **21** - TODO(yoctozepto): might be nice to check if the vertices actually form a plane and not a line; this could be done when loading the location and filtering out such broken faces
-  - Moving degenerate-face filtering to indoor level load needs a collinearity check plus verification that dropped faces are not still needed by collision/event/portal code, and regression testing across all indoor maps.
-- [ ] **43** - TODO(yoctozepto): original vertices could have been just Vec3f
-  - Switching originalFaceVertices from RenderVertexSoft to Vec3f requires Camera3D::ClipFaceToFrustum (and the CalcPortalShapePoly pipeline consuming its output) to accept Vec3f, an API change with other callers such as OpenGLRenderer.cpp:683.
-
-### `src/Engine/Graphics/BspRenderer.h`
-
-- [ ] **33** - TODO(yoctozepto): hide these
-  - Purely mechanical encapsulation (private members plus span/count accessors) but the fields are read in ~20 places across 7 files (Engine.cpp, Indoor, Outdoor, BaseRenderer, OpenGLRenderer, Vis), so it is a multi-file sweep rather than a localized edit.
-
-### `src/Engine/Graphics/Camera.cpp`
-
-- [ ] **56** - TODO(pskelton): swap components to match expectation - eg x is depth make it z
-  - Changing the view-space convention means updating every consumer of ViewTransform/vWorldViewPosition in lockstep (~40 references across SpellFxRenderer, Vis, OpenGLRenderer, Camera projection/clip code); mechanical mapping but any missed site silently breaks rendering or picking, so it needs screenshot-diff verification.
-
-### `src/Engine/Graphics/Collisions.cpp`
-
-- [ ] **135** - TODO(pskelton): should probably tweak EPS when finished moving to floats
-  - The float migration is done, so the task is now live, but choosing a replacement for the 65536.0f near-parallel cutoff (and COLLISIONS_EPS interplay) has no derivable correct value; it needs empirical tuning validated by the collision-sensitive game tests.
-- [ ] **141** - TODO(captainurist): move into face->Contains.
-  - BLVFace::Contains has ~10 other call sites, several of which deliberately pass off-plane points (FACE_XY_PLANE overrides with z=0 in Indoor.cpp/Outdoor.cpp), so the assert must be made conditional on override_plane/slack and every caller audited to confirm the on-plane precondition.
-- [ ] **443** - TODO(pskelton): Modify game data face attribs to ethereal eventually - hack so that secret tunnel under prison bed can be accessed
-  - OpenEnroth cannot edit the user's MM7 data, so this needs a load-time face-attribute fixup mechanism (none exists today) setting FACE_ETHEREAL on the listed face ids at map load, plus verification that etherealizing them does not change vis/picking or other Ethereal() consumers.
-
-### `src/Engine/Graphics/Image.cpp`
-
-- [ ] **95** - TODO(captainurist): _initialized == false happens, investigate
-  - ImageLoader::Load failures are silently swallowed here with no logging, so finding which resources fail needs a run against real game data with logging added, and then a decision between a hard failure and a placeholder texture.
-
-### `src/Engine/Graphics/Indoor.cpp`
-
-- [ ] **436** - TODO(captainurist): code looks very similar to stru314::computeBasis
-  - Camera3D::GetFacetOrientation (Camera.cpp:62) dispatches on the normal while _get_normals dispatches on polygonType, and their U/V outputs are swapped and differ in sign (outV.z = -1 vs +1), plus _get_normals applies FACE_FlipNormalU/V; unifying them (also with the third copy at PortalFunctions.cpp:169) needs sign reconciliation and visual verification.
-- [ ] **1250** - TODO(pskelton): Need to add check against terrain
-  - Outdoor line-of-sight currently only tests bmodel faces; adding a ray march against pOutdoor->pTerrain's heightmap is new code that silently changes AI aggro and spell targeting on every outdoor map, so it needs its own tests and trace re-verification.
-- [ ] **1699** - TODO(Nik-RE-dev): use calculated velocity of party and walk/run flags instead of delta
-  - Walk/run sound selection currently derives speed from the post-collision position delta (`integer_sqrt((oldPos - pParty->pos).lengthSqr())`) with hand-tuned thresholds 2/4; switching to pParty->velocity requires re-deriving all thresholds and mirroring the identical change in ODM_ProcessPartyActions (Outdoor.cpp:1467), and correctness is only judgeable by ear.
-- [ ] **1759** - TODO(pskelton): investigate why this happens
-  - faceId can come back -1 because ProcessPartyCollisionsBLV re-runs GetIndoorFloorZ (Collisions.cpp:913), which sets *pFaceID = -1 when pIndoor->GetSector() returns 0 for the adjusted position; fixing it means deciding what the party stands on when it lands outside any sector, and note the lava check is guarded while the footstep-sound reads `pIndoor->faces[faceId]` at lines 1716/1727 are not, so there is a latent OOB read to fix too.
-
-### `src/Engine/Graphics/Outdoor.cpp`
-
-- [ ] **190** - TODO(pskelton): consider order of drawing / lighting
-  - The mobile/stationary light stacks are reset and the torch light re-stacked *after* DrawOutdoorSky/Terrain/Buildings, so terrain and buildings are lit from the previous frame's stack, whereas PrepareDrawLists_BLV (Indoor.cpp:146-148) resets first; swapping the order is a few lines but changes outdoor lighting every frame and needs pixel-level verification of terrain, buildings and billboards.
-- [ ] **928** - TODO(pskelton): Magic numbers
-  - ODM_ProcessPartyActions spans lines 933-1515 and is dense with unexplained physics constants (32, 512, gravity multipliers -2/8, the 20*overlayId+119 index, speed divisors); naming them individually requires understanding each against the original 0x473893 code and re-testing party movement.
-- [ ] **1467** - TODO(Nik-RE-dev): use calculated velocity of party and walk/run flags instead of delta
-  - Outdoor twin of Indoor.cpp:1699 — same position-delta heuristic with 2/4 thresholds feeding walkSoundForTileset; converting to velocity must be done in both files at once and re-tuned, since the thresholds already deviate from the original 8/16.
-- [ ] **1676** - TODO(pskelton): common gravity code extract
-  - There are 9 GetGravityStrength() call sites (Indoor.cpp:878/1654, Outdoor.cpp:1284/1294/1676/1685, SpriteObject.cpp:163/167/354/487) with inconsistent multipliers (-16, -8, -2, 1, 8) and differing float/int casts, so a shared helper first requires deciding whether those multipliers are intentional physics or porting artefacts.
-
-### `src/Engine/Graphics/Outdoor.h`
-
-- [ ] **61** - TODO(captainurist): also sets uDefaultTravelTime_ByFoot and clears party flags as a side effect, and the travel dialog calls it every frame just to draw the map name. Split the lookup from the commit.
-  - Three callers: Game.cpp:732 and Outdoor.cpp:864 decide whether to travel, GUIWindow_Travel::Update (UITransition.cpp:108) only wants the map name. Return the travel days alongside the destination (a small struct or a second out value) and move the uDefaultTravelTime_ByFoot write plus the BURNING/STANDING_ON_WATER/WATER_DAMAGE clears into the one site that commits (Game.cpp:745 before restAndHeal/getTravelTime); traces must stay identical since getTravelTime() reads the global.
-
-### `src/Engine/Graphics/ParticleEngine.h`
-
-- [ ] **28** - TODO(pskelton): eliminate this one
-  - Particle_sw is the input-only prefix of Particle with differently named fields (shiftX vs shift_x, uDiffuse vs uParticleColor); collapsing it means touching its 21 use sites across SpellFxRenderer.cpp, SpriteObject.cpp, Indoor.cpp and BaseRenderer.cpp, including the memset-then-fill idiom.
-
-### `src/Engine/Graphics/PortalFunctions.cpp`
-
-- [ ] **169** - TODO(captainurist): code looks very similar to stru314::computeBasis
-  - Deduplicating is not a straight swap: this switch classifies by pFace->polygonType and also produces the var_28/var_24 selector pair, whereas Camera3D::GetFacetOrientation classifies by normal magnitudes and has an extra 'other' branch - equivalence must be proven for all faces, and the same TODO also sits at Indoor.cpp:443.
-
-### `src/Engine/Graphics/Renderer/BaseRenderer.cpp`
-
-- [ ] **469** - TODO(pskelton): could draw in 3d rather than convert to billboard for ogl
-  - SpellFX_Billboard vertices arrive already screen-projected from SpellFxRenderer::SpellFXProject, so a 3D path means changing what SpellFxRenderer produces plus a new GL submission path and re-checking transparency sort order against the rest of the billboard list.
-
-### `src/Engine/Graphics/Renderer/NullRenderer.cpp`
-
-- [ ] **34** - TODO(captainurist): doesn't belong here.
-  - Both backends duplicate this reset (OpenGLRenderer.cpp:297) and Renderer.h:173 notes the counter dangles when BeginScene3D isn't called, so fixing it means introducing a shared frame-begin hook while respecting the constraint noted in the GL comment that the list must stay alive until mouse picking is done.
-
-### `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp`
-
-- [ ] **65** - TODO(pskelton): Combine and contain
-  - pBillboardRenderList/uNumBillboardsToDraw/uNumDecorationsDrawnThisFrame/uNumSpritesDrawnThisFrame are mutable globals defined in the GL backend but read/written from 8-9 files (Indoor, Outdoor, Engine, SpellFx, GUI), so containing them in a render-state object is a wide mechanical refactor with lifetime/reset ordering to get right.
-- [ ] **221** - TODO(Gerark) Should we bind to the framebuffer before clearing?
-  - With render scaling (outputRender != outputPresent) ClearTarget clears the default framebuffer while all subsequent 2D drawing goes to the offscreen FBO bound in flushAndScale, so answering it means auditing the two call sites (Game.cpp:115 frame start, MediaPlayer.cpp:848) under a non-1 render scale and checking for stale-content artifacts.
-- [ ] **404** - TODO(pskelton): do these need batching?
-  - DrawForcePerVerts is forced per projectile because DrawProjectile wraps it in its own GL state (additive blend, depth mask off, cull off); batching requires carrying that state into the vertex records or splitting force-per-vertex buckets by state.
-- [ ] **562** - TODO(pskelton): sort this - forcing the draw is slow
-  - BlendTextures rebuilds an RgbaImage pixel-by-pixel on the CPU, creates a throwaway GraphicsImage and calls DrawTwodVerts() every frame per enchanted item; removing the forced flush means caching/animating the blend texture and letting it ride the normal 2D batch.
-- [ ] **634** - TODO(pskelton): renderbase
-  - Hoisting DrawIndoorSky into BaseRenderer means splitting the camera/sky math from the GL-only DrawIndoorSkyPolygon submission behind a virtual, and the math would then also run under NullRenderer (used by the headless game tests), so it needs care plus test verification.
-- [ ] **646** - TODO(pskelton): repeated maths could be saved when calculating sky planes
-  - DrawIndoorSky runs once per sky face (called from the BSP loop at line 2963) and recomputes ~10 camera-only trig constants (rot_to_rads, horizon offset, far-clip projections, pitch rotation vector) that DrawOutdoorSky also duplicates; hoisting them into a per-frame struct filled in BeginScene3D touches both sky paths and is a perf-only change that needs pixel verification.
-- [ ] **993** - TODO(pskelton): move this to map loading
-  - The ~130-line terrain VBO/texture-array build is lazily triggered by the first DrawOutdoorTerrain (guarded by !_terrainBuffer) and is also re-run after ReleaseTerrain on season change; moving it to map load needs a renderer hook called at load time with a live GL context plus keeping the season-change rebuild path working.
-- [ ] **1173** - TODO: OpenGL ES doesn't provide wireframe functionality so enable it only for classic OpenGL for now
-  - glPolygonMode has no GLES equivalent, so debug terrain wireframe needs a shader-side implementation (barycentric edge factor in the terrain shaders) or line-index drawing, plus a GLES device/emulator to validate - not a local edit.
-- [ ] **1247** - TODO(pskelton): make this configurable - also lights should be sorted by distance so nearest are used first
-  - The cap of 20 is baked into std::array<PointLightUniform,20> in OpenGLShaderParams.h and into the GLSL uniform array size, so 'configurable' means shader recompilation with a define; the sorting half additionally needs both light stacks merged and distance-sorted per frame.
-- [ ] **1265** - TODO(pskelton): make this configurable - also lights should be sorted by distance so nearest are used first
-  - Same TODO for the mobile-light loop of the terrain pass; fixing it properly means one shared distance-sorted light selection feeding the fixed-size shader array, so it cannot be done at this one call site.
-- [ ] **1294** - TODO: OpenGL ES doesn't provide wireframe functionality so enable it only for classic OpenGL for now
-  - The closing half of the terrain wireframe debug block; it disappears only together with a GLES-capable wireframe implementation in the shaders, same work item as line 1173.
-- [ ] **1299** - TODO(pskelton): clean up and move to seperate function in decal builder
-  - The ~80-line bloodsplat-to-terrain stacking loop reads the renderer-private _terrainVertices array to rebuild per-tile triangles and bboxes, so moving it into DecalBuilder first requires exposing terrain triangle geometry (from OutdoorTerrain rather than the GL vertex buffer).
-- [ ] **1338** - TODO(pskelton): terrain and boxes should be saved for easier retrieval
-  - Wants per-tile triangle vertices and BBoxf cached instead of reconstructed from _terrainVertices and GetPolygonMinZ/MaxZ per bloodsplat; the cache belongs in OutdoorTerrain, must be built at load and invalidated on season change, and is coupled to the decal-builder move above.
-- [ ] **1388** - TODO(pskelton): renderbase
-  - DrawOutdoorSky's math is API-agnostic and could move to BaseRenderer, but only after the GL-specific tail (DrawOutdoorSkyPolygon feeding _forcePerVertices) is put behind a virtual; same treatment is needed for DrawIndoorSky at line 634.
-- [ ] **2288** - TODO(pskelton): Same as indoors. When ODM and BLV face is combined - seperate out function
-  - The precondition now holds (ODMFace was dropped in aadb5eaea6c/#2513 and outdoor models iterate BLVFace), so the remaining work is extracting the ~90-line texture unit/layer atlas-registration loop shared with the indoor bsptexmap version at lines 2820-2880, which requires parameterising over the two texmap/size arrays.
-- [ ] **2500** - TODO(pskelton): set to water for now - fountains in walls of mist
-  - This outdoor-building fallback fires whenever an animated face's current frame is missing from the atlas map - note the lookup one line above uses bsptexmap (the indoor map, filled only by DrawIndoorFaces) instead of outbuildtexmap, which looks like a copy-paste bug; fixing means auditing frame registration on both paths and verifying in-game rather than editing this branch.
-- [ ] **2568** - TODO: OpenGL ES doesn't provide wireframe functionality so enable it only for classic OpenGL for now
-  - Third copy of the glPolygonMode debug guard, this time around the outdoor buildings pass; needs the same shader-based wireframe implementation and GLES testing as line 1173.
-- [ ] **2623** - TODO(pskelton): make this configurable - also lights should be sorted by distance so nearest are used first
-  - Outbuild-pass copy of the 20-light cap; configurability is blocked on the fixed-size uniform arrays in OpenGLShaderParams.h and the GLSL sources, so it must be solved once for terrain/outbuild/BSP together.
-- [ ] **2641** - TODO(pskelton): make this configurable - also lights should be sorted by distance so nearest are used first
-  - Mobile-light half of the outbuild copy; same shared fix (distance-sorted light selection plus a shader-side configurable array size) rather than a local edit.
-- [ ] **2683** - TODO: OpenGL ES doesn't provide wireframe functionality so enable it only for classic OpenGL for now
-  - Closing guard of the outbuild wireframe debug block; removable only once wireframe is implemented in a GLES-compatible way (barycentric edges in the shaders or line drawing).
-- [ ] **2687** - TODO(pskelton): clean up / need to stack decals
-  - The bloodsplat pass is bolted onto the tail of DrawOutdoorBuildings (with a dead `return;` and "shader end" marker after it) and duplicates the indoor version at line 3252; pulling it out into its own decal pass means deciding where it belongs in the render pipeline and re-verifying decal rendering.
-- [ ] **2810** - TODO(pskelton): Same as outdoors. When ODM and BLV face is combined - seperate out function
-  - The precondition is already met (ODMFace was dropped, outdoor models use BLVFace), so this is now extracting the ~80-line texture-array registration block shared by DrawIndoorFaces (2810-2889) and DrawOutdoorBuildings (2320-2392), which differ only in which member arrays/maps they touch — mechanical but rendering-visible, so it needs screenshot verification.
-- [ ] **2879** - TODO(pskelton): any instances where animTime is not consistent would need checking
-  - The loop advances with `animationFrameLength(face->animationId)` — always the *first* frame's length — so animations with unequal per-frame lengths get frames skipped in the atlas (and later fall back to the water texture); a robust fix means adding a frame-enumeration API to TextureFrameTable and using it at both the indoor and outdoor registration sites.
-- [ ] **3016** - TODO(pskelton): set to water for now - fountains in walls of mist
-  - BLVFace::SetTexture (Indoor.cpp:224) invalidates texlayer at runtime, and if the new texture was never registered the face renders as water; fixing it means inserting textures into an already-allocated GL_TEXTURE_2D_ARRAY (allocated with an exact layer count via glTexImage3D) or rebuilding the BSP atlas on demand.
-- [ ] **3068** - TODO: OpenGL ES doesn't provide wireframe functionality so enable it only for classic OpenGL for now
-  - Making the debug wireframe work on GLES needs an alternative implementation (barycentric-coordinate attribute plus edge factor in glbspshader/glterrain/gloutbuild, or a separate GL_LINES pass), touching several shader files and all four `glPolygonMode` sites — not a local edit.
-- [ ] **3189** - TODO(pskelton): nearest lights should be prioritised
-  - The 40-light uniform budget is filled first-come across three separate loops (torchlight, stationary, mobile), so prioritising by distance requires collecting all candidates into one scored list before filling `uniforms.pointLights`, and the change is directly visible in indoor lighting so it needs screenshot checks.
-- [ ] **3248** - TODO: OpenGL ES doesn't provide wireframe functionality so enable it only for classic OpenGL for now
-  - Duplicate of the same limitation at line 3068 (indoor pass end); fixing it is the same shader-level wireframe work across the terrain/bsp/outbuild shaders.
-
-### `src/Engine/Graphics/Renderer/Renderer.h`
-
-- [ ] **106** - TODO(captainurist): DrawImage uses palette, should be refactored to use a separate palette shader.
-  - DrawImage duplicates DrawQuad2D but tags every vertex with a paletteid, so gltwodshader.frag does a paltex2D texelFetch/branch for all 2D geometry; splitting it means a new shader plus vertex type, batching by palette in DrawTwodVerts, and updating the palette call sites (monster portraits, BlendTextures, MediaPlayer).
-- [ ] **173** - TODO(captainurist): this is not properly cleared if BeginScene3D is not called, resulting in dangling textures in pBillboardRenderListD3D.
-  - Reset currently happens only in OpenGLRenderer::BeginScene3D (line 297, deliberately late because Vis mouse picking reads the list afterwards) and as a patch in Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows; a real fix needs a defined frame-lifetime point for the billboard list that still satisfies the three Vis picking loops.
-
-### `src/Engine/Graphics/SpriteEnums.h`
-
-- [ ] **17** - TODO(captainurist): Should be split in two, see FrameFlags. Also, I'm not sure the value naming is correct, some of the flags aren't even used.
-  - SPRITE_FRAME_HAS_MORE/FIRST duplicate Engine/Data/FrameEnums.h's FrameFlag; splitting means SpriteFrame carries two flag fields, and updating EntitySnapshots.cpp:269 deserialization, Sprites.cpp iteration and SpriteEnumFunctions — plus the naming half needs data research.
-
-### `src/Engine/Graphics/Sprites.h`
-
-- [ ] **27** - TODO(captainurist) : move to Engine/Data and Engine/Tables
-  - Following the existing TextureFrameData/TextureFrameTable split means creating Engine/Data/SpriteFrameData.h plus Engine/Tables/SpriteFrameTable.{h,cpp}, separating the runtime `Sprite*` cache from the deserialized data, and fixing 19 including files and two CMakeLists.
-
-### `src/Engine/Graphics/Vis.cpp`
-
-- [ ] **774** - TODO(captainurist): Flags.
-  - Turning the `1 << aiState` mask into a proper flags enum is blocked by Vis_SelectionFilter reusing the same `at_ai_state`/`no_at_ai_state` ints as a FaceAttributes mask for face filters (vis_door_filter passes FACE_HAS_HINT, and isFacePartOfSelection casts them to FaceAttributes), so the struct has to be split per object type first.
-
-### `src/Engine/Localization.h`
-
-- [x] **30** - TODO(captainurist): there was also a call to sprintfex_internal after a call to vsprintf.
-  - sprintfex_internal still exists in mm7text_ru.cpp:659 but is dead code called from nowhere; re-enabling the Russian ^I/^L/^R/^P declension post-processing means porting that legacy char*/strcpy/assert/goto implementation (with its 8KB stack buffer and gender tables) to std::string and deciding where in format()/str() it hooks in, plus tests.
-
-### `src/Engine/MapInfo.h`
-
-- [ ] **49** - TODO(captainurist): EAX audio reverb preset (0-26); set per-map - wire up to the audio backend.
-  - uEAXEnv is parsed at MapInfo.cpp:90 and read nowhere; OpenALSoundProvider has no EFX code at all, so this needs ALC_EXT_EFX detection, an aux effect slot with a reverb effect, a table of the 27 EAX presets, routing every sound source through the slot, and switching the preset on map load.
-
-### `src/Engine/Objects/Actor.cpp`
-
-- [ ] **830** - TODO(pskelton): Should this be moved somewhere else - not actor related
-  - The Vec3f/Vec3f overload is pure geometry, but AIDirection lives in Actor.h and is referenced from ~30 places in Actor.cpp, TurnEngine.cpp and EvtInterpreter.cpp, so moving it means creating a new header/TU for AIDirection plus include churn and a decision on which module owns it.
-- [ ] **2066** - TODO(pskelton): change to PID_INVALID and sort logic in calling funcs
-  - There is no PID_INVALID today - Pid() is OBJECT_None/id 0 and doubles as the falsy no-target sentinel; adding a real invalid value means extending the Pid API and auditing the ~50 references to ai_near_actors_targets_pid across Actor.cpp and TurnEngine.cpp that compare or test it.
-- [ ] **2410** - TODO(captainurist): drop the cast here, store the data properly.
-  - field_3C_some_special_attack is an int16_t that holds a MonsterId for summon abilities and a DamageType otherwise (see the matching 'Split.' TODO at Monsters.h:75); splitting it touches MonsterInfo layout, the parser in Monsters.cpp:430-441, the save (de)serializers in EntitySnapshots.cpp:1370/1464 and the reads in Character.cpp:5851/6021.
-- [ ] **4335** - TODO(pskelton): We calculate a new position for the monster, but we never use it.
-  - In SpawnEncounter, newPos (spawn point + random offset at 64/128 units) is computed and only used for the indoor sector/floor sanity check; pMonster->pos was already set to spawn->position at line 4327 and never updated, so all monsters of an encounter stack on one point. The one-line fix (pMonster->pos = newPos) changes every encounter spawn layout, interacts with the removal logic below and issue #2074, and needs game-test verification.
-- [ ] **4446** - using absolute Z here is BS, it's used as speed in ItemDamageFromActor
-  - attVF is built as Vec3f(distanceVec.x, distanceVec.y, pActors[actorID].pos.z) - a world Z of several thousand mixed with relative X/Y, then normalized and used as the knockback direction in ItemDamageFromActor (velocity = 50 * knockback * pVelocity) and in DamageMonsterFromParty/ActorDamageFromMonster. Correct value is almost certainly distanceVec.z, but this is faithful-to-vanilla nonsense that changes AoE knockback for every monster, so it needs tape/game-test verification.
-
-### `src/Engine/Objects/Actor.h`
-
-- [ ] **267** - TODO(captainurist): wrap pActors and this variable into an ActorList class.
-  - pActors appears ~660 times across 33 files, but almost all uses are operator[]/size()/range-for; only 4 sites mutate it (Engine.cpp:832/868 clear, Actor.cpp:4540 emplace_back, GameTests_2000.cpp:556). The friction is that snapshot(pActors,...)/reconstruct(...,&pActors) in CompositeSnapshots.cpp serialize the raw std::deque, so the wrapper needs to expose the container or get its own serializer, plus AllocateActor and the three nextActorReuseScanStart resets move into the class.
-
-### `src/Engine/Objects/ActorEnums.h`
-
-- [ ] **55** - TODO(captainurist): #enum need to do some renamings here
-  - AIState members are bare CamelCase (Standing, Removed, Dead, AttackingRanged1..4) exported globally via `using enum`, unlike every neighbouring enum which uses a prefix (ACTOR_BUFF_*, ANIM_*). Renaming to a prefixed convention is mechanical but touches ~47 AIState references plus every bare-name use across Actor.cpp, Outdoor.cpp, Indoor.cpp, Collisions.cpp, Engine.cpp, Party.cpp and the renderers, and some names (Tethered, Interacting, AttackingRanged1/2/3/4) still need better meanings picked.
-
-### `src/Engine/Objects/Character.cpp`
-
-- [ ] **1654** - TODO(captainurist): I don't like this logic. We first take the weapon with larger recovery time, then apply recovery bonuses. Should be the other way around.
-  - GetAttackRecoveryTime picks the dual-wield weapon by raw base recovery, and that choice then also drives the sword/axe/bow expert reduction and the Swift/Darkness/Puck enchantment reduction. Computing final recovery per weapon and taking the max means restructuring the whole function and changes recovery numbers for dual-wielders, which will shift RNG/timing in existing game-test tapes.
-- [ ] **2155** - TODO(_) would be nice to move these into separate functions
-  - The switch is the body of Character::GetItemsBonus (lines 2067-2317), a ~250-line function whose cases share locals (v5, v25, v26, v56, getOnlyMainHandDmg) and a preceding skill-availability guard; splitting it is mostly mechanical but needs care to preserve the shared prologue and the fallthrough/early-return structure.
-- [ ] **3336** - TODO(Nik-RE-dev): spell scroll is removed before actual casting and will be consumed even if casting is canceled.
-  - Both branches call pParty->takeHoldingItem() before pushScrollSpell/UIMSG_SpellScrollUse; deferring consumption means carrying the scroll item through CastSpellInfo (which already has ON_CAST_CastViaScroll) and giving it back on every cancel path in CastSpellInfo.cpp and the targeted-spell UIs.
-- [ ] **6392** - TODO(captainurist): target_pid is ignored here - the arrow re-resolves its target in castSpell() with a different fallback, so it can fly at a different actor than the one checked above.
-  - Fixing it means plumbing an explicit target Pid through pushSpellOrRangedAttack/CastSpellInfo (castSpell re-picks via mouse pointing then FindClosestActor with different args at CastSpellInfo.cpp:154-172, while the caller used FindClosestActor(5120, 0, 0)), which changes combat targeting and needs game-test/trace validation.
-
-### `src/Engine/Objects/Character.h`
-
-- [ ] **268** - TODO(Nik-RE-dev): use getCharacterIdInParty directly where this function is called.
-  - Mechanical but broad: ~110 call sites of getCharacterIndex() across Engine/GUI would have to become pParty->getCharacterIdInParty(&character), and it is debatable whether removing the member accessor is even an improvement.
-- [ ] **77** - TODO(captainurist): evt script semantics, belongs in the Evt module. The callers outside it all go through VAR_Award or VAR_PlayerItemInHands and need their own entry points first.
-  - Step one is small: give Character a grantAward(Award) for the six SetVariable(VAR_Award) sites (Game.cpp:1656, TownHall.cpp:167, NPCTopics.cpp:255/733, UIHouses.cpp:356) plus the UIPopup.cpp:2158 VAR_AutoNotes call, and a takeItemInHands-style method for NPCTopics.cpp:395's AddVariable(VAR_PlayerItemInHands). Step two moves SetVariable (Character.cpp:3968-4552) into an Evt-side file together with the three siblings below - about 2000 lines that only touch public Character/Party state, so mechanical but big.
-- [ ] **81** - TODO(captainurist): evt script semantics, belongs in the Evt module, see SetVariable.
-  - AddVariable (Character.cpp:4580-5135) moves in the same change as line 77 once the NPCTopics.cpp:395 VAR_PlayerItemInHands caller has its own entry point; nothing else outside EvtInterpreter.cpp:329 calls it.
-- [ ] **85** - TODO(captainurist): evt script semantics, belongs in the Evt module. Only the interpreter calls this one.
-  - SubtractVariable (Character.cpp:5158-5682) has no callers outside EvtInterpreter.cpp:339/346, so it can move first as a free function in the Evt module with the doxygen @return kept; the identical TODO at line 92 covers CompareVariable (Character.cpp:3572-3968, callers EvtInterpreter.cpp:160/321) and goes with it.
-
-### `src/Engine/Objects/Chest.cpp`
-
-- [ ] **209** - TODO(captainurist): this is a weird place to call postGenerate, and we won't call it for items that end up buried. But it's here b/c we don't want to break the traces, at least now. Redo this properly and write a small test.
-  - postGenerate consumes grng (potion power, wand charges), so moving it from PlaceItems into GenerateItemsInChest shifts the RNG stream and invalidates the recorded game-test traces, which have to be regenerated/validated alongside the new test the comment asks for.
-
-### `src/Engine/Objects/DecorationList.h`
-
-- [ ] **50** - TODO(captainurist): IndexedArray.
-  - MonsterList (TableSerialization.cpp:48-61) shows the recipe, but DecorationId has no FIRST/LAST bounds yet and CodeGen.cpp:444 regenerates that very enum by iterating this vector, so a fixed-size IndexedArray would hard-fail on data whose decoration count differs from the current enum.
-
-### `src/Engine/Objects/Item.cpp`
-
-- [ ] **751** - TODO(captainurist): change to 2d4+2.
-  - grng->randomDice(2, 4) draws two numbers where `2 * grng->random(4)` draws one, so the change shifts the whole RNG stream (breaking every recorded trace) and also changes the value range from {2,4,6,8} to 4..10 for monster-dropped potions.
-
-### `src/Engine/Objects/Item.h`
-
-- [ ] **139** - TODO(captainurist): introduce ATTRIBUTE_NULL?
-  - Replacing std::optional<Attribute> standardEnchantment with a sentinel touches ~40 uses including save (de)serialization in EntitySnapshots.cpp:451-487 and allEnchantableAttributes() validation, and ATTRIBUTE_NULL must be placed outside the ATTRIBUTE_FIRST_STAT..ATTRIBUTE_LAST_STAT ranges that IndexedArray keys on.
-
-### `src/Engine/Objects/ItemEnums.h`
-
-- [ ] **995** - TODO(captainurist): ITEM_POTION_BOTTLE equip type is ITEM_TYPE_POTION, but we don't have an empty bottle in the range below. Not good.
-  - ITEM_POTION_BOTTLE (220) sits just below ITEM_FIRST_POTION (221), so free isPotion(ItemId) excludes it while type-based Item::isPotion() includes it; aligning the two changes save (de)serialization, which keys the potionPower/enchantment union off isPotion (EntitySnapshots.cpp:451/474), plus the several `itemId != ITEM_POTION_BOTTLE` special cases.
-
-### `src/Engine/Objects/MonsterEnumFunctions.cpp`
-
-- [ ] **305** - TODO(captainurist): This needs some reworking it seems. Water elemental supertype is about water walking, treant supertype is about being a tree that can't move. The rest are about "of X slaying".
-  - MonsterSupertype is a single-valued field that conflates item 'slaying' categories with per-monster behaviour flags; splitting it into a slaying category plus predicates means touching ~20 call sites (Outdoor.cpp:1603 water walking, 8 treant checks in Actor.cpp, the undead/kreegan/dragon/elf/titan checks in Character.cpp/CastSpellInfo.cpp).
-
-### `src/Engine/Objects/Monsters.cpp`
-
-- [ ] **105** - TODO(captainurist): "Ener" should map to DAMAGE_ENERGY but the original parser only inspected the first letter, so it collided with "Earth". Preserving the buggy mapping so existing trace tests still pass; fix-and-retrace separately.
-  - Flipping the map entry is one line, but DAMAGE_ENERGY is currently only used for display strings - the resistance switches (Actor::_43B3E0_CalcDamage, Actor::DoesDmgTypeDoDamage, Character::receiveDamage) would silently take their default branch for 11 monsters (droids, Archmage, Chaos Hydra, Mega-Dragon), so it needs a decision on energy resistance plus a full retrace.
-- [ ] **252** - TODO(captainurist): move to MonsterTable?
-  - Other .txt loaders live in Engine/Tables/*Table.cpp, but MonsterInfo must stay next to Actor (Actor.h embeds it), so the move means splitting the data struct from MonsterStats/MonsterList + the loader, creating Engine/Tables/MonsterTable.{h,cpp}, and updating CMakeLists plus the 4 includers.
-- [ ] **431** - TODO(captainurist): do a honest parse of air/ground.
-  - The air/ground flag is smuggled into specialAbilityDamageDiceSides, which is read back in Outdoor.cpp:743 (`!= 1`) and round-tripped through the MonsterInfo_MM7 savegame snapshot, so an honest parse means adding a dedicated enum field and keeping the snapshot serialization writing the old byte.
-
-### `src/Engine/Objects/Monsters.h`
-
-- [ ] **75** - TODO(captainurist): MonsterId for MONSTER_SPECIAL_ABILITY_EXPLODE, DamageType for MONSTER_SPECIAL_ABILITY_EXPLODE. Split.
-  - (Comment itself has a typo - the first case is SUMMON.) Splitting into summonedMonsterId + explosionDamageType touches the two writers in Monsters.cpp:430/441, the four readers (Actor.cpp:2339/2411, Character.cpp:5851/6021) and both directions of the MonsterInfo_MM7 snapshot, which must keep packing them back into one int16_t for savegame compatibility.
-
-### `src/Engine/Objects/SpriteObject.cpp`
-
-- [ ] **51** - TODO(pskelton): refactor this so check isnt needed
-  - Create() copies *this into the global pSpriteObjects, so the assert loop guards against being called on an element of that vector; removing the need means turning the ~30 `SpriteObject tmp; ...; tmp.Create(...)` call sites in CastSpellInfo.cpp/Actor.cpp/SpriteObject.cpp/Party.cpp/Engine.cpp into a free spawn function taking a prototype.
-- [ ] **214** - TODO(pskelton): move to collisions
-  - The 60-line outdoor sweep loop here is the sprite twin of ProcessActorCollisionsODM/ProcessPartyCollisionsODM in Collisions.cpp, but it is interleaved with sprite-specific logic (processSpellImpact, water splash, trail particles), so extraction is not a straight cut-and-paste and any drift shows up as trace desyncs.
-- [ ] **355** - TODO(Nik-RE-dev): get rid of goto here
-  - LABEL_25 is entered from two places - the forward jump at line 349 for OBJECT_DESC_NO_GRAVITY sprites and the backward jump at line 500 that turns the whole block into an implicit outer loop; untangling it means extracting the collision block into a function and rebuilding that outer loop while keeping iteration counts (and hence RNG/trace state) identical.
-- [ ] **356** - TODO(pskelton): move to Collisions
-  - Indoor counterpart of the line 214 TODO - the loop mixes collision stepping with sprite bounce/impact/event-trigger logic, so moving it into Collisions.cpp next to ProcessActorCollisionsBLV requires factoring the sprite-specific parts out first.
-
-### `src/Engine/OurMath.h`
-
-- [ ] **8** - TODO(captainurist): drop this header
-  - The header is included by ~25 translation units and still exports live symbols - `pi`/`pi_double` (~34 uses), int_get_vector_length (~15), integer_sqrt (~8), bankersRounding (~5) - so dropping it means relocating each to a proper Library/Utility math header, deleting the dead round_to_int and the large commented-out `fixed` block, and fixing every include.
-
-### `src/Engine/Party.h`
-
-- [ ] **302** - #time replace with GetCurrentCivilTime().
-  - The seven uCurrentYear/Month/.../Second fields are redundant state derived from playing_time but are read in ~30 places (Character.cpp, EvtInterpreter, Transport/Temple UI, Decoration, CastSpellInfo) and are written into the vanilla-format Party_MM7 snapshot, so removing them means adding a Party::GetCurrentCivilTime() accessor, converting every reader, and recomputing the fields in snapshot().
-- [ ] **386** - make 0-based with -1 for none??
-  - _activeCharacter is private behind activeCharacterIndex()/setActiveCharacterIndex()/hasActiveCharacter(), but the 1-based convention leaks into ~109 call sites (UI code, turn engine `pQueue[0].uPackedID.id() + 1`, Pid character ids, savegame snapshot), so the switch is a wide, off-by-one-prone sweep.
-
-### `src/Engine/Pid.h`
-
-- [ ] **48** - Should be <= 3, but 4-5 are used for hirelings in UIMSG_OnCastTownPortal.
-  - Pid::character is being abused as a caster id where ids 4-5 mean hirelings (NPC.cpp:188 packs `pCharacters.size() + id`, TownPortalBook.cpp:177-202 unpacks it); tightening the assert requires introducing a proper caster-identity type and threading it through NPC.cpp, CastSpellInfo.cpp, Game.cpp, TownPortalBook and LloydsBook.
-
-### `src/Engine/SaveLoad.cpp`
-
-- [ ] **52** - remained from Party::Reset, doesn't really belong here (or in Party::Reset).
-  - The duplicated UI/turn-engine reset (current_character_screen_window, pTurnEngine->End) exists in both loadGame() and Party::Reset() (Party.cpp:540); consolidating it needs a new "reset transient game/UI state" hook and agreement on where it lives (GUI vs Engine), plus care that new-game and load-game paths keep identical ordering.
-
-### `src/Engine/Snapshots/CompositeSnapshots.cpp`
-
-- [ ] **109** - just use Newell's method for everything & retrace.
-  - Replacing the first-non-degenerate-edge normal with pure Newell is a small edit in repairFaceNormal, but it perturbs face planes for every map, so it needs a full `OpenEnroth retrace --check-canonical` pass over test/Data plus a visual/collision sanity check.
-
-### `src/Engine/Snapshots/EntitySnapshots.cpp`
-
-- [ ] **369** - can drop?
-  - The "Dummy" marker is load-bearing: NPCStats::setNPCNamesOnLoad (NPCTable.cpp:63-66) uses `!pHirelings[i].name.empty()` to detect an occupied hireling slot, so dropping it requires switching that check to another occupancy signal (profession/portraitId) and verifying against existing saves.
-- [ ] **481** - Do this properly for every single enum in this file.
-  - There are ~60 raw static_cast<Enum> reconstructions in this 1900-line file; validating each needs a generic "is this value legal" helper plus a per-enum valid set and a per-enum fallback for corrupt/vanilla-out-of-range saves - straightforward but broad and easy to regress save loading.
-
-### `src/Engine/Spells/CastSpellInfo.cpp`
-
-- [ ] **117** - TODO(pskelton): caster index not supplied to buffs ".Apply"
-  - Roughly 45 SpellBuff::Apply calls in this file pass caster=0 while party buffs pass casterCharacterIndex+1, and consumers index `pCharacters[caster - 1]` (Engine.cpp:1141, Outdoor.cpp:940/1024), so filling in the caster must be done per-buff with knowledge of which buffs actually read it, and the field is save-serialized.
-- [ ] **2800** - TODO(captainurist): reimplement this in a saner way.
-  - Dark Sacrifice resolves its victim by rebuilding a FlatHirelings list and indexing it with pParty->hirelingScrollPosition + targetCharacterIndex, so a sane version means storing the resolved hireling identity in CastSpellInfo, touching TargetedSpellUI_Hirelings, spellTargetPicked and the FlatHirelings API.
-- [ ] **3215** - TODO(Nik-RE-dev): need to get rid of uPlayerID_2 and use pid with OBJECT_Character and something else for hirelings.
-  - uPlayerID_2 is now CastSpellInfo::targetCharacterIndex, which doubles as a party-member index and (for Dark Sacrifice) a hireling index; replacing it with a Pid plus a hireling addressing scheme touches all TargetedSpellUI subclasses, pushCastSpellInfo and every targetCharacterIndex use in castSpell.
-
-### `src/Engine/Spells/CastSpellInfo.h`
-
-- [ ] **67** - TODO(captainurist): also pParty->hirelingScrollPosition-based hireling index for dark sacrifice.
-  - Documents that targetCharacterIndex is overloaded with a scroll-relative hireling index; splitting it into two properly typed fields is the same refactor as CastSpellInfo.cpp:2800/3215 and touches the targeted-spell UI classes plus the Dark Sacrifice handler.
-- [ ] **74** - TODO(captainurist): doesn't look like sound id. Maybe flags? Bits 0-2 for caster (1-based), bit 3 for blaster.
-  - The hypothesis is confirmed by Character.cpp:6369/6374 passing activeCharacterIndex()+8 and SpriteObject.cpp:606 testing `item->uSoundID & 8`; renaming/splitting the field means renaming SpriteObject::uSoundID too, which is mirrored in the save-game snapshot structs.
-
-### `src/Engine/Spells/SpellBuff.h`
-
-- [ ] **11** - TODO(pskelton): check for inconsistent use of caster
-  - 86 Apply call sites, most passing caster=0, while readers do `pCharacters[caster - 1]` (Engine.cpp:1141, Outdoor.cpp:940/1024, Engine.cpp:1299) - auditing which buffs must carry a real caster and fixing the 0/-1 indexing needs per-buff reasoning plus save-compat thought.
-
-### `src/Engine/Spells/SpellEnumFunctions.h`
-
-- [ ] **58** - TODO(captainurist): I think we can drop most usages of this function.
-  - The four callers (UISpellbook.cpp:115/178/219, EngineController.cpp:367) use the index into per-school 12-element arrays (pIconPos, pSpellbookSpellIndices, SBPageSSpellsTextureList) and into the "SpellBook_Spell{index}" button names, so dropping it means re-keying those tables by SpellId and changing button ids that the game-test controller depends on.
-
-### `src/Engine/Spells/Spells.cpp`
-
-- [ ] **332** - TODO: use SoundID not uint16_t
-  - SoundId deliberately names only sounds used in code, while this table holds ~99 base ids and AudioPlayer.cpp:479 does `SpellSoundIds[spell] + is_impact`, so typing it means either ~200 new enum entries or keeping casts plus reworking the +1 impact arithmetic.
-- [ ] **333** - TODO(captainurist): Originally the array was two elements shorter, last two zeros are my addition. Can we drop elements for non-regular spells?
-  - The answer is "not without a guard": arrow and blaster sprites reach playSpellSound with SPELL_BOW_ARROW/SPELL_LASER_PROJECTILE (SpriteObject.cpp:744/797), so shrinking the IndexedArray range requires playSpellSound to bail out for non-regular spells and a check that no audible sound is lost.
-
-### `src/Engine/Tables/ItemTable.cpp`
-
-- [ ] **175** - TODO(captainurist): #unicode this is not ascii
-  - Both operands are localized strings (items.txt vs stditems.txt), and the repo has no Unicode case-folding utility at all (Utility/String/Unicode.h only has isSpace), so this needs a new casefold/noCaseEquals primitive plus tests before the one-line call swap; it is one of 10 sites tagged #unicode.
-- [ ] **182** - TODO(captainurist): #unicode this is not ascii
-  - Identical to the standard-enchantment comparison two lines above: blocked on adding a Unicode-aware case-insensitive compare to Utility/String, since ascii::noCaseEquals folds only ASCII and the special-enchantment suffixes are translated.
-
-### `src/Engine/Tables/NPCTable.h`
-
-- [ ] **20** - TODO(Nik-RE-dev): It seems that two greet flags are used purely because it's modification is performed before greeting string is constructed. It is also ensures that NPC in multi-NPC houses always greet you with first line until you leave the house. Ideally there should be only one flag.
-  - Collapsing NPC_GREETED_FIRST/SECOND means restructuring the greeting-selection order in UIDialogue.cpp:51-56/231/329 and UIHouses.cpp:412-417/738 plus EvtInterpreter.cpp:507, and the flags word is written verbatim to save files (EntitySnapshots.cpp:349/371), so save compatibility needs a translation step.
-
-### `src/Engine/Time/Time.h`
-
-- [ ] **76** - TODO(captainurist): #time doesn't belong to GameTime.
-  - The -1 sentinel is only consumed through SpellBuff (Spells.cpp:453 SetExpired, SpellBuff::Expired and ~10 call sites), so moving the expired state into SpellBuff is doable, but that sentinel is what gets serialized as the buff expire time in EntitySnapshots.cpp:430/439, so save round-tripping must be preserved.
-
-### `src/Engine/Time/Timer.h`
-
-- [ ] **21** - TODO(captainurist): isTurnBased is just a synonym for 'really-totally-paused'. Doesn't belong here, move out.
-  - _paused and _turnBased have identical effect in tick(), so merging them needs a pause-reason/counter mechanism (callers set them independently from Game.cpp, SaveLoad.cpp and TurnEngine.cpp), and both bits are written to the save via Timer_MM7 (EntitySnapshots.cpp:322-342).
-
-### `src/Engine/mm7_data.h`
-
-- [ ] **97** - TODO(captainurist): #enum
-  - Converting the 14 GAME_SETTINGS_* macros into an `enum class` + MM_DECLARE_FLAGS and retyping dword_6BE364_game_settings_1 is mechanical but spans 16 files (~54 macro uses, 39 variable uses), and several bits (0800, 1000, 4000, NO_INTRO...) are near-dead and need naming decisions.
-
-### `src/GUI/GUIWindow.cpp`
-
-- [ ] **203** - TODO(pskelton): this function may modify frameRect - extract out
-  - DrawMessageBox clamps the caller's Recti& to screen and callers depend on the mutation afterwards (e.g. UIMessageScroll.cpp:33-42 lays out text using the adjusted rect), so splitting into a pure "fit rect to screen" helper plus a by-value draw means auditing all ~21 call sites in UIPopup.cpp/UIGameOver/UIPartyCreation/LoadStep2State.
-- [ ] **1027** - TODO(captainurist): Unload() un-pauses the game timer, which is not always the right thing to do. So we hack. Find a better way.
-  - The real fix is dropping `pEventTimer->setPaused(false)` from MPlayer::Unload (src/Media/MediaPlayer.cpp:933) and making the ~13 Unload call sites in Game.cpp/EvtInterpreter.cpp/Tavern.cpp manage the timer themselves, which requires checking movie/event timing in each case.
-
-### `src/GUI/UI/Books/LloydsBook.cpp`
-
-- [ ] **194** - TODO(Nik-RE-dev): need separate function for teleportation to other maps
-  - The autoSave/onMapLeave/SKIP_WORLD_UPDATE/GAME_STATE_CHANGE_LOCATION/_transitionMapId/setTeleportTarget sequence is duplicated here, in TownPortalBook.cpp:160, Transport.cpp:162 and several Game.cpp sites, and the copies differ (TownPortal also calls Actor::InitializeActors, autoSave placement varies), so unifying them requires reconciling those differences and retesting map transitions.
-
-### `src/GUI/UI/Books/MapBook.cpp`
-
-- [ ] **191** - TODO(pskelton): stretch texture dont scale it
-  - The nearest-neighbour loop does not only rescale - it also bakes per-pixel fog of war (IsMapCellFullyRevealed/PartiallyRevealed dithering), so replacing it with a stretched quad requires generating the reveal mask as a separate overlay plus renderer support for a scaled sub-rect draw (same issue as the twin TODO at UIGame.cpp:1390).
-
-### `src/GUI/UI/Books/TownPortalBook.cpp`
-
-- [ ] **160** - TODO(Nik-RE-dev): need separate function for teleportation to other maps
-  - Same duplicated map-change sequence as LloydsBook.cpp:194; this copy additionally calls Actor::InitializeActors() and saves before the branch, so extracting one shared helper means deciding which variant is correct and retesting town portal plus beacon recall.
-
-### `src/GUI/UI/Houses/MagicGuild.cpp`
-
-- [ ] **150** - TODO(pskelton): Extract common item picking code
-  - Part of the same shop-grid refactor as the Shops.cpp TODOs: the hit-test here (32 + 70*x, rows at y=90/250) is a fifth hardcoded layout variant, so a shared "item slot layout + pick + draw merchant phrase" helper has to cover weapon/armor/alchemy/guild-book grids without shifting any click boxes.
-
-### `src/GUI/UI/Houses/Shops.cpp`
-
-- [ ] **277** - TODO(pskelton): extract common code around shop item picking
-  - sellDialogue/identifyDialogue/repairDialogue share an identical inventory-grid pick + BuildDialogueString + centered-text block that differs only in phrase table and screen id; factoring it out is straightforward but must keep the per-dialogue special cases (identify's already-identified branch, repair's ITEM_BROKEN filter) and spans several functions plus MagicGuild.cpp.
-- [ ] **304** - TODO(pskelton): extract common code around shop item picking
-  - Same extraction as line 277 (identifyDialogue); its extra branch picks the "%24" phrase for already-identified items, so the shared helper needs a hook for per-screen phrase selection.
-- [ ] **338** - TODO(pskelton): extract common code around shop item picking
-  - Same extraction as line 277 (repairDialogue); it additionally filters on `entry->flags & ITEM_BROKEN`, so the common helper must allow an item predicate.
-- [ ] **370** - TODO(pskelton): extract common code around shop item picking
-  - Weapon shop uses its own 6-slot layout (60 - w/2 + 70*i, weaponYPos[i] + 30); unifying it with armor/alchemy/guild grids requires a data-driven slot-rect table so hit boxes stay byte-identical to the current hardcoded math.
-- [ ] **437** - TODO(pskelton): extract common code around shop item picking
-  - Armor shop is the 2x4 layout (105px pitch, top row bottom-aligned at y=98, bottom row at y=126, second row offset by -420); note its item-count loop only scans 6 of the 8 slots, so the extraction should also settle that inconsistency.
-- [ ] **524** - TODO(pskelton): extract common code around shop item picking
-  - Magic/alchemy shop is the 2x6 layout with 75px pitch plus edge clamping for slots 0/5/6/11; the clamping means slot rectangles must be computed once and reused by both the draw and the pick path in the extracted helper.
-- [ ] **878** - TODO(pskelton): extract common code around shop item picking
-  - This is the click side (houseScreenClick) of the same duplication - it repeats the `pt.x <= 13 || pt.x >= 462` + mapToInventoryGrid pick for sell/identify/repair that the draw functions do, so the extracted picker must serve both hover-text and click handling.
-
-### `src/GUI/UI/NPCTopics.cpp`
-
-- [ ] **273** - TODO(pskelton): This doesnt work properly and we dont want draw calls here
-  - prepareArenaFight() runs a full BeginScene3D/Draw/Present cycle inline just to flash the "please wait while I summon the monsters" panel; removing it means restructuring arena setup so the message is shown by the normal render loop and the monster spawn happens on a later frame (a loading/deferred state), touching the dialogue-option handling path.
-- [ ] **403** - TODO(Nik-RE-dev): this code is walking only through inventory, but item was added to hand, so it will not bind new item if it was acquired; rather this code will bind jars that already present in inventory to liches that currently do not have binded jars
-  - Confirmed: AddVariable(VAR_PlayerItemInHands) ends in Party::setHoldingItem (Character.cpp:4689-4697), so the freshly granted jar is the picked item and the inventory scan at 410-417 cannot see it; fixing needs a decision on when a jar gets bound (at grant time on the picked item, or when it lands in an inventory) plus checking vanilla behaviour for already-owned unbound jars.
-- [ ] **628** - TODO(Nik-RE-dev): place NPC events in array
-  - Mechanical but multi-file: NPCData::dialogue_1..6_evt_id (NPCTable.h:51-56) would become a std::array, updating the ADD_NPC_SCRIPTED_DIALOGUE macro plus three switch/if chains here (577-587, 654-663, 738-759), the snapshot/reconstruct pairs in EntitySnapshots.cpp:357-362/379-384, the txt parser in NPCTable.cpp:84, and EvtInterpreter.cpp:426.
-
-### `src/GUI/UI/UICharacter.cpp`
-
-- [ ] **1308** - TODO(captainurist): doesn't belong here, and doesn't belong in Item.
-  - The enchant-animation timer is ticked and expired inside the draw function CharacterUI_DrawItem, so the animation only advances while the item is visible; moving the ItemEnchantmentTimer decrement plus the flag reset and ptr_50C9A4_ItemToEnchant clearing into the per-frame game update means finding an owner for that global state (it is also touched from Game.cpp:527-531, CastSpellInfo.cpp and UIPopup.cpp).
-- [ ] **1316** - TODO(captainurist): after my changes id==0 is a valid item id
-  - The `id` parameter is now conflated: paperdoll callers pass InventoryEntry::index() (0-based, -1 when invalid) while CharacterUI_InventoryTab_Draw at line 1267 passes the `Cover_Strip` bool, so `|| id` is meaningless in both cases; fixing needs untangling what that fourth argument was meant to signal before the unidentified-item tint condition can be corrected.
-
-### `src/GUI/UI/UIDialogue.cpp`
-
-- [ ] **136** - TODO(Nik-RE-dev): this is for compatability. Previously when NPC can use ability, dialogue allocated 4 buttons unconditionally. Without it many test will fail because of changed buttons positions.
-  - Removing the padding DIALOGUE_NULL entry shifts every dialogue button's Y position, which invalidates the recorded game-test traces that click those buttons, so it needs the traces re-recorded and re-verified with game data rather than a code-only change.
-
-### `src/GUI/UI/UIGame.cpp`
-
-- [ ] **1134** - TODO(pskelton): this looks duplicated extract
-  - The two button-hover loops (1024-1080 and 1135-1195) are not actually equivalent — the BUTTON_TYPE_NORMAL branch differs (shouldMirror(pWindow) label vs the books `uData == 0` case) and BUTTON_TYPE_SKILLS is implemented in one and `assert(false)` in the other — so extracting a shared helper requires unifying those semantics and re-testing hint behaviour.
-- [ ] **1390** - TODO(pskelton): could stretch texture rather than rescale
-  - The outdoor minimap is resampled pixel-by-pixel on the CPU into a fresh GraphicsImage every frame; Renderer already has DrawQuad2D(texture, srcRect, dstRect), so the loop plus the static minimaptemp and the rect.w==137 assert could go, but converting the 16.16 fixpoint source window into an integer srcRect changes sampling/filtering, so it needs pixel-level visual verification.
-
-### `src/GUI/UI/UIHouses.cpp`
-
-- [ ] **441** - TODO(Nik-RE-dev): untested until houses NPC can join the party
-  - NPCHireableDialogPrepare is only reachable via DIALOGUE_13_hiring_related for a house NPC with a profession; verifying it needs a save/game-test scenario that reaches a hireable house NPC and exercises the hire flow, not a code change.
-- [ ] **522** - TODO(Nik-RE-dev): can use GUIWindow_Transition
-  - updateHouseNPCTopics hand-builds the same 4 buttons that GUIWindow_Transition::createButtons makes, but with different coordinates (566/486 vs 556/476) and UIMSG_HouseTransitionConfirmation, and the GUIWindow_Transition ctor has side effects (pauses pEventTimer, swaps current_screen_type, allocates the dialogue background) that pDialogueWindow must not have - reusing it means reworking window ownership.
-
-### `src/GUI/UI/UIPartyCreation.cpp`
-
-- [ ] **349** - TODO(captainurist): #unicode this won't work with a Russian localization.
-  - Localization strings are raw bytes in the game's legacy codepage (Localization does no encoding conversion), so per-char toupper() only handles ASCII; a correct fix needs the data encoding to be tracked and an encoding-aware upcaser (txt::encodedToUtf32 + case mapping), which is the wider #unicode workstream.
-- [ ] **454** - TODO(captainurist): #unicode this won't work for Russian localization.
-  - Same issue as line 349 for LSTR_CLASS; both need an encoding-aware toUpper rather than the byte-wise toupper(), which depends on knowing the localization's codepage (cp1251/cp1252).
-
-### `src/GUI/UI/UIPopup.cpp`
-
-- [ ] **582** - TODO(captainurist): check how other durations are formatted, this is not the only place that creates a CivilDuration. Unify the code?
-  - This block prints a hardcoded English "Duration:" with "{}:yr/mo/dy/hr/mn" tokens while buff timers go through MakeDateTimeString (GUIWindow.cpp) with localized day/hour/minute words; unifying changes user-visible text and needs a decision plus localization strings for years/months.
-- [ ] **845** - TODO(captainurist): Display ranged attack as "Ranged attack". This currently doesn't fit in the table, we used to just do attackStr + " R" but that's cryptic. Redo properly with dynamic alignment.
-  - The monster popup uses fixed X_RIGHT_COLUMN/X_RIGHT_DATA columns with only a partial measure pass (the `pWindow == nullptr` measureWidth path); making a longer label fit means turning that into real dynamic column layout and re-checking every localization's string widths.
-- [ ] **1465** - TODO(pskelton): Extract common item picking code
-  - The per-house-type mouse hit-testing in ShowPopupShopItem duplicates the same arithmetic used in Houses/Shops.cpp:404 and :1012 (which carries its own "extract common code" TODO at Shops.cpp:437); factoring out a shared "shop item under cursor" helper spans several shop window classes with different grid layouts.
-
-### `src/GUI/UI/UISaveLoad.cpp`
-
-- [ ] **85** - TODO(captainurist): lazy-load.
-  - All 45 slot thumbnails are pcx-decoded and uploaded when the Save window opens; deferring means storing the thumbnail Blob in SavegameList and decoding on draw, but line 97 derives pSavegameUsedSlots from a successful decode, so the used-slot semantics have to be reworked too.
-- [ ] **195** - TODO(captainurist): lazy-load.
-  - Same eager pcx decode in the Load window loop; here used-slots don't depend on the decode, but it still needs SavegameList to hold the thumbnail Blobs and a decode-on-first-draw path with correct release semantics (SaveLoad.cpp:120/246 release them).
-
-### `src/Io/InputEnumFunctions.h`
-
-- [ ] **25** - find a better place for this code
-  - PlatformKey lives in Library/Platform/Interface but its serialization lives in Io, which is why Application/GameConfig.h and Library/Trace/EventTrace.cpp have to include Io/InputEnumFunctions.h (EventTrace even carries its own "doesn't belong here" TODO); moving the table into a new Library/Platform/Interface/PlatformEnumSerialization.{h,cpp} is mechanical but touches 4 includes, 2 CMakeLists, and adds a library_platform_interface -> library_serialization dependency edge.
-
-### `src/Library/Environment/Win/WinEnvironment.cpp`
-
-- [ ] **15** - revisit this code once I'm on a win machine.
-  - OS_GetAppStringRecursive copies into fixed wchar_t[256]/[4096] buffers with unchecked wcsncpy/wcscpy (overflow for long registry paths) and only handles a single split; rewriting it over std::wstring/std::wstring_view is mechanical, but the file only compiles and can only be verified on Windows.
-
-### `src/Library/FileSystem/Interface/FileSystem.h`
-
-- [ ] **52** - _ls(vector*) should append, not overwrite.
-  - Beyond dropping entries->clear() in FileSystem::ls and updating all ten _ls overrides, MountingFileSystem::_ls sorts the whole vector and MaskingFileSystem::_ls runs erase_if over it, so both must be reworked to operate only on the newly appended tail; each FS has its own unit test to update.
-
-### `src/Library/FileSystem/Merging/MergingFileSystem.cpp`
-
-- [ ] **74** - This is not ideal, we might want to know ALL merged paths, e.g. see ScriptingSystem::_initPackageTable. But the API that we have here doesn't allow that.
-  - Needs a new FileSystem interface method (e.g. virtual _displayPaths(path, std::vector<std::string>*) defaulting to _displayPath) implemented across the FS hierarchy before ScriptingSystem.cpp:84 can list every candidate path the way Lua's searchpath does.
-
-### `src/Library/Logger/LogEnums.h`
-
-- [ ] **29** - TODO(captainurist): drop this once the serialization lib is constinit-friendly.
-  - Blocked on a library change: MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS builds a static const EnumSerializer at dynamic-init time (EnumSerialization.h:51 documents the static-init-order hazard), so toString(LogLevel) can't run from the constinit FallbackLogSink. Making EnumSerializer constexpr-constructible (constexpr array of pairs instead of runtime maps, case-insensitive compare done at lookup) is the prerequisite, and 17 enum definition sites would be re-checked; then logLevelName and the LogEnums.cpp indirection go away.
-
-### `src/Library/Platform/Interface/PlatformEnums.h`
-
-- [ ] **76** - this doesn't belong here
-  - KEY_CHAR is a pseudo-key used only to funnel text characters through KeyboardInputHandler::ProcessTextInput(PlatformKey, int); removing it means splitting that method into a key handler and a character handler, updating GameWindowHandler.cpp:175 and the keybinding-capture branch, and moving KEY_FIRST off KEY_CHAR.
-
-### `src/Library/Platform/Interface/PlatformEvents.h`
-
-- [ ] **64** - PlatformGamepadKey
-  - Splitting the KEY_GAMEPAD_* values into their own enum ripples through SdlEnumTranslation, the shared PlatformKey serialization table, GameConfig's whole gamepad section (KeyConfigEntry is typed on PlatformKey), KeyboardActionMapping::gamepadKeyFor/isBound and GameWindowHandler dispatch - about 160 KEY_GAMEPAD references across 6 files.
-- [ ] **69** - PlatformGamepadAxis
-  - Same split for axes, which today are smuggled as PlatformKey values (KEY_GAMEPAD_LEFTSTICK_*): needs a new enum, SDL translation changes, and a decision on how axis-as-key bindings in the gamepad config section keep working.
-
-### `src/Library/Platform/Interface/PlatformGamepad.h`
-
-- [ ] **10** - add rumble methods here!
-  - Plumbing is small (virtual rumble() on PlatformGamepad, SDL_RumbleGamepad in SdlGamepad, forwarding in ProxyGamepad), but the API shape - intensity model, duration, separate trigger rumble - has to be chosen, and nothing in the engine yet decides when to rumble.
-
-### `src/Library/Trace/EventTrace.cpp`
-
-- [ ] **12** - #include "Io/InputEnumFunctions.h" // doesn't belong here
-  - library_trace (a Library/ target) pulls in a header from src/Io just to get MM_DECLARE_SERIALIZATION_FUNCTIONS(PlatformKey); the fix is to move the PlatformKey serialization table (src/Io/InputEnumFunctions.cpp:174ff) plus its declaration into a new Library/Platform/Interface/PlatformKeySerialization.{h,cpp}, add library_serialization to library_platform_interface's link libs, and re-include it from Io/InputEnumFunctions.h so the other four consumers keep compiling.
-
-### `src/Library/Trace/EventTrace.h`
-
-- [ ] **52** - std::string saveFileChecksum;
-  - Adding the field means picking a hash, computing it in EngineTraceRecorder::startRecording next to `_trace->header.saveFileSize = _savedGame.size()`, validating it in EngineTracePlayer alongside checkSaveFileSize, and handling the ~100 existing test/Data/*.json traces that have no checksum (either via EventTraceMigrations or by regenerating them).
-
-### `src/Media/Audio/CMakeLists.txt`
-
-- [ ] **31** - should be private
-  - OpenAL cannot be PRIVATE while media_audio's public headers expose AL types - OpenALSoundProvider.h (ALenum/ALCdevice/ALCcontext/ALuint) is included from src/Media/MediaPlayer.cpp in a different target, and OpenALAudioDataSource.h/OpenALSample16.h/OpenALTrack16.h include <al.h> too; the fix is to replace AL typedefs with int/unsigned in the headers and push the al.h includes into the .cpp files.
-
-### `src/Media/MediaPlayer.cpp`
-
-- [ ] **538** - no need to copy here.
-  - video.last_frame is a shared Blob (Blob::share at MediaPlayer.cpp:265) while RgbaImage owns a malloc'd buffer, so eliminating the memcpy means having AVVideoStream::decode_frame sws_scale straight into an RgbaImage and reworking the shared-ownership of last_frame (which is also re-rendered on pause) across all four copy sites plus IMovie::GetFrame's Blob return type.
-- [ ] **690** - no need to copy here.
-  - Same root cause as the PlayBink site: _renderTexture takes a `const Blob &` that came from GetFrame()/Blob::share, and GraphicsImage::Create demands an owned RgbaImage, so avoiding the copy requires changing IMovie::GetFrame to hand over an owned frame image.
-- [ ] **777** - no need to copy here.
-  - HouseMovieLoop copies pMovie_Track->GetFrame()'s Blob into an RgbaImage every frame; removing the copy depends on the same IMovie::GetFrame ownership change (Blob -> RgbaImage) as the other three sites.
-- [ ] **862** - no need to copy here.
-  - PlayFullscreenMovie's frame loop has the same Blob-to-RgbaImage copy; fixing it in isolation is not possible because GetFrame returns a shared Blob that the movie keeps as last_frame.
-
-### `src/Scripting/GameBindings.cpp`
-
-- [ ] **237** - Use serialization tables to automate this.
-  - detail::EnumSerializationTable exposes no way to iterate its value/name pairs and the per-enum serializer objects have internal linkage (static in each .cpp), so automating new_enum registration needs a new public iteration API plus accepting that Lua-visible constant names change (e.g. "Poison_weak", "BlackKnight"), which breaks resources/scripts and the def_*.lua stubs.
-
-### `src/Utility/Streams/FileInputStream.h`
-
-- [ ] **9** - just use raw file io, not FILE*
-  - The class already disables libc buffering (setvbuf _IONBF) and manages its own buffer, so switching to open/read/lseek/close means rewriting the .cpp including the Windows path (currently UTF-8 paths work only because of UnicodeCrt + fopen, and ftello/fseeko are #defined to _ftelli64/_fseeki64) - straightforward but needs 64-bit offsets and per-platform testing.
-
-### `src/Utility/Streams/FileOutputStream.h`
-
-- [ ] **9** - just use raw file io, not FILE*
-  - Mirror of FileInputStream.h - the buffered write path (_overflow/writeBuffer/_flush) has to be reimplemented on raw descriptors with a Windows wide-char open, and the existing Streams/Tests/FileOutputStream_ut.cpp only partially covers the error paths.
-
-### `src/Utility/String/Tests/Encoding_ut.cpp`
-
-- [ ] **471** - it kinda sucks we can't just do toDebugString for enums via magic enum in Utility. Fix this?
-  - magic_enum is only linked into library_serialization (test_utility links just testing_unit + utility), and EnumSerialization.h defines MAGIC_ENUM_RANGE_MIN/MAX before including magic_enum.hpp, so making a generic enum-name helper available in Utility means moving the dependency (and those range defines) down a layer without creating an ODR mismatch between translation units.
-
-### `test/Bin/GameTest/GameTestMain.cpp`
-
-- [ ] **52** - TODO(captainurist): we need a separate test that testing framework terminates correctly if the engine throws.
-  - Cannot be a normal GAME_TEST since the failure mode is the whole process hanging or aborting: it needs a new out-of-process test (a flag/mode that makes the engine thread throw, plus a CTest-level runner asserting exit code 1 and no deadlock) exercising the exception marshalling in EngineControlComponent.cpp:34-39 that rethrows on the game thread.
-
-### `test/Bin/GameTest/GameTests_0000.cpp`
-
-- [ ] **434** - TODO(captainurist): this one doesn't obey the unlimited FPS when retracing. Implement properly.
-  - Arcomage runs its own blocking nested loop with a private FrameLimiter and hardcoded ArcomageGame::_targetFPS = 32 (Arcomage.h:178, ticked at Arcomage.cpp:880 and 1184), completely ignoring config->graphics.FPSLimit that TestController::adjustMaxFps sets; making it honor the config (including the 0 = unlimited case, which would currently divide by zero in FrameLimiter::tick) means reworking the Arcomage loop's timing and re-verifying the issue_388 trace.
-
-### `test/Testing/Game/TestController.cpp`
-
-- [ ] **140** - TODO(captainurist): this should really happen somewhere in the main loop. When new game is started, or a save is loaded.
-  - Moving engine->_messageQueue->clear() out of the test harness into the engine's new-game/load-game transitions in src/Application/Game.cpp (which already clears the queue in a dozen ad-hoc places) risks changing real gameplay message flow, so it needs the right hook in the game-state transition plus a full game-test run to confirm no trace regressions.
-
-## Hard (22)
-
-_Significant refactor or deep investigation._
-
-### `src/Application/GameTraceHandler.h`
-
-- [ ] **6** - TODO(captainurist): tbh we just need a hotkey system instead of this monstrosity.
-  - Calls for designing a general hotkey subsystem that would replace this bespoke event filter and the hardcoded key dispatch in GameWindowHandler::OnKey — a cross-cutting input-architecture feature, not a local change.
-
-### `src/Application/GameWindowHandler.cpp`
-
-- [ ] **573** - TODO(captainurist): this is temporary, we need separate axis enum and proper axis handling
-  - Gamepad axes are currently shoehorned into PlatformKey with sign-flipping hacks; a proper fix introduces an axis enum and analog event handling through the whole platform stack (SDL backend, Platform event types, event filters, KeyboardController/action mapping), an open-ended cross-layer refactor.
-
-### `src/Bin/OpenEnroth/OpenEnroth.cpp`
-
-- [ ] **199** - TODO: on android without this it won't close application properly until it finishes music track?! Something is not closing and preventing proper teardown?
-  - Requires on-device Android debugging to find which thread or resource (likely the music/audio player) is not shut down and blocks normal process teardown; exit(0) papers over an unknown lifecycle bug.
-
-### `src/Engine/AssetsManager.h`
-
-- [ ] **18** - TODO(captainurist): These are called back from GraphicsImage::Release, which is a questionable design.
-  - GraphicsImage::release() (src/Engine/Graphics/Image.cpp:60) probes three AssetsManager caches by name and then does 'delete this'; fixing means inverting image ownership so the manager owns lifetimes, which touches the raw-pointer caches and dozens of release() call sites across UI/engine code.
-
-### `src/Engine/EngineGlobals.h`
-
-- [ ] **24** - TODO(captainurist): this global should go, together with this header file.
-  - Removing the application global requires giving ~22 use sites in legacy engine/GUI code a non-global path to PlatformApplication, i.e. a dependency-plumbing refactor through code that currently has no context objects.
-
-### `src/Engine/Graphics/Image.h`
-
-- [ ] **29** - TODO(captainurist): drop
-  - release() does `delete this` plus cache eviction via AssetsManager's raw-pointer name maps, and there are 86 call sites; dropping it means introducing a real ownership model (AssetsManager-owned unique_ptr or refcounted handles) across GUI and Engine.
-
-### `src/Engine/Graphics/Indoor.cpp`
-
-- [ ] **539** - TODO(captainurist): uncomment this
-  - The assert cannot hold today: callers such as Indoor.cpp:375 and Outdoor.cpp:1542 deliberately pass Vec3f(x, y, 0) together with a FACE_XY_PLANE override, so the point is never on the face plane; the commented code also still says pos.toFloat() from when pos was integral. Enabling it means reworking the floor-search API so every caller passes a real 3D point.
-
-### `src/Engine/Graphics/Outdoor.cpp`
-
-- [ ] **929** - TODO(pskelton): check pointer maths for updating fly and waterwalk overlays
-  - `decorVars[20 * overlayId + 119]` (6 sites: 938, 1267, 1275, 1279, 1393, 1397) indexes a std::array<unsigned char,125>, so any overlayId >= 1 is an out-of-bounds write; the stride 20 equals sizeof(ActiveOverlay_MM7), meaning the original was byte-pointer arithmetic walking past the persist-vars global into pOtherOverlayList->pOverlays[], and fixing it needs reverse-engineering which overlay field bit 0 was meant to be.
-- [ ] **930** - TODO(pskelton): Split function up
-  - ODM_ProcessPartyActions is ~580 lines (933-1515) of interleaved flight/water-walk/fall-damage/input/collision/sound logic sharing a dozen mutable locals (floorZ, partyNotTouchingFloor, ceilingHeight, partyInputSpeed...), so splitting it safely needs a state struct and careful behaviour-equivalence testing of party physics.
-
-### `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp`
-
-- [ ] **563** - TODO(pskelton): stencil masking with opacity would be a better way to do this
-  - Replacing the CPU pixel loop with a stencil/shader technique is a new render path (shader authoring, opacity params that are currently ignored, item-mask handling) plus visual-parity work against the existing crude enchant effect.
-
-### `src/Engine/Objects/ItemEnchantment.h`
-
-- [ ] **5** - TODO(captainurist): This was an attempt at refactoring the various enchantments we had, and it wasn't finished. Enchantment unification makes sense, so finish this!
-  - CEnchantment is only used by the two hardcoded maps in Item.cpp (specialBonusMap/artifactBonusMap); unifying it with Item's standardEnchantment/standardEnchantmentStrength/specialEnchantment fields and the item-table enchantment data is a large refactor with no written target design.
-
-### `src/Engine/Objects/SpriteObject.cpp`
-
-- [ ] **245** - TODO(captainurist): projectiles can fly right through small actors - an ice bolt aimed at a peasant ~250 units away missed it and hit a titan further along the flight path.
-  - A reported physics bug with no diagnosis yet: it needs reproduction and then digging into the swept-cylinder test in CollideWithCylinder/CollideWithActor plus how the 100-step move loop picks the nearest hit, and any fix changes projectile behaviour game-wide.
-
-### `src/Engine/Spells/Spells.cpp`
-
-- [ ] **866** - TODO(captainurist): See the logic in Outdoor.cpp, right now the force is applied in fixed amounts per frame, while it should be applied in amounts relative to frame time --- basically, armageddon should provide some acceleration, and then this acceleration should be applied to actors over a brief period of time.
-  - Requires reworking the per-frame velocity kick at Outdoor.cpp:1689 into a time-integrated acceleration model plus a replacement for the frame-counting armageddonForceCount, which changes actor physics and invalidates recorded traces used by the game tests.
-
-### `src/Engine/Time/Timer.cpp`
-
-- [ ] **19** - TODO(captainurist): This is needed because we roll back time in tests. We're dancing around with 32_ticks to maintain trace compatibility. Think how to do this better.
-  - Removing the fudge means changing how trace playback drives platform->tickCount() (recorded PaintEvent tickCounts go backwards on replay) or resetting the timer at trace start, and the exact 32_ticks value is what keeps existing recorded traces reproducible, so every trace would need re-verification.
-
-### `src/Engine/mm7text_ru.cpp`
-
-- [ ] **815** - TODO(captainurist): #2562 auto-decline regular names here. A big table of endings per grammatical case would probably do - names and monster nouns decline regularly enough.
-  - Deliberate improvement over the DLL (which printed regular ^P names undeclined, so Buka players saw "наносит удар Гоблин"): needs a Russian declension engine keyed on the six case letters, gender (already in the gender tables) and animacy, coverage checks against every ^P name in the Buka string tables, and tests. Issue #2562 itself is closed by the sprintfex port, this is the planned follow-up.
-
-### `src/GUI/GUIWindow.cpp`
-
-- [ ] **205** - TODO(pskelton): Derived Messagebox types for different kinds of popup boxes
-  - Introducing a popup class hierarchy means restructuring the ~15 ad-hoc DrawMessageBox call sites in UIPopup.cpp (item info, spell info, monster info, minimap hint, etc.), each of which hand-computes its own rect and then draws its own content on top - a large UI refactor with pixel-level regression risk.
-
-### `src/GUI/UI/Books/MapBook.cpp`
-
-- [ ] **154** - TODO(captainurist): this needs to be merged with GameUI_DrawMinimap
-  - DrawBook_Map_sub (~160 lines) and GameUI_DrawMinimap (UIGame.cpp:1335, ~200 lines) share only outline/arrow/decoration drawing; they differ in fog-of-war handling, zoom source (uMapBookMapZoom vs uMinimapZoom), fixpoint scaling math, red actor dots and wizard-eye logic, so merging is a large rewrite of two legacy rendering paths with pixel-exact expectations.
-
-### `src/Library/FileSystem/Interface/FileSystem.h`
-
-- [ ] **48** - internal functions should NOT throw? Honestly, makes a lot of sense. Just throw in FileSystem impl! Is it OK for the underlying functions to throw? I think no. All exceptions should be `FileSystemException`s. Then I'll also be able to drop the exists() -> ls() paired calls that are inherently race-y.
-  - Changing the _exists/_stat/_ls/_read/... contract to non-throwing means reworking error reporting and return types in all ten implementations (Directory, Memory, Merging, Mounting, Lowercase, Masking, Sub, Embedded, Null, Proxy) and rewriting the racy stat+ls composites in MergingFileSystem::_ls and MountingFileSystem::_ls, with every FS test suite affected.
-
-### `src/Library/LodFormats/LodFormats.cpp`
-
-- [ ] **223** - just store blob in GrayscaleImage, no need to copy here.
-  - Image<T> stores std::unique_ptr<T, FreeDeleter> (malloc'd, mutable) while Blob exposes only const data, so blob-backed pixels require a new storage policy in detail::ImageBase plus a const/immutable image flavour, and consumers such as TileGenerator that mutate the decoded image must be adapted.
-
-### `src/Library/Platform/Interface/PlatformEventLoop.h`
-
-- [ ] **35** - this should be dropped.
-  - waitForMessages exists purely to feed the MessageLoopWithWait macro used by six nested blocking loops (Game.cpp x2, GameMenu, UIPartyCreation, MediaPlayer x2) and is special-cased in EngineControlComponent for the trace/control routine; dropping it means unwinding those nested loops and deciding how the game idles while inactive.
-
-### `src/Media/MediaPlayer.h`
-
-- [ ] **29** - Remove this method once we move all the Video to be played in the Fsm
-  - PlayFullscreenMovie is a blocking modal loop called from the middle of Game::gameLoop (Game.cpp:175, :1647) and from EVENT_ShowMovie inside EvtInterpreter.cpp:269; converting those to the FsmState model (as VideoState already does for logo/intro) requires making the script interpreter and death/new-game flows resumable rather than blocking.
-
-### `src/Utility/String/Tests/Encoding_ut.cpp`
-
-- [ ] **530** - TODO(captainurist): extend this to all encodings once ztd.text is fixed - decoding a single (odd) byte in the fixed-width UTF-16 / UTF-32 encodings reads out of bounds, and an unmapped byte in some multi-byte encodings may still hang.
-  - The test edit is one line (replace the hand-written singleByteEncodings array with Segment(ENCODING_FIRST, ENCODING_LAST)), but it is gated on fixing decoder bugs inside the vendored thirdparty/ztd_text (OOB read on odd-length input for basic_utf16_*/basic_utf32_*, and a non-advancing decode loop for unmapped bytes in multi-byte encodings) - i.e. debugging a large third-party text library and carrying a local patch or upstream fix.
-
-## Design (284)
-
-_Blocked on a decision, missing data, or original-game research._
-
-### `src/Application/Game.cpp`
-
-- [ ] **590** - TODO(Nik-RE-dev): what is this? Btw, 153 == HOUSE_EARTH_GUILD_STONE_CITY.
-  - Answering "what is this" requires researching the original MM7 binary/decompilation to learn why escaping SCREEN_INPUT_BLV special-cases house animation 153 (likely a decompiled magic constant for the members-only guild movie); can't be resolved by just reading this code.
-- [ ] **744** - TODO(Nik-RE-dev): rest and heal uncoditionally even if party does not have food?
-  - It is a correctness question about original-game behavior: restAndHeal(travelTime) runs unconditionally, then pParty->restAndHeal() runs again only with food — deciding whether that matches vanilla MM7 travel needs comparison against the original binary, not just a code edit.
-- [ ] **832** - TODO(captainurist): what's going on here?
-  - The code is nonsense as written: v53 is uint16_t so the `v53 < 0` teleport branch is dead, `_quest_bit` is typed as QuestBit while the original signed value encoded a negative teleport index, and the whole UIMSG_HouseTransitionConfirmation case starts with assert(false) — untangling it needs decompilation research into the original table column semantics.
-
-### `src/Application/GameStates/LoadStep2State.cpp`
-
-- [ ] **12** - TODO(Gerark) This specific value GAME_SETTINGS_4000 is checked only in UIPartyCreation. So, this assignment might be removed after the Party Creation becomes part of the FSM
-  - Blocked on an upstream refactor: the flag can only be dropped once Party Creation is migrated into the FSM state machine, which is a separate planned piece of work — nothing to code here until that lands.
-
-### `src/Application/GameStates/MainMenuState.cpp`
-
-- [ ] **77** - TODO(Gerark) Remove this GUI_UpdateWindows once we have a proper Retained Mode UI system. Right now we're forced to call this to cause the proper removal of temporary "buttons"
-  - Blocked on the planned retained-mode UI rework; until the immediate-mode GUI_UpdateWindows lifecycle is replaced, this call is genuinely required to release temporary buttons, so the TODO cannot be acted on independently.
-
-### `src/Application/GameWindowHandler.cpp`
-
-- [ ] **542** - TODO(captainurist): That's a very convoluted way to exit the game, redo this properly once we have a unified event loop.
-  - Explicitly blocked on the future unified event loop; today the control-routine that scripts 'go to main menu, press ExitGame button' is the only clean shutdown path, so this cannot be redone until that architecture work happens.
-
-### `src/Application/Startup/GameStarter.cpp`
-
-- [ ] **102** - TODO(captainurist): actually move datapath to config?
-  - Question-marked policy decision: datapath is currently resolved from CLI/env/registry/platform candidates, and moving it into the config file changes precedence and UX for portable installs and first-run detection — needs a decision on how config, CLI and auto-detection interact before any code.
-
-### `src/Arcomage/Arcomage.cpp`
-
-- [ ] **1535** - TODO(captainurist): this was drawn with blendMode = 1 in original binary, did it have special meaning?
-  - Answering requires reverse-engineering what blend mode 1 meant in the original software renderer and pixel-comparing against the original game's Arcomage screen; nothing can be coded until that is known.
-
-### `src/Bin/OpenEnroth/OpenEnroth.cpp`
-
-- [ ] **48** - TODO(captainurist): #cpp26 use std::sat_sub
-  - Blocked on the toolchain moving to C++26 (the function is std::sub_sat in <numeric>); until then the existing ternary is the correct code, per the project's #cpp26 convention.
-
-### `src/Engine/Components/Trace/EngineTraceStateAccessor.cpp`
-
-- [ ] **101** - TODO(captainurist): drop this call once we have everything in UTF-8.
-  - Explicitly blocked on the codebase-wide UTF-8 migration; dropping txt::utf8ToEncoded now would change item-name strings in trace game state and invalidate recorded traces.
-
-### `src/Engine/Data/CMakeLists.txt`
-
-- [ ] **6** - TODO(captainurist): Game-related enums go to Engine/XYZ/....??? Engine/Model?
-  - Open architectural question about where game-domain enums belong in the layering (Engine/Data vs a new Engine/Model); it is the same undecided question behind the Data->Objects dependency TODOs, so nothing can be moved until it is answered.
-
-### `src/Engine/Data/HouseEnums.h`
-
-- [ ] **607** - TODO(captainurist): Somehow this is the type of almost all houses in the game. So, not a mercenary guild?
-  - Requires research into the original MM6/MM7 2dEvents.txt data and binary to learn what house type 18 actually denoted before the enumerator can be renamed meaningfully.
-
-### `src/Engine/Engine.cpp`
-
-- [ ] **335** - TODO: either add conversion functions, or keep only glm / only Vec3_* classes.
-  - An unresolved either/or: conversion helpers between glm and Vec3f are trivial, but the real question is whether to unify on one vector library across Engine/Graphics (Camera, renderers), which is a sweeping refactor - someone must pick the direction first.
-- [ ] **541** - TODO(captainurist): need to zero this one out when loading a save, but is this a proper place to do that?
-  - The clear works today (DoPrepareWorld runs on both save-load and map transition; attackList is per-frame transient state also cleared in Actor.cpp:4476); resolving the TODO is a placement decision about where save-load state resets belong, not a code fix.
-- [ ] **722** - TODO(captainurist): try resurrecting the food / gold animations using resource files from MM6?
-  - The commented code references icons (glow03, glow05, torchA, wizeyeA) that are not in MM7 data; blocked on deciding whether/how to source MM6 assets users may not own and how optional cross-game resources would be loaded.
-- [ ] **1049** - TODO(pskelton): adding this here for now but behaviour around firespike permanence needs checking
-  - Whether fire-spike cast counters/spikes should reset on the daily tick requires checking original MM7 behavior around fire spike permanence; it is a research question, not a code change.
-- [ ] **1053** - TODO(pskelton): do water and lava damage need to be more accurate to dt?
-  - Open question whether the fixed 128-tick water/lava damage timer should be scaled to frame dt; needs a decision and comparison against the original engine's timing before any change.
-- [ ] **1064** - TODO(pskelton): fire damage?
-  - Drowning damage is applied as DAMAGE_FIRE even though DAMAGE_WATER exists; changing it alters which resistances apply, so it first needs verification of what damage type the original binary used.
-- [ ] **1085** - TODO(captainurist): #time drop once we move to msecs in duration.
-  - Explicitly blocked on the repo-wide #time migration of Duration from ticks to milliseconds; until that lands the _roundingDt carry logic for halved recovery cannot be dropped.
-- [ ] **1212** - TODO: actually this looks like it never triggers. we get cursed_times, which is a time the character was cursed since the start of the game (a very large number), and compare it with times_triggered, which is a small number
-  - Documents why the curse-breaks-flight block below is #if 0'd; reinstating it correctly requires reverse-engineering the original curse logic (tracked in issue #123), not just code edits.
-- [ ] **1229** - TODO: cursed_times was a pointer before, and we had cursed_times = 0 here, was this meant to cancel the curse?
-  - Inside the same #if 0'd curse block; answering whether the original code cancelled the curse needs decompilation research of the original binary (issue #123).
-
-### `src/Engine/Evt/EvtEnums.h`
-
-- [ ] **260** - TODO(Nik-RE-dev): currently exclusive for MM7, need to be independent from players number
-  - EvtTargetCharacter hardcodes CHOOSE_PLAYER1..4; decoupling it from the 4-character party is tied to future MM6/MM8 support and needs a design for how event data addresses variable party sizes.
-
-### `src/Engine/Evt/EvtInstruction.cpp`
-
-- [ ] **784** - TODO
-  - toString for EVENT_SetActorGroup cannot be written: the opcode is absent from used MM7 data and its payload is not even parsed (parse case at line 1109 is also TODO), so the wire format must be reverse-engineered first.
-- [ ] **797** - TODO
-  - toString for EVENT_ChangeGroup is blocked the same way: opcode not present in used MM7 data, payload layout unknown and unparsed (line 1142), so it needs reverse-engineering from the original engine or MM6/MM8 data.
-- [ ] **800** - TODO
-  - toString for EVENT_ChangeGroupAlly is blocked on unknown payload layout; the opcode is absent from used MM7 data and its parse case (line 1145) is also unimplemented.
-- [ ] **813** - TODO
-  - toString for EVENT_OnDateTimer is blocked on unknown payload layout; the opcode is absent from used MM7 data and its parse case (line 1170) is also unimplemented.
-- [ ] **816** - TODO
-  - toString for EVENT_EnableDateTimer is blocked on unknown payload layout; the opcode is absent from used MM7 data and its parse case (line 1173) is also unimplemented.
-- [ ] **819** - TODO
-  - toString for EVENT_StopAnimation is blocked on unknown payload layout; the opcode is absent from used MM7 data and its parse case (line 1176) is also unimplemented.
-- [ ] **822** - TODO
-  - toString for EVENT_CheckItemsCount is blocked on unknown payload layout; the opcode is absent from used MM7 data and its parse case (line 1179) is also unimplemented.
-- [ ] **825** - TODO
-  - toString for EVENT_RemoveItems is blocked on unknown payload layout; the opcode is absent from used MM7 data and its parse case (line 1182) is also unimplemented.
-- [ ] **828** - TODO
-  - toString for EVENT_SpecialJump is blocked on unknown payload layout; the opcode is absent from used MM7 data and its parse case (line 1185) is also unimplemented.
-- [ ] **831** - TODO
-  - toString for EVENT_IsTotalBountyHuntingAwardInRange is blocked on unknown payload layout; the opcode is absent from used MM7 data and its parse case (line 1188) is also unimplemented.
-- [ ] **834** - TODO
-  - toString for EVENT_IsNPCInParty is blocked on unknown payload layout; the opcode is absent from used MM7 data and its parse case (line 1191) is also unimplemented.
-- [ ] **860** - TODO(yoctozepto): which are present in global events and which in local?
-  - Classifying which opcodes occur in global vs local event scripts requires surveying the actual MM7 (and ideally MM6/MM8) game data; it is a data-research task whose result would then inform validation.
-- [ ] **861** - TODO(yoctozepto): some types (marked with further TODOs) are not present in used MM7 data - their parsing might thus be wrong
-  - Confirming the parsing of opcodes unseen in MM7 data requires checking the original engine's decompilation or MM6/MM8 data files; nothing can be coded until that research is done.
-- [ ] **866** - TODO(yoctozepto): always 0 in MM7 data, check MM6&8
-  - Answering requires MM6/MM8 event data (not shipped with this MM7-focused repo) or original-binary reverse engineering to learn whether the skipped byte in EVENT_Exit ever carries meaning; nothing to code until that is known.
-- [ ] **883** - TODO(yoctozepto): not present in used MM7 data
-  - EVENT_LocationName never occurs in shipped MM7 event data, so the assumed empty payload cannot be verified without MM6/MM8 data or original-engine disassembly.
-- [ ] **894** - TODO(captainurist): Is this correct? Houses can have ids > 255.
-  - Whether EVENT_MoveToMap really stores house_id as a single byte (making ids > 255 unencodable) versus this being a parsing bug can only be settled by checking the original MM7 engine's event-format handling; the fixed offsets before the trailing string make it plausible but unproven.
-- [ ] **902** - TODO(yoctozepto): not present in used MM7 data
-  - EVENT_ShowFace never occurs in shipped MM7 event data, so its assumed who+portrait layout is unverified; needs MM6/MM8 data or original-binary research.
-- [ ] **913** - TODO(yoctozepto): not present in used MM7 data; likely present in MM6
-  - EVENT_SetSnow's payload layout can only be verified against MM6 event data, which the project does not yet support or ship.
-- [ ] **925** - TODO(yoctozepto): always 1 in MM7 data, check MM6&8
-  - The meaning of the skipped byte in EVENT_ShowMovie is unknowable from MM7 data alone (it is constant there); requires MM6/MM8 data or disassembly research.
-- [ ] **967** - TODO(yoctozepto): why add 1? it is not done with Event_CheckSkill
-  - Explaining why CastSpell's mastery field is 0-based while CheckSkill's is 1-based requires reading the original MM7 engine's two event handlers in disassembly; the +1 matches observed data so changing code blind risks breaking scripted spells.
-- [ ] **986** - TODO(yoctozepto): not present in used MM7 data
-  - EVENT_ToggleActorFlag never occurs in shipped MM7 event data, so its assumed id/attr/is_set layout is unverified; needs MM6/MM8 data or original-binary research.
-- [ ] **1008** - TODO(yoctozepto): not present in used MM7 data; likely present in MM8 (e.g., Escaton's riddles)
-  - EVENT_InputString's layout can only be confirmed against MM8 event data (e.g. Escaton's riddles), which the project does not yet ship or support.
-- [ ] **1030** - TODO(yoctozepto): always 0 in MM7 data, check MM6&8
-  - The skipped trailing uint16 of EVENT_OnTimer/OnLongTimer is constant in MM7 data; learning its meaning needs MM6/MM8 data or original-engine research.
-- [ ] **1037** - TODO(yoctozepto): not present in used MM7 data
-  - EVENT_PressAnyKey never occurs in shipped MM7 data and the body is literally a guess ('Nothing?'); confirming it has no payload needs MM6/MM8 data or disassembly.
-- [ ] **1040** - TODO(yoctozepto): not present in used MM7 data
-  - EVENT_SummonItem never occurs in shipped MM7 event data, so its assumed 7-field layout is unverified; needs MM6/MM8 data or original-binary research.
-- [ ] **1060** - TODO(yoctozepto): always 0 in MM7 data, check MM6&8
-  - The skipped byte in EVENT_OnMapReload is constant in MM7 data; its meaning can only be established from MM6/MM8 data or original-engine research.
-- [ ] **1098** - TODO(yoctozepto): always 0 in MM7 data, check MM6&8
-  - The skipped byte in EVENT_EndCanShowDialogItem is constant in MM7 data; its meaning can only be established from MM6/MM8 data or original-engine research.
-- [ ] **1109** - TODO(yoctozepto): not present in used MM7 data
-  - EVENT_SetActorGroup never occurs in shipped MM7 event data and its payload is entirely unparsed; the wire format must first be recovered from MM6/MM8 data or original binaries.
-- [ ] **1110** - TODO
-  - Placeholder for the unimplemented EVENT_SetActorGroup payload parsing; blocked on the same missing-format research as the comment on the case label above it.
-- [ ] **1131** - TODO(yoctozepto): not present in used MM7 data
-  - EVENT_CanShowTopic_IsActorKilled never occurs in shipped MM7 data; its parsing was copied from EVENT_IsActorKilled and cannot be verified without MM6/MM8 data or disassembly.
-- [ ] **1140** - TODO(yoctozepto): always 0 in MM7 data, check MM6&8
-  - The skipped byte in EVENT_OnMapLeave is constant in MM7 data; its meaning can only be established from MM6/MM8 data or original-engine research.
-- [ ] **1142** - TODO(yoctozepto): not present in used MM7 data
-  - EVENT_ChangeGroup never occurs in shipped MM7 event data and its payload is entirely unparsed; the wire format must first be recovered from MM6/MM8 data or original binaries.
-- [ ] **1143** - TODO
-  - Placeholder for the unimplemented EVENT_ChangeGroup payload parsing; blocked on the same missing-format research as the comment on the case label above it.
-- [ ] **1145** - TODO(yoctozepto): not present in used MM7 data
-  - EVENT_ChangeGroupAlly never occurs in shipped MM7 event data and its payload is entirely unparsed; the wire format must first be recovered from MM6/MM8 data or original binaries.
-- [ ] **1146** - TODO
-  - Placeholder for the unimplemented EVENT_ChangeGroupAlly payload parsing; blocked on the same missing-format research as the comment on the case label above it.
-- [ ] **1170** - TODO(yoctozepto): not present in used MM7 data
-  - EVENT_OnDateTimer never occurs in shipped MM7 event data and its payload is entirely unparsed; the wire format must first be recovered from MM6/MM8 data or original binaries.
-- [ ] **1171** - TODO
-  - Placeholder for the unimplemented EVENT_OnDateTimer payload parsing; blocked on the same missing-format research as the comment on the case label above it.
-- [ ] **1173** - TODO(yoctozepto): not present in used MM7 data
-  - EVENT_EnableDateTimer never occurs in shipped MM7 event data and its payload is entirely unparsed; the wire format must first be recovered from MM6/MM8 data or original binaries.
-- [ ] **1174** - TODO
-  - Placeholder for the unimplemented EVENT_EnableDateTimer payload parsing; blocked on the same missing-format research as the comment on the case label above it.
-- [ ] **1176** - TODO(yoctozepto): not present in used MM7 data
-  - EVENT_StopAnimation never occurs in shipped MM7 event data and its payload is entirely unparsed; the wire format must first be recovered from MM6/MM8 data or original binaries.
-- [ ] **1177** - TODO
-  - Placeholder body for EVENT_StopAnimation parsing; the opcode never occurs in used MM7 data, so its binary layout must be researched from MM6/MM8 or GrayFace docs before parsing can be written (the case also skips requireSize, so encountering it would trip the assert after the switch).
-- [ ] **1179** - TODO(yoctozepto): not present in used MM7 data
-  - Annotation on the EVENT_CheckItemsCount case whose parsing is unimplemented; resolving it means reverse-engineering the opcode's wire format from MM6/MM8/GrayFace sources since no MM7 data exercises it.
-- [ ] **1180** - TODO
-  - Placeholder body for EVENT_CheckItemsCount parsing; blocked on the same missing-format research as the case annotation above, and the matching interpreter case at EvtInterpreter.cpp:573 is also an assert(false) stub.
-- [ ] **1182** - TODO(yoctozepto): not present in used MM7 data
-  - Annotation on EVENT_RemoveItems whose parsing is unimplemented; needs opcode-format research from MM6/MM8/GrayFace documentation because used MM7 data never contains it.
-- [ ] **1183** - TODO
-  - Placeholder body for EVENT_RemoveItems parsing; same blocker — the binary layout is unknown and cannot be verified against any MM7 data.
-- [ ] **1185** - TODO(yoctozepto): not present in used MM7 data
-  - Annotation on EVENT_SpecialJump whose parsing is unimplemented; blocked on researching the opcode format outside MM7 data.
-- [ ] **1186** - TODO
-  - Placeholder body for EVENT_SpecialJump parsing; same missing-format blocker, and the interpreter side (EvtInterpreter.cpp:581) is an assert(false) stub too.
-- [ ] **1188** - TODO(yoctozepto): not present in used MM7 data
-  - Annotation on EVENT_IsTotalBountyHuntingAwardInRange whose parsing is unimplemented; needs MM6/MM8/GrayFace format research since MM7 data never uses it.
-- [ ] **1189** - TODO
-  - Placeholder body for EVENT_IsTotalBountyHuntingAwardInRange parsing; blocked on the same unknown wire format.
-- [ ] **1191** - TODO(yoctozepto): not present in used MM7 data
-  - Annotation on EVENT_IsNPCInParty whose parsing is unimplemented; blocked on researching the opcode format from non-MM7 sources.
-- [ ] **1192** - TODO
-  - Placeholder body for EVENT_IsNPCInParty parsing; same missing-format blocker as the annotation above.
-
-### `src/Engine/Evt/EvtInterpreter.cpp`
-
-- [ ] **150** - TODO: enconunter and process
-  - The #if 0 code for EVENT_CanShowTopic_IsActorKilled in NPC mode mirrors the working EVENT_IsActorKilled handler, but the opcode never occurs in used MM7 data, so there is no way to test-enable it without first finding data (MM6/MM8/mods) that exercises it.
-- [ ] **190** - TODO(pskelton): Fix #1890 this should be a data mod
-  - The hardcoded z-coordinate patch for d20.blv event 501 should move into game data, but the engine has no data-mod/patch mechanism for evt scripts yet, so this is blocked on that infrastructure decision (issue #1890).
-- [ ] **227** - TODO(pskelton): Fix #2117 this should be a data mod - the RandomGoTo targets fall through into each other, only the first one should run.
-  - Hardcoded d25.blv/event-451 teleport-point workaround that should be expressed as a data fix; blocked on the same nonexistent data-mod mechanism (issue #2117).
-- [ ] **208** - TODO(pskelton): Fix #2117 this should be a data mod
-  - Second half of the same d25.blv/event-451 workaround (rewriting ir.str to out06.odm); also blocked on data-mod infrastructure (issue #2117).
-- [ ] **344** - TODO(pskeltonm): Fix #2223 stop tutorial message spam - should be data mod
-  - The Emerald Island event-200..218 dedup via _OE_transientVariables is an engine-side hack for a data problem; moving it out is blocked on a data-mod mechanism (issue #2223).
-- [ ] **369** - TODO(Nik-RE-dev): this event is not used in MM7. In GrayFace's data it's called "Question" and must have additional arguments that control where events executions must be continued on correct/incorrect input.
-  - Implementing EVENT_InputString as GrayFace's Question opcode requires the extended argument format from GrayFace's documentation plus new correct/incorrect-branch dialogue flow, and it cannot be exercised by MM7 data.
-- [ ] **446** - TODO(Nik-RE-dev): Looks like it's artifact of MM6
-  - The #if 0 EVENT_MoveNPC special case references HOUSE_BODY_GUILD_MASTER_ERATHIA, which is an MM7 house, so the 'MM6 artifact' guess needs verification against the original MM7 disassembly before the block can be deleted or re-enabled.
-- [ ] **483** - TODO(Nik-RE-dev): original code for this option is dubious
-  - EVENT_CheckSkill asserts out the CHOOSE_PARTY target because the original code's semantics for a party-wide skill check are unclear; replacing the assert requires researching the original MM7 behavior to define what it should do.
-- [ ] **494** - TODO: enconunter and process
-  - EVENT_SetActorGroup is an assert(false) stub whose #if 0 body is undecipherable decompiler pointer arithmetic; implementing it needs reverse-engineering the original opcode semantics, and no used MM7 data triggers it to test against.
-- [ ] **520** - TODO: enconunter and process
-  - EVENT_ChangeGroup has plausible #if 0 code (retarget actor uGroup), but the opcode's parsing is also unimplemented (EvtInstruction.cpp:1142-1144, 'not present in used MM7 data'), so enabling it is blocked on format research and data that exercises it.
-- [ ] **532** - TODO: enconunter and process
-  - Same situation as EVENT_ChangeGroup: EVENT_ChangeGroupAlly's #if 0 body looks sensible but its parser case is an empty TODO and the opcode never appears in used MM7 data, so it cannot be implemented and verified without external format research.
-- [x] **562** - TODO: seems unused
-  - EVENT_OnDateTimer is an assert(false) stub; the parser side already establishes it is not present in used MM7 data, so resolving the TODO means deciding whether MM6/MM8/mod support warrants implementing it (needs external format/behavior research) or keeping the assert.
-- [x] **566** - TODO: seems unused
-  - Same as EVENT_OnDateTimer: EVENT_EnableDateTimer is an assert(false) stub for an opcode absent from used MM7 data; implementing it requires MM6/MM8/GrayFace research, otherwise only the comment wording can be firmed up.
-- [x] **570** - TODO: seems unused
-  - EVENT_StopAnimation interpreter stub matching the unimplemented parser case at EvtInstruction.cpp:1176-1178; blocked on the same missing opcode-format/behavior research.
-- [x] **574** - TODO: seems unused
-  - EVENT_CheckItemsCount interpreter stub matching the unimplemented parser case at EvtInstruction.cpp:1179-1181; blocked on researching the opcode's format and semantics outside MM7 data.
-- [x] **578** - TODO: seems unused
-  - EVENT_RemoveItems interpreter stub matching the unimplemented parser case at EvtInstruction.cpp:1182-1184; blocked on the same missing-format research since no used MM7 data contains the opcode.
-
-### `src/Engine/Graphics/BspRenderer.cpp`
-
-- [ ] **34** - TODO(yoctozepto): are face vertices consecutive? are face vertices shared/overlapping?
-  - A research question about invariants of original MM7 level geometry; nothing to code until someone surveys the game data (or original engine) to answer it.
-- [ ] **60** - TODO(yoctozepto): does the below happen?
-  - Answering whether untextured non-portal faces actually occur requires surveying all indoor map data (or instrumenting and soaking every map); it is a data-research question, not a code change.
-- [ ] **61** - TODO(yoctozepto, pskelton): we should probably try to handle these faces as they are otherwise marked as visible (see also OpenGLRenderer)
-  - Depends on the unanswered question above and on deciding what the original game rendered for untextured faces; needs coordinated changes in BspRenderer and OpenGLRenderer once that behavior is decided.
-
-### `src/Engine/Graphics/Camera.cpp`
-
-- [ ] **28** - TODO(pskelton): do we want to be overriding the config value here?
-  - Blocked on a policy decision: whether per-map far-clip overrides (Wromthrax's Cave hardcode) should exist at all, live in map metadata, or respect the user's ClipFarDistance config.
-
-### `src/Engine/Graphics/Camera.h`
-
-- [ ] **81** - TODO(captainurist): up is negative? wtf???
-  - The inverted pitch sign is the original game's convention inherited via party state and input handling; resolving it requires deciding whether to flip the convention engine-wide (rippling through input, view-matrix construction and possibly save data) or just document it.
-
-### `src/Engine/Graphics/Collisions.cpp`
-
-- [ ] **500** - TODO(pskelton): disable this for time being - this appears to be a obselete legacy collision remnant. Was meant to handle portal crossing to update sector id during movement. Causes issue where portal "collision" overrides actual wall collision
-  - Blocked on deciding whether portal-crossing sector updates are fully handled elsewhere (making the dead body and the caller's now-pointless 100-iteration loop at line 891 deletable) or whether a correct reimplementation is needed; "for time being" marks that unresolved call.
-- [ ] **707** - TODO(pskelton): Do actors need same exclusions as party?
-  - An open gameplay question - whether the party path's per-map face exclusions and slope special-cases should also apply to actor collisions; needs investigation/repro of actor behavior on the affected geometry, possibly against the original binary.
-- [ ] **709** - TODO(pskelton): This 'catch all' is probably unsafe - would be better as above
-  - Replacing the generic invisible/POLYGON_InBetweenFloorAndWall exemption with explicit per-map face lists first requires surveying which faces across all maps actually rely on the catch-all - map-data investigation before any code change.
-- [ ] **881** - TODO(pskelton): check this
-  - Verifying the head-sphere placement (pos + height - radius_lo, identical in the ODM path at line 1038 but different from actors' pos + height at lines 604/765) requires comparison against the original binary's collision code; note radius_hi == radius_lo here so a radius swap alone changes nothing.
-- [ ] **961** - TODO(pskelton): Better way to do this? Maybe add a climbable attribute
-  - There is no per-map/per-face data-override mechanism in the repo (no map patch infra at all), so a "climbable" attribute needs a decision on where such hand-authored face fixes live plus a sweep of every map for faces relying on the current hardcoded id lists.
-- [ ] **983** - TODO(pskelton): This 'catch all' is probably unsafe - would be better as above
-  - Replacing the blanket "invisible InBetweenFloorAndWall is walkable" rule with explicit per-map face-id lists requires playtesting every indoor map to discover which faces currently depend on it — it cannot be derived from the code.
-- [ ] **1038** - TODO(pskelton): check this
-  - radius_lo and radius_hi are both pParty->radius here so the expression is self-consistent; verifying that the upper collision sphere really belongs at `height - radius` is a question about original MM7 collision geometry that needs RE/behaviour comparison, not a code change.
-
-### `src/Engine/Graphics/FaceEnums.h`
-
-- [ ] **44** - TODO: MMExt: HasData, are we talking about BLVFaceExtra?
-  - All 32 bits of FaceAttribute are already named, so answering means cross-referencing GrayFace's MMExtension bit tables (external source) to find which bit it calls HasData and whether it corresponds to BLVFace::faceExtraId — research, not code.
-
-### `src/Engine/Graphics/ImageLoader.cpp`
-
-- [ ] **26** - TODO(captainurist): #jsonify & move to compiled-in game data
-  - No compiled-in game-data pipeline exists yet (Library/Json is only used by the trace recorder), so this is blocked on designing where such data files live and how they get embedded in the binary.
-
-### `src/Engine/Graphics/Indoor.cpp`
-
-- [ ] **59** - TODO(captainurist): move to SoundEnums.h?
-  - Media/Audio/SoundEnums.h currently has no Engine dependencies, and this table is indexed by Engine's MapId, so moving it there inverts the layering — the real question (where map→sound data belongs) has to be decided before anything is moved.
-- [ ] **817** - TODO(pskelton): asserts trips on test 416 with Dragons OOB - consider running actor check on file load to correct positions so this assert can be reinstated.
-  - Reinstating the assert requires inventing a load-time fixup for actors that ship out-of-bounds in the original map data (what counts as a valid position, where to snap them), and that relocation would change test 416's recorded trace.
-- [ ] **876** - TODO(pskelton): why 8? doesnt match party
-  - The 8x multiplier is an original-game constant (party uses -2 at Indoor.cpp:1654, outdoor actors use -1 at Outdoor.cpp:1685); answering "why" needs MM7 reverse-engineering, and changing it would alter every indoor actor's fall speed.
-- [ ] **1100** - TODO: Does POLYGON_Ceiling really belong here? Returned z is then used like this in UpdateActors_BLV: if (actor.z <= z) { actor.z = z + 1; And if this z is ceiling z, then this will place the actor above the ceiling.
-  - Whether ceiling faces may act as floors is original-game behaviour that has to be verified per map (some indoor sectors do use ceiling-typed faces as walkable surfaces); note the cited UpdateActors_BLV snippet no longer exists in that form after the actor-collision rewrite, so the justification part of the comment is out of date.
-- [ ] **1552** - TODO(captainurist): #time think about a better way to write this formula.
-  - The formula `dt().ticks() * _yawRotationSpeed * TrigLUT.uIntegerPi / 180 / Duration::TICKS_PER_REALTIME_SECOND` mixes tick counts with binary-angle units; writing it "better" means designing a Duration API (e.g. a float realtimeSeconds() plus an angle-per-second type) and accepting changed integer truncation, which shifts turn rates and would move replay/game-test traces.
-- [ ] **1719** - TODO(Nik-RE-dev): need to probe surface
-  - BLV faces carry no surface-material data beyond FACE_INDOOR_CARPET/FACE_IsFluid/FACE_IsLava, so everything non-carpet falls back to SOUND_RunWood; picking stone/metal variants (SoundEnums has unidentified candidates like SOUND_Run60_99 "indoor stone walk") needs research into how the original mapped face textures to footstep sounds, plus a new texture-name-to-material table.
-- [ ] **1730** - TODO(Nik-RE-dev): need to probe surface
-  - Same TODO as line 1719 but on the walking (not running) branch; blocked on the same missing per-face material data and would be fixed by the same table.
-- [ ] **1916** - TODO(captainurist): this needs checking
-  - Item::GenerateArtifact() already calls Reset() and then only sets itemId, so this Reset() is behaviourally the original's `uItemID = 0` — i.e. the artifact spawn point drops a sprite whose contained item is empty; deciding whether to keep that vanilla quirk or actually spawn the artifact requires checking original game behaviour and how pIsArtifactFound is meant to be set.
-
-### `src/Engine/Graphics/Indoor.h`
-
-- [ ] **84** - TODO(captainurist): why is this one unused?
-  - BLVFaceExtra::additionalBitmapId is write-only: CompositeSnapshots.cpp:181-183 hard-codes it to -1 with the loadTexture call commented out, and nothing ever reads it; resolving means researching what the original engine did with a face's second bitmap before either implementing it or deleting the field and its snapshot plumbing.
-- [ ] **176** - TODO(captainurist): why is this one unused?
-  - Same field copied onto BLVFace at CompositeSnapshots.cpp:190 and never read; blocked on the same reverse-engineering question as the BLVFaceExtra copy at line 84.
-
-### `src/Engine/Graphics/LocationFunctions.cpp`
-
-- [ ] **14** - TODO(captainurist): indoor & outdoor messed up, is this a bug?
-  - GetAlertStatus() reads pOutdoor->ddm.alertStatus when indoors and pIndoor->dlv.alertStatus when outdoors — clearly swapped, but it faithfully reproduces the decompiled 0x450DA3, so fixing it changes monster-alert gameplay and needs a decision on whether to preserve the vanilla bug (currentLocationInfo() right below already does it the sane way).
-
-### `src/Engine/Graphics/Outdoor.cpp`
-
-- [ ] **789** - TODO(pskelton): drop tint color anyway?
-  - sTintColor feeds the config->graphics.Tinting path in BaseRenderer.cpp:304 (documented as "vanilla's monster coloring method from hardware mode", default off), so removing it deletes an intentionally preserved vanilla rendering mode — a maintainer decision, not a coding task.
-- [ ] **1013** - TODO(captainurist): #time think about a better way to write this formula.
-  - Exact duplicate of Indoor.cpp:1552 (same dturn expression); resolving both means agreeing on a Duration/angular-speed API and accepting the rounding change, so it is a library-design decision rather than a local edit.
-- [ ] **1698** - TODO(pskelton): this cancels out the above - is this intended
-  - The armageddon panic block adds random x/y velocity in [-50,50), and the very next check zeroes horizontal velocity whenever lengthSqr < 400 (|v| < 20) on non-steep ground, so most panic impulses are discarded; deciding whether to reorder or gate the clamp needs a check of the original 0x47B0C9 behaviour and how visible actor panic should be.
-- [x] **1778** - TODO(Nik-RE-dev): why there's logic for loading maps that are not listed in info?
-  - The MAP_INVALID branch feeds an empty filename into OutdoorLocation::Initialize, which then returns false without loading anything (and OutdoorLocation::CreateDebugLocation is itself dead code); MapStats::GetMapInfo really can return MAP_INVALID for an unknown save/transition map name, so removing the branch requires deciding what unknown-map error handling should be (assert vs. fallback).
-
-### `src/Engine/Graphics/OutdoorTerrain.cpp`
-
-- [ ] **54** - TODO(captainurist): this function had some code that would push the party -60 units down when on a water tile AND not water-walking, but this isn't enabled in the game. I tried it, and it actually looks good, as if the party is actually a bit submerged and swimming. The only problem is that party would be jerked up upon coming ashore, and this just looks ugly. Find a way to reimplement this properly.
-  - The TODO itself states the blocker: a submerge offset applied inside heightByPos causes a visual pop on leaving water, so it needs a designed solution (smoothed party-z offset outside the terrain query) rather than restoring the old code.
-
-### `src/Engine/Graphics/Overlays.h`
-
-- [ ] **10** - TODO(pskelton): Overlays in MM7/ MM8 are blank so most of this isnt used. MM6 does have overlays - investigate if needed
-  - Requires MM6 data/original-game research to decide whether ActiveOverlayList/OverlayList should be kept and wired up or deleted; nothing to code until that is answered.
-
-### `src/Engine/Graphics/ParticleEngine.cpp`
-
-- [ ] **125** - TODO(captainurist): checking animTimer->isPaused(), then using gameTimer->uTimeElapsed?
-  - The line mixes two timers (pause gate from the animation timer, delta from the event timer) and picking either one changes when particles freeze in dialogues/turn-based mode - it needs a decision about intended vanilla semantics, not just an edit.
-
-### `src/Engine/Graphics/Renderer/BaseRenderer.cpp`
-
-- [ ] **204** - OpenEnroth do not support mods and data patches right now. TODO(pskelton): data patch So the changes are in C++ code. But it better be placed in lua scripts or binary data patches.
-  - Blocked on there being a mod/data-patch (or Lua) mechanism at all - the hardcoded lightEmittingDecorations set can only move once that subsystem and its data format are designed.
-
-### `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp`
-
-- [ ] **639** - TODO(yoctozepto, pskelton): we should probably try to handle these faces as they are otherwise marked as visible (see also BSPRenderer)
-  - Both here and BspRenderer.cpp:62 silently drop textureless faces that the BSP pass still counted as visible; deciding the right behaviour needs map-data investigation into which faces these are and what the original engine drew for them.
-- [ ] **763** - TODO(pskelton): should this call drawworld instead??
-  - MakeViewportScreenshot hand-duplicates Engine::drawWorld (Engine.cpp:132-166) minus the bloodsplat pass and PauseGameDrawing check, and there is no drawworld entry point on the renderer; unifying them requires deciding whether the renderer may call engine-level world drawing and whether the thumbnail should include decals.
-- [ ] **933** - TODO(pskelton): to camera?
-  - Moving _set_3d_projection_matrix into Camera3D means the camera (which today exposes only a glm::mat3x3 ViewMatrix and CreateViewMatrixAndProjectionScale) would own the GL-style glm::mat4 projmat that the renderer feeds to every shader uniform block - an ownership decision, not a mechanical move.
-- [ ] **942** - TODO(pskelton): to camera?
-  - Same ownership question for _set_3d_modelview_matrix: it builds a left-handed glm::lookAtLH viewmat from camera yaw/pitch, which overlaps Camera3D::CreateViewMatrixAndProjectionScale; merging the two matrix conventions into the camera is a design call about who owns render matrices.
-- [ ] **958** - TODO(pskelton): to camera?
-  - _set_ortho_projection also issues glViewport, so it cannot move into Camera3D as-is; deciding what (if anything) belongs there requires splitting GL state from matrix math first.
-- [ ] **969** - TODO(pskelton): to camera?
-  - _set_ortho_modelview is a one-line identity assignment to the renderer's viewmat with nothing camera-specific in it; the TODO is a speculative question that should most likely just be dropped along with the sibling ones once matrix ownership is decided.
-- [ ] **1691** - TODO(pskelton): move ?
-  - SetFogParametersGL mixes config/weather/outdoor state into the renderer's shared FogUniforms and is called once from BeginScene3D; the TODO names no target, so someone has to decide whether fog state belongs in BaseRenderer, in the level/weather code, or stays here.
-- [ ] **2248** - TODO(pskelton): might have to pass a texture width through for the waterr flow textures to size right and get the correct water speed
-  - Speculative ('might have to') - the outbuild shader scrolls flow textures using flowtimer without knowing the per-face texture size, so confirming whether flow speed/scale is actually wrong needs in-game observation of non-standard-sized flowing textures before any code change.
-- [ ] **2290** - TODO(yoctozepto, pskelton): we should probably try to handle these faces as they are otherwise marked as visible (see also BSPRenderer)
-  - Faces with no texture are silently skipped here while BSPRenderer still treats them as visible; deciding what they should look like (invisible, placeholder, or original-engine behaviour) needs research into the original renderer plus a matching change in BSPRenderer.
-- [ ] **2382** - TODO(pskelton): any instances where animTime is not consistent would need checking
-  - The atlas pre-registration walks an animation by repeatedly adding animationFrameLength(animationId), assuming every frame of a texture animation has the same duration; validating that assumption requires auditing the texture frame table data, not a code change.
-- [ ] **2806** - TODO(yoctozepto, pskelton): we should probably try to handle these faces as they are otherwise marked as visible (see also BSPRenderer)
-  - Requires determining whether textureless non-portal faces actually occur in game data and what vanilla draws for them; BSPRenderer.cpp:60-62 has the same skip plus a "does the below happen?" question, so it is research before code.
-- [ ] **3262** - TODO(yoctozepto, pskelton): we should probably try to handle these faces as they are otherwise marked as visible (see also BSPRenderer)
-  - Duplicate of line 2806 in the indoor decal loop; same open question about whether untextured faces exist and what vanilla renders for them, so it can't be coded until that is researched.
-- [ ] **3514** - TODO(pskelton): Needs testings on other platforms
-  - Pure verification work: whether the window.reload_tex path (default true) is actually needed on Windows/macOS/Linux/Android after issue #199 stopped reproducing on Windows — needs running on real hardware, not a code change.
-
-### `src/Engine/Graphics/Renderer/OpenGLRenderer.h`
-
-- [ ] **171** - TODO(captainurist): reserve the buffers here, then adjust the flush checks to use reserved size?
-  - Speculative: the vertex containers are now plain std::vectors and there are no size-based flush checks left in OpenGLRenderer.cpp to "adjust", so what the second half should become (per-frame capacity budget? forced flush at capacity?) is an open call rather than a defined change.
-
-### `src/Engine/Graphics/SpriteEnums.h`
-
-- [ ] **5** - TODO(captainurist): somehow most flags aren't used. Figure out why.
-  - BILLBOARD_TRANSPARENT/GLOWING/STONED/0X200 are written (SpriteEnumFunctions.h, Outdoor.cpp:776/792) but never read by any renderer path, so this is an investigation into how vanilla used them and whether the effects are handled elsewhere before anything can be coded or deleted.
-
-### `src/Engine/Graphics/Sprites.cpp`
-
-- [ ] **188** - TODO(pskelton): investigate and fix properly - dragon breath is missing last two frames??
-  - The `while (v4->sprites[0] == NULL) --v4;` band-aid hides a mismatch between animationLength/frameLength stepping and the frames InitializeSprite actually filled; identifying the real cause requires inspecting sprites.lod/sft data for that animation, not just editing this loop.
-
-### `src/Engine/Graphics/Viewport.cpp`
-
-- [ ] **168** - TODO: WTF? 184 / 185 qbits are associated with Tatalia's Mercenery Guild Harmondale raids. Are these about castle's tapestries ?
-  - The code faithfully mirrors vanilla (sets QBIT_SPLITTER_FOUND=184 / QBIT_REMOVE_FEAR_FOUND=185 on item pickup) while the quest table text for those bits says something else; resolving it needs quests.txt/original-binary research, and the enum names may just need correcting.
-
-### `src/Engine/Localization.cpp`
-
-- [ ] **41** - TODO(captainurist): should be moved to localization files eventually
-  - All strings today come from game data (global.txt via engine->resources()); these 11 OE-authored strings need a new resource format, load path and per-language selection mechanism that doesn't exist yet, so the format decision comes first.
-- [ ] **218** - TODO(captainurist): why not LSTR_ACOLYTE?
-  - Profession 42 (Acolyte) maps to LSTR_CHAPLAIN while profession 53 (Acolyte2) takes LSTR_ACOLYTE; UIDialogue.cpp:133 carries the same doubt ("or Chaplain? mb discrepancy between game versions?"), so it needs checking the original binary/localized data before touching.
-- [ ] **299** - TODO(captainurist): Not currently used anywhere
-  - Explains a commented-out block giving SKILL_CLUB a name/description; enabling it is blocked on the same missing OE-string infrastructure as line 41 (LSTR_CLUB does not exist in MM7 global.txt) plus a decision about exposing the hidden club skill — note the dead code still uses the old CHARACTER_SKILL_CLUB name.
-
-### `src/Engine/Objects/Actor.cpp`
-
-- [ ] **258** - TODO(captainurist): why do we ignore passed skill mastery?
-  - spell_skill feeds CalcSpellDamage, shrink duration and the GM-only ice-blast/shrinking-ray branches in SpriteObject.cpp, so passing uSkillMastery.mastery() instead of MASTERY_NONE changes how hard every monster spell hits the party - needs vanilla verification that the original really zeroed it.
-- [ ] **277** - TODO(Nik-RE-dev): calculation of duration is strange
-  - Monster-cast Haste gives 1h+points at novice/expert but only 40+2*points minutes at master (shorter), and none of it matches the party-side formula in CastSpellInfo.cpp:812; picking correct numbers requires vanilla disassembly/spell-table research.
-- [ ] **338** - TODO(captainurist): why do we ignore passed skill mastery?
-  - Same question for monster Meteor Shower sprites: the mastery is dropped so CalcSpellDamage always sees MASTERY_NONE; changing it is a combat-balance change that needs original-game confirmation.
-- [ ] **387** - TODO(captainurist): why do we ignore passed skill mastery?
-  - Same question for monster Sparks sprites; the fix is one line but it alters party damage taken and must be checked against vanilla behavior first.
-- [ ] **414** - TODO(Nik-RE-dev): calculation of duration is strange
-  - Monster Air Shield jumps from ~1h at novice/expert/master to 64+points HOURS at GM, an inconsistency that can only be resolved by researching the original monster-AI duration table.
-- [ ] **437** - TODO(Nik-RE-dev): calculation of duration is strange
-  - Monster Stoneskin repeats the same 1h vs 64+points-hours GM discontinuity as Air Shield; the intended values are unknown without vanilla research.
-- [ ] **460** - TODO(Nik-RE-dev): calculation of duration is strange
-  - Monster Bless mixes fromHours(1) with a 4+N*points minute term unlike the party-side formula; deciding the right constants is an original-game behavior question.
-- [ ] **507** - TODO(Nik-RE-dev): calculation of duration is strange
-  - Monster Heroism duplicates the odd Bless formula (1h + 4 + N*points minutes); no way to fix without knowing the vanilla numbers.
-- [ ] **530** - TODO(Nik-RE-dev): calculation of duration is strange
-  - Monster Hammerhands lasts fromHours(realPoints) with no mastery switch at all, unlike every neighbouring spell; the correct formula needs vanilla research.
-- [ ] **547** - TODO(pskelton): This is a vanilla bug - monsters with instant targeting spells can't actually use them - #1246
-  - Documents a known vanilla bug (issue #1246) where Paralyze falls through to Dispel Magic; fixing it means implementing instant-target monster casting and deciding whether to deviate from the original game.
-- [ ] **569** - TODO(Nik-RE-dev): calculation of duration is strange
-  - Monster Day of Protection uses 64+N*points minutes where the party version uses hours; the intended values require vanilla disassembly.
-- [ ] **596** - TODO(Nik-RE-dev): calculation of duration is strange
-  - Monster Hour of Power repeats the 64+N*points-minutes pattern; same unresolved question about the original formula.
-- [ ] **644** - TODO(captainurist): why do we ignore passed skill mastery?
-  - Same question for monster Sharpmetal sprites; forcing MASTERY_NONE changes damage via CalcSpellDamage and needs vanilla confirmation before touching.
-- [ ] **671** - TODO(Nik-RE-dev): calculation of duration is strange
-  - Monster Pain Reflection mixes fromMinutes(64) with fromSeconds(5*30*points), an obviously transcribed-from-asm expression whose intended meaning needs vanilla research.
-- [ ] **1405** - TODO(pskelton): Consider adding potshots if no LOS
-  - Proposes new AI behavior (ranged attacks while pursuing without line of sight) that does not exist in vanilla; it is a gameplay design decision, not a code fix.
-- [ ] **1757** - TODO(pskelton): vanilla behaviour but does it make sense to drop all carried treasure
-  - Whether a resurrected (turned friendly) monster should keep its gold/treasure rolls is an exploit-vs-fidelity gameplay decision, not a mechanical fix.
-- [ ] **1814** - TODO(pskelton): looks incomplete - sounds meant to change depending on actor size
-  - All four shrink-power branches call playSound identically, so implementing the intent requires knowing what vanilla varied (pitch/sample) and likely per-source pitch support in AudioPlayer; only the trivial alternative (collapse the dead switch) is mechanical.
-- [ ] **2627** - TODO(captainurist): this check makes no sense, it fails only for monsters that are: stunned && non-friendly && recovering && far from target && don't have missile attack. Seriously?
-  - The trailing `|| uAIState != Stunned` makes the whole condition almost always true, so the block is effectively unguarded; recovering the intended condition requires vanilla disassembly and any change gates every monster attack in the game.
-- [ ] **3045** - TODO: should be changed to GetActual* equivalents?
-  - Swapping getSkillValue(SKILL_BLASTER) for getActualSkillValue at lines 3047-3048 is one line but changes blaster to-hit rolls by including item/buff skill bonuses; whether vanilla used the base or effective skill has to be verified first.
-- [ ] **3596** - TODO(pskelton): Only cure below half health?
-  - Currently monsters cast Power Cure at any hp below max; restricting it to below 50% is an AI-tuning decision that needs original-game verification.
-- [ ] **4363** - with above position should we either retry or fallback to spawn pos. Cant just remove actors as they appear killed see #2074
-  - Asks what to do when the randomized spawn position lands in another sector or too far off the floor - retry N times, clamp to spawn->position, or something else; the obvious answer (remove the actor) is already ruled out by issue #2074, so a placement policy has to be decided first.
-
-### `src/Engine/Objects/ActorEnums.h`
-
-- [ ] **31** - TODO(captainurist): medusas should stone other actors?
-  - ACTOR_BUFF_STONED is an MM6 leftover that nothing in MM7 applies; whether medusa gaze should petrify other actors is a gameplay/original-game-behavior question, not a coding task.
-- [ ] **76** - TODO(captainurist): what is this? Document properly.
-  - AIState::Disabled is set in OutdoorLocation::InitalizeActors based on ACTOR_UNKNOW7/ACTOR_UNKNOW11 and GetAlertStatus(), and treated as 'skip entirely' by render/collision/AI; documenting it properly means first reverse-engineering the vanilla alert-status spawn mechanic and the two still-unnamed actor attribute flags.
-
-### `src/Engine/Objects/Character.cpp`
-
-- [ ] **583** - TODO(Nik-RE-dev): is check for boots correct?
-  - CanRepair gives the Alchemist hireling `item.type() >= ITEM_TYPE_BOOTS`, which overlaps the Armorer's isArmor() range (ARMOUR..BOOTS) and also covers wands/reagents/potions/scrolls/books/gold/gems; the likely intent is >= ITEM_TYPE_RING, but confirming needs the vanilla MM7 hireling-repair rules.
-- [ ] **1062** - TODO(captainurist): these are some weird casts to CharacterAttributeType
-  - (Attribute)dmg_type compares DamageType values (max 12) against ATTRIBUTE_RESIST_MIND=14 / BODY=15 / SPIRIT=33, so the lich-immunity branch is unreachable dead code - a faithful port of the same vanilla bug. Cleaning the casts up means deciding whether to enable lich immunity to mind/body/spirit damage (a real gameplay change) or to just document the vanilla bug.
-- [ ] **1066** - TODO(_): determine if spirit resistance should be handled by body res. modifier
-  - Requires researching how vanilla MM7 resolved spirit damage resistance (ATTRIBUTE_RESIST_SPIRIT=33 exists but the switch below maps DAMAGE_SPIRIT to it directly); no code change is determinable without that answer.
-- [ ] **1199** - TODO(captainurist): returns not used - should luck attribute affect?
-  - The StealResult return is indeed ignored at the only call site (Actor.cpp:1251) - dropping it is trivial - but the substantive half, whether luck should factor into monster stealing (it currently affects neither StealFromActor nor StealFromShop), is an original-game balance question.
-- [ ] **1392** - TODO(captainurist): can't break wands b/c they are not regular items. Makes little in-game sense IMO.
-  - SPECIAL_ATTACK_BREAK_ANY filters on isRegular(itemId), which excludes wands (and quest items/artifacts); widening it is a gameplay change that needs a call on whether to keep vanilla item-breaking rules.
-- [ ] **1407** - TODO(captainurist): This can break a wetsuit, and this looks like vanilla behavior. But the code in SPECIAL_ATTACK_BREAK_ANY can't break a wetsuit. Huh.
-  - Documents an inconsistency between the type-based BREAK_ARMOR filter (ITEM_TYPE_ARMOUR/SHIELD, which includes ITEM_QUEST_WETSUIT) and the isRegular-based BREAK_ANY filter; resolving it requires deciding which vanilla behavior is canonical rather than writing code.
-- [ ] **1422** - TODO(captainurist): why doesn't this affect wands?
-  - Same class of question as the BREAK_ANY TODO: SPECIAL_ATTACK_BREAK_WEAPON only matches BOW/SINGLE_HANDED/TWO_HANDED, and whether equipped wands should be breakable is an original-game behavior decision. (Unrelated: the `if (!itemstobreaklist.empty()) return 0;` at line 1427 is an inverted guard, but that is not what this TODO is about.)
-- [ ] **2559** - TODO(_): move the individual implementations to attribute classes once possible ?? check
-  - Depends on an 'attribute class' abstraction that does not exist in the codebase - Attribute is a flat enum and GetSkillBonus/GetItemsBonus switch over it; someone has to design that abstraction before any of this can be moved.
-- [ ] **3079** - TODO(Nik-RE-dev): no CanAct check?
-  - The scroll and book branches gate on playerAffected->CanAct() while the potion branch does not; whether potions should be drinkable by an unconscious/paralyzed target is deliberate vanilla behavior in MM7 and needs confirming before adding a guard.
-- [ ] **5699** - TODO(pskelton): check - should this be able to forget a skill '0' or min of '1'
-  - SubtractSkillByEvent clamps to level 1 via std::max(1, ...); whether an event-driven skill subtraction may un-learn a skill entirely is a vanilla-behavior question that has to be researched in the original game/decompile first.
-- [ ] **5700** - TODO(pskelton): check - should this modify mastery as well
-  - The mastery half decoded by CombinedSkillValue::fromJoinedUnchecked(subSkillValue) is currently discarded; deciding whether events should also demote mastery needs original-game research since it changes gameplay.
-- [ ] **5961** - TODO(captainurist): should this include other projectile attacks? Vanilla only checks arrows.
-  - Whether the GM-unarmed 1%-per-point evade should apply to all monster projectiles instead of only SPRITE_PROJECTILE_ARROW is a gameplay/vanilla-fidelity decision, not a coding problem.
-- [ ] **5962** - TODO(captainurist): should we check that the character is actually unarmed? Vanilla doesn't check, apparently.
-  - Adding an "is actually unarmed" precondition to the unarmed evade would deviate from vanilla; needs a decision plus original-game verification before it can be coded.
-- [ ] **6087** - TODO(captainurist): another weird default.
-  - Unlike the twin at 5947 this branch is live (the final else means the caster can be OBJECT_Character, i.e. a party arrow hitting a party member), so picking the right DamageType (likely DAMAGE_PHYSICAL) changes resistance math and needs vanilla verification.
-- [ ] **6369** - TODO(captainurist): +8???
-  - The value lands in CastSpellInfo::overrideSoundId and then in SpriteObject::uSoundID, which is savegame-serialized and read only as `uSoundID & 8` (SpriteObject.cpp:605) to detect laser/wand projectiles; establishing the field's real vanilla semantics (flag bit + character index vs sound id) is reverse-engineering work before any rename/split is safe.
-- [ ] **6753** - TODO(pskelton): firespike meant to remain permanantly??
-  - Whether the per-character fire spike cast counter is supposed to persist (a twin TODO sits at Engine.cpp:1049, and Party.cpp:788 also zeroes it) can only be settled by checking original-game behavior for fire spike permanence.
-- [ ] **6774** - TODO(captainurist): isn't it weird that promotions aren't included in comparisons here?
-  - matchesAttackPreference compares raw classType, so promoted characters (e.g. Cavalier vs Knight) never match monster attack preferences; changing that alters monster targeting and requires vanilla research to know what is correct.
-
-### `src/Engine/Objects/Character.h`
-
-- [ ] **63** - TODO(pskelton): maybe expand so we can handle different strength enchantments
-  - Every regen source in Engine.cpp:1330-1375 currently contributes exactly 1 and the non-stacking mode caps regen at one tick's worth regardless of count; supporting per-enchantment strengths needs a decision on the strength values (MM7 has no such data) and on how non-stacking should compose them.
-- [ ] **279** - TODO(captainurist): check all usages, most should be using getActualSkillValue.
-  - getSkillValue returns the raw pActiveSkills entry; auditing the ~20 non-test call sites (Actor.cpp, NPCTopics, UICharacter, UIPopup, EvtInterpreter) means deciding per site whether vanilla used base or bonus-inclusive skill, each change being a gameplay change.
-
-### `src/Engine/Objects/ItemEnumFunctions.h`
-
-- [ ] **310** - TODO(captainurist): Values 1-19 are supposedly mapped to ItemType, but are not used in MM7. Figure out if this is an MM6 remnant, if not then just drop.
-  - treasureType comes from game data (Monsters.cpp:497 parses it from the monster table), so deciding whether the 1-19 fallback can be dropped requires checking MM6/MM7 data files for such values - research, not coding.
-
-### `src/Engine/Objects/MonsterEnumFunctions.cpp`
-
-- [ ] **19** - TODO(captainurist): a bit weird that all the monsters belong to RACE_HUMAN.
-  - Race only has HUMAN/ELF/GOBLIN/DWARF (it is the character race enum), so dragons/oozes/elementals have no honest value; fixing needs a decision on a RACE_NONE sentinel plus what NPCTable.cpp:189 (generating NPC data from a monster type) and Actor.cpp:704 (peasant-vs-peasant hostility) should do with it.
-- [ ] **158** - TODO(captainurist): Tbh the table still makes little sense. Why are Angels bounty-huntable in Celeste?
-  - The bountyHuntableMask table was autogenerated from since-deleted codegen and then hand-edited; deciding the 'correct' contents requires researching the original MM7 town-hall bounty lists, not a code change.
-
-### `src/Engine/Objects/SpriteObject.cpp`
-
-- [ ] **130** - TODO(captainurist): TBH this makes no sense, investigate
-  - Color(rand(0x100), rand(0x100), 0, 0) gives a random red/green line particle with zero blue and zero alpha (alpha is then overwritten at ParticleEngine.cpp:184); working out what the original binary encoded in that packed diffuse word is reverse-engineering work, not a code fix.
-- [ ] **137** - TODO(captainurist): TBH this makes no sense, investigate
-  - Identical random-diffuse expression as line 130, on the OBJECT_DESC_TRAIL_PARTICLE branch; same original-binary research is needed, and both should be resolved together.
-- [ ] **499** - TODO(Nik-RE-dev): is this correct?
-  - Asks whether jumping back into the flying/collision block for a sprite that has already been placed on the floor and damped matches the original; answering requires comparing against the original binary's 0x47257F loop, not just reading the C++.
-- [ ] **605** - TODO(captainurist): item->uSoundID & 8 checks for laser projectiles, wtf...
-  - SpriteObject::uSoundID is only ever written as 0 by OE (Party.cpp:915, Engine.cpp:1301) and otherwise comes from a savegame, so bit 3 is an original-binary encoding; replacing the check with an explicit spriteId test needs reverse-engineering what the original packed into that field.
-
-### `src/Engine/Party.cpp`
-
-- [ ] **242** - check if this condition really should be here. it is equal to the original source but still seems kind of weird
-  - In switchToNextActiveCharacter the `i > 0` guard makes character slot 0 fall through to the speed-based selection instead of being picked round-robin; deciding whether to keep vanilla's asymmetry or "fix" it is a gameplay/vanilla-parity call that also changes trace-recorded behavior.
-- [ ] **668** - We overwrite the random timing from the PORTRAIT_NORMAL branch here. Doesn't seem intentional!
-  - Moving the `animationDuration()` override into the else-branch is two lines, but whether it even changes anything depends on the portrait frame table data (animationDuration returns 0 for index 0), and changing portrait timing is a deliberate divergence from vanilla that needs a decision plus in-game verification.
-
-### `src/Engine/PartyEnums.h`
-
-- [ ] **121** - is there other flag values? Maybe just drop this enum.
-  - Only PARTY_FLAGS_2_RUNNING is known and it is used in 8 places, but uFlags2 is round-tripped as a full int32 through the vanilla save (EntitySnapshots.cpp:589/704), so replacing the enum with a bool would silently drop unknown vanilla bits - it needs research into what MM7 actually stored in flags2.
-
-### `src/Engine/PartyPlacement.cpp`
-
-- [ ] **32** - TODO(pskelton): fix this with a data mod moving the spawn point onto the ground instead.
-  - Blocked on the same nonexistent data-mod mechanism as the #2117 entries, and it is broader than one decoration: placementForStartPoint snaps every outdoor start point to ODM_GetFloorLevel, so dropping the snap in favour of a data fix for the Barrow Downs -> Harmondale spawn first needs a scan of all outdoor start decorations in MM6/MM7/MM8 to confirm the rest already sit on the ground.
-
-### `src/Engine/PartyPlacement.h`
-
-- [ ] **22** - TODO(captainurist): pitch is assigned even when yaw is -1, so those teleporters do level the view. Every shipped MoveToMap record carries pitch 0, so the data can't tell us whether -1 was meant to keep both angles. Investigate.
-  - placeParty (PartyPlacement.cpp:82-84) keeps _viewYaw on -1 but always writes _viewPitch; whether the Erathian Sewers / Hall under the Hill in-map teleporters levelled the view in vanilla is original-binary research (the MoveToMap handler around 0x44xxxx), and either answer is a visible behaviour change that touches traces.
-
-### `src/Engine/PriceCalculator.cpp`
-
-- [ ] **91** - blaster price is 0 and we can sell it for 1 gold because of the code below, but this is probably not how it should work
-  - What a shop should pay for a zero-value item is an original-game behavior question (does vanilla refuse the sale, or pay 1 gold?), so it can't be coded without deciding/verifying the intended rule.
-
-### `src/Engine/Resources/ResourceManager.cpp`
-
-- [ ] **13** - on exception: Error(localization->str(LSTR_MIGHT_AND_MAGIC_VII_IS_HAVING_TROUBLE), localization->str(LSTR_REINSTALL_NECESSARY)); but we can't use localization object here cause it's not yet initialized.
-  - Reporting a missing/corrupt events.lod with a localized message is blocked on a startup-ordering decision - either bootstrap localization before resources, or accept an untranslated early-failure path - which is an engine init architecture call, not a local edit.
-
-### `src/Engine/SaveLoad.cpp`
-
-- [ ] **131** - disable flashing for all books until we save state to savegame file
-  - bFlashQuestBook/Autonotes/History are plain globals with no home in the vanilla-compatible SaveGame_MM7 layout, so persisting them requires first deciding how OpenEnroth extends the vanilla save format (or which unused vanilla field to reuse).
-
-### `src/Engine/Snapshots/CompositeSnapshots.cpp`
-
-- [ ] **183** - unused for some reason.
-  - Both branches assign additionalBitmapId = -1 and the field is never read anywhere (Indoor.h:84/176 carry the same "why is this unused?" TODO), so answering means researching what vanilla did with BLV face-extra additional bitmaps before deciding to implement it or delete the field.
-- [ ] **304** - vanilla MM7 only allocated memory for 500 actors, 1000 sprite objects, and 20 chests at runtime. We should either cap these or fail gracefully on save to maintain compatibility.
-  - The TODO itself offers two mutually exclusive policies (cap the containers at load/spawn time vs. refuse to save an over-full level); picking one is a compatibility/gameplay decision that also determines where the check must live.
-- [ ] **595** - vanilla MM7 only allocated memory for 500 actors, 1000 sprite objects, and 20 chests at runtime. We should either cap these or fail gracefully on save to maintain compatibility.
-  - Same open policy question as the indoor snapshot at line 304, duplicated for the outdoor delta; both sites must be resolved together with whatever cap/failure mechanism is chosen.
-
-### `src/Engine/Snapshots/EntitySnapshots.cpp`
-
-- [ ] **171** - do we need to check for overflows here?
-  - Vec3i -> Vec3s narrowing on the save path: needs a project-wide policy for save-time narrowing failures (assert, throw, or clamp) and knowledge of the reachable coordinate ranges before any code can be written; there is no existing narrowing helper in the codebase.
-- [ ] **184** - do we need to check for overflows here?
-  - Same open question for Vec3f -> Vec3s (float truncation plus int16 range); the answer must be the same policy chosen for the Vec3i overload at line 171.
-- [ ] **197** - do we need to check for overflows here?
-  - Vec3f -> Vec3i: only huge/NaN float coordinates overflow here, so deciding whether a check is worth it (and what it should do when saving) is the same unresolved policy question as lines 171/184.
-- [ ] **210** - do we need to check for overflows here?
-  - BBoxi -> BBoxs_MM7 narrowing, six components; blocked on the same save-time narrowing policy decision as the Vec overloads above.
-- [ ] **229** - do we need to check for overflows here?
-  - BBoxf -> BBoxs_MM7 narrowing; same unresolved policy question, and float bounding boxes make the "what counts as overflow" definition (rounding vs truncation) part of the decision.
-- [ ] **347** - Can drop? Need to check that vanilla doesn't choke here.
-  - dst->name is a Pointer_MM7 (a raw pointer field in the vanilla save); writing 0/1 instead of a real pointer can only be validated by loading an OpenEnroth save in the original MM7 binary, which is exactly the research the TODO asks for.
-
-### `src/Engine/Snapshots/EntitySnapshots.h`
-
-- [ ] **141** - 2 bytes in MM6?
-  - SpriteFrame_MM6 is only used as the base of SpriteFrame_MM7 (no MM6 sprite frame table is loaded today), so confirming the MM6 field width requires MM6 data files or an external struct reference - it cannot be settled from this repo.
-- [ ] **866** - I feel this was supposed to be named numConvexFaces?
-  - The field is always 0 and unused, so the rename itself is free, but choosing between numCylinderFaces and numConvexFaces (the name used for BSPModelData_MM7 at line 1214) needs an authoritative source such as MMExtension's BLV sector struct.
-- [ ] **924** - TODO(captainurist): What is this? Could be minimum shade?
-  - Asks what ODMFace_MM7::shadeType (values 0..24 in MM7 data, currently unused by the engine) means; answering needs reverse-engineering of the original renderer or map data analysis, there is no code change to make.
-
-### `src/Engine/Snapshots/TableSerialization.cpp`
-
-- [ ] **94** - TODO(captainurist): there are duplicate ids in the sounds array, look into it.
-  - Deciding whether last-wins (current behaviour of _mapSounds[sound.soundId] = sound) or first-wins is correct requires inspecting the actual MM7 SOUNDS.LOD table; the neighbouring TileTable code chose first-wins for the same situation, so the two need reconciling based on data.
-
-### `src/Engine/Spells/CastSpellInfo.cpp`
-
-- [ ] **232** - TODO(Nik-RE-dev): does scrolls must fail?
-  - The curse-based 50% failure check is skipped whenever overrideSkillValue is set, which lumps scrolls together with temple/NPC casts; whether vanilla MM7 lets a cursed character fail a scroll cast is an original-behaviour question, not a coding one.
-- [ ] **279** - TODO(pskelton): was pParty->uPartyHeight / 2
-  - Records a deliberate deviation - projectiles now spawn at pParty->height/3 (64 units) instead of vanilla's /2 (96); picking the right value needs in-game comparison of blaster/spell projectile origin against the original, not a code fix.
-- [ ] **507** - TODO(pskelton): was pParty->uPartyHeight / 2
-  - Same deviation as line 279, here for acid burst / blades / flying fist / toxic cloud; resolving all three occurrences (279, 507, 2708) together requires verifying the projectile spawn height against vanilla.
-- [ ] **2038** - TODO: is this correct? Spell description says that spell effect is infinite.
-  - GM Berserk is given a hard-coded 1 hour while GM Charm at line 644 fakes "infinite" with Duration::fromYears(1); choosing between matching the spell description, vanilla's actual behaviour, or the Charm hack is a gameplay decision needing original-game research.
-- [ ] **2708** - TODO(pskelton): was pParty->uPartyHeight / 2
-  - Third copy of the party-height deviation (Dark Sharpmetal spawn point); same vanilla-comparison research needed as lines 279 and 507.
-- [ ] **3153** - TODO: if no more place for spells in queue then spell is just ignored? Need assert?
-  - pushCastSpellInfo returns -1 when all 10 CAST_SPELL_QUEUE_SIZE slots are busy and the caller silently drops the spell; choosing between assert (crash risk in release-tested paths), a log warning, or keeping silent needs a call on whether overflow is reachable in normal play.
-- [ ] **3217** - TODO(Nik-RE-dev): why recovery time is set here?
-  - spellTargetPicked unconditionally slaps 300 ticks of recovery on the caster before the spell is even processed; whether this is vanilla anti-double-cast behaviour or a decompilation artifact needs original-game research, and removing it would change combat pacing.
-
-### `src/Engine/Spells/Spells.cpp`
-
-- [ ] **147** - TODO(captainurist): Looks like this is a flaming arrow spell, should map to SPRITE_PROJECTILE_FLAMING_ARROW?
-  - SPELL_101 is asserted never to be cast (CastSpellInfo.cpp:242) and nothing assigns it to a sprite, so the mapping cannot be validated in-game; deciding it needs research into what spell 101 was in MM6/MM7 data.
-- [ ] **522** - TODO(captainurist): move these flag patches into the patched data tables instead of hardcoding them here.
-  - There is no data-patching layer at all today (ResourceManager only reads events.lod verbatim; grep for "patched" finds nothing but these two TODOs), so this is blocked on designing and building an overridable data-table mechanism first.
-- [ ] **539** - TODO(captainurist): these strings are translatable; move this fix into the patched data files.
-  - Same missing patched-data-file infrastructure as the flag patch above, and additionally requires deciding how per-localization text overrides are shipped (the current replaceAll only fixes the English wording).
-- [ ] **854** - TODO(captainurist): wtf? Looks like a quick hack for some bug.
-  - The `armageddon_timer > 417_ticks -> reset to 0` early-out is copied from vanilla; deciding whether it can go requires reverse-engineering why vanilla capped the timer (armageddon is started at 256_ticks in CastSpellInfo.cpp:2904, so the branch looks unreachable unless a save carries a larger value).
-- [ ] **865** - TODO(pskelton): ignore if gameTimer->uTimeElapsed is zero?
-  - Whether armageddonForceCount should stop decrementing on zero-dt frames is a behavior question tied to the same frame-rate dependence as the TODO below, and any change alters recorded game-test traces.
-
-### `src/Engine/Tables/AutonoteTable.cpp`
-
-- [ ] **32** - TODO(captainurist): We have "0" in autonote texts, and it gets shown. Find out what it was supposed to be.
-  - The code already works around it ("0" is mapped to an empty string); what remains is data archaeology on vanilla autonote.txt to learn what those placeholder rows meant, which cannot be coded without that answer.
-
-### `src/Engine/Tables/HouseTable.cpp`
-
-- [ ] **70** - TODO(captainurist): Is this right and not Merc Guild (18)?
-  - Needs MM6 research: whether MM6's "Mercenary Guild" houses behave as a town hall or as HOUSE_TYPE_MERCENARY_GUILD (=18, itself annotated as "not a mercenary guild" in HouseEnums.h:607) can only be settled against MM6 data/behavior.
-- [ ] **77** - TODO(captainurist): We don't check if int is in range. A better way would be to deal away with enums entirely, and just use typed ids. Do this once we iron out the details of how #mm6 enums will be handled by the engine. Also apply to other table parsers.
-  - Explicitly deferred until the #mm6 enum strategy is decided; replacing HouseId/MapId/QuestBit enums with typed ids would ripple through every table parser and all consumers of those enums.
-
-### `src/Engine/Tables/NPCTable.cpp`
-
-- [ ] **295** - TODO(captainurist): Caching in kinda wrong? Revisit when working on #mm6. See "O Ho! %13! Er, %13. I think. Whatever..."
-  - The static cache keys only on the first letter and ignores gender (a hit can index the other gender's name vector), but the function is unreachable in MM7 (%13 is MM6-only per the header doc), so the correct caching semantics can only be decided while doing #mm6.
-
-### `src/Engine/Time/Time.h`
-
-- [ ] **80** - TODO(captainurist): #time This is something to look at, we have comparisons with GameTime() in the code, they are not the same as Valid().
-  - Requires deciding the meaning of a zero/negative Time (unset vs valid vs expired) across mixed idioms still in the tree — operator bool at UIHouses.cpp:339, isValid() at Processor.cpp:238, and direct `<= GetPlayingTime()` comparisons — before any of the call sites can be normalized.
-
-### `src/Engine/TurnEngine/TurnEngine.cpp`
-
-- [ ] **882** - TODO(captainurist): why is this not handled?
-  - HOSTILITY_LONG is the top of the escalation ladder the other cases promote into, so plausibly nothing is missing, but confirming that vanilla didn't intend a distinct long-range case here needs comparison against the original turn-based AI code.
-
-### `src/Engine/mm7_data.cpp`
-
-- [ ] **367** - TODO(captainurist): Something's off here. PORTRAIT_TALK is a special animated portrait that's played back for the length of the speech sound.
-  - Deciding whether PORTRAIT_TALK belongs in the SPEECH_ID_ITEM_WEAK variant list (mixed with static mouth-shape portraits) requires establishing how vanilla played the talking animation versus picking a random variant — a behavior question, not a code change.
-
-### `src/GUI/GUIEnums.h`
-
-- [ ] **243** - TODO(captainurist): check against this: https://github.com/GrayFace/MMExtension/blob/4d6600f164315f38157591d7f0307a86594c22ef/Scripts/Core/ConstAndBits.lua#L875
-  - Requires pulling the external MMExtension constant list and reconciling it with the ScreenType values, including the ~10 unnamed ones (SCREEN_6, SCREEN_20, SCREEN_63/64/67...); the naming/verification is research, and renames then ripple through the UI code.
-
-### `src/GUI/GUIFont.cpp`
-
-- [ ] **314** - this return is very sus.
-  - WrapText's `return_on_carriage` is never passed true by any caller, so any string containing a '\r' right-justify tag silently skips wrapping entirely and is returned verbatim; deciding what wrapping should mean for right-justified segments requires checking vanilla FitTextInAWindow semantics, not just a code change.
-
-### `src/GUI/GUIWindow.cpp`
-
-- [ ] **437** - TODO(pskelton): check tickcount usage here
-  - The blink uses raw wall-clock `platform->tickCount() % 1000 > 500`; whether it should instead follow a game/misc timer (and thus freeze when the game is paused) is a behavior question to settle against vanilla, there is no obviously-correct code change.
-- [ ] **805** - TODO(captainurist): ^ and what about night?
-  - Vanilla only ships morning/day/evening greeting strings (LSTR_MORNING/DAY_LOWERCASE/EVENING = 395-397) and folds night into "evening"; adding a night greeting would need a new string and a deliberate deviation from original behavior.
-
-### `src/GUI/UI/Houses/MercenaryGuild.cpp`
-
-- [ ] **58** - TODO(captainurist): #mm6 this is MM6 legacy, and this decompiled code doesn't look sane. Reimplement properly once we get to MM6.
-  - The block sits behind `if (false)` after two `assert(false)`s and dereferences a null `short *v6`; the TODO explicitly defers it until MM6 support exists, so it is blocked on upstream MM6 data/behavior research rather than on coding.
-
-### `src/GUI/UI/Houses/Tavern.cpp`
-
-- [ ] **144** - TODO(pskelton): check this behaviour
-  - Asks whether silently doing `setActiveToFirstCanAct()` when no character is active (an anti-null-deref hack added by the port, also at Temple.cpp:128, Training.cpp:123, NPCTopics.cpp:441) matches vanilla, which likely just refused the dialogue - resolving it needs original-game behavior research.
-
-### `src/GUI/UI/Houses/Temple.cpp`
-
-- [ ] **126** - TODO(pskelton): check this behaviour
-  - Identical question to Tavern.cpp:144 - the `setActiveToFirstCanAct()` fallback when the whole party is incapacitated is a port-added guard, and whether temple heal/donate should instead be unavailable is a vanilla-behavior decision.
-
-### `src/GUI/UI/Houses/TownHall.cpp`
-
-- [ ] **75** - TODO(Nik-RE-dev): game resources does not contain such sounds for town halls
-  - playHouseSound() derives the SoundId arithmetically from the room's uRoomSoundId, and for town-hall rooms the resulting "not enough gold" sample simply is not in the game data, so the call is a silent no-op; resolving it means deciding whether to substitute another sound or drop the call, which needs vanilla-behaviour research.
-- [ ] **186** - TODO(captainurist): what do we do with exceptions inside fmt?
-  - fmt::sprintf is fed a format string that comes from game data (pNPCTopics[352].pText), so a malformed/translated string throws fmt::format_error out of the draw path; this is one instance of a project-wide policy question (also at Localization.h:28, NPCTopics.cpp:396, UICharacter.cpp:855, UIPopup.cpp:1198/1214) that needs a decision on a non-throwing sprintf wrapper before any site can be fixed.
-
-### `src/GUI/UI/Houses/Training.cpp`
-
-- [ ] **121** - TODO(pskelton): check this behaviour
-  - The `if (!hasActiveCharacter()) setActiveToFirstCanAct()` "avoid nzi" hack is repeated in Tavern.cpp:145, Temple.cpp:127 and NPCTopics.cpp:439; deciding what should happen when nobody in the party can act requires comparing against the original game rather than just coding.
-
-### `src/GUI/UI/NPCTopics.cpp`
-
-- [ ] **396** - TODO(captainurist): what if fmt throws?
-  - Same fmt-exception policy question as TownHall.cpp:186 — the format string is pNPCTopics[666].pText from game data; blocked on choosing a non-throwing sprintf strategy for all data-driven format strings.
-- [ ] **439** - TODO(pskelton): check this behaviour
-  - Same forced-active-character workaround as Training.cpp:121 — joinGuildOptionString() dereferences activeCharacter() unconditionally afterwards, so what a guild should say when no character can act has to be researched against the original game.
-
-### `src/GUI/UI/UIBranchlessDialogue.cpp`
-
-- [ ] **41** - TODO(Nik-RE-dev): this code related to text input in MM6/MM8, revisit this functionality when it's time to support it.
-  - The block is `#if 0`-ed out and explicitly parked until MM6/MM8 support lands; it cannot be actioned before that engine work is scheduled.
-
-### `src/GUI/UI/UICharacter.cpp`
-
-- [ ] **855** - TODO(captainurist): fmt can throw
-  - Ten fmt::sprintf calls formatting pAwards[...].pText from game data; same unresolved policy question as TownHall.cpp:186 — once a non-throwing sprintf helper exists this becomes a mechanical replace, but the decision is the blocker.
-
-### `src/GUI/UI/UIDialogue.cpp`
-
-- [ ] **72** - TODO(Nik-RE-dev): this looks like checks for NPC that only talk if party has enough fame which is a thing only for MM8 if I remember correctly
-  - The `#if 0` block is decompiled fame/contact-count logic whose meaning is guessed at; deciding whether to reimplement or delete it requires MM8 behaviour research.
-
-### `src/GUI/UI/UIGame.cpp`
-
-- [ ] **1099** - TODO(_) fix these and move them up before the window check loop.
-  - The code it refers to is a large commented-out block that the surrounding comment itself describes as unreachable and bugged even in the original; reviving it means deciding from scratch what hover hints should do on shop/house inventory screens, not restoring the old pointer arithmetic.
-
-### `src/GUI/UI/UIHouses.cpp`
-
-- [ ] **371** - TODO(pskelton): check this behaviour
-  - Entering a magic guild with no active character silently calls pParty->setActiveToFirstCanAct() and then tests that character's guild-membership award, i.e. it mutates party state and picks an arbitrary character; deciding what is right needs original-game research into whose membership the guild greeting checks.
-- [ ] **709** - TODO(captainurist): this is a weird access into pTransitionStrings, investigate & add docs
-  - pTransitionStrings (465 entries, loaded from trans.txt) is indexed by MapId here but by HouseId in UITransition.cpp:144 and by a 1..11 "special message" index at UITransition.cpp:170, so working out what the table is actually keyed by requires reading trans.txt/original-game behaviour before anything can be documented or fixed.
-- [ ] **815** - TODO(Nik-RE-dev): maybe need to unify selectColor for all dialogue
-  - Call sites pass colorTable.Sunflower (shops, training, generic NPC dialogue) vs colorTable.PaleCanary (bank, temple, tavern, town hall, transport, magic guild); picking one changes visible UI colors and needs verification against the original game to know which is correct.
-
-### `src/GUI/UI/UIPopup.cpp`
-
-- [ ] **1199** - TODO(captainurist): write it out in game seconds?
-  - Whether recovery time should be shown in engine ticks (as the original game does, via the localized "Recovery time: %d" string) or converted to game seconds is a UX/fidelity decision, not a coding problem.
-
-### `src/GUI/UI/UISpell.cpp`
-
-- [ ] **53** - TODO(pskelton): why is position / size different to normal character buttons
-  - Both coordinate sets come from the original binary ({52,422} r=35 here vs {61,424} 31x40 in GUIWindow::CreateCharacterButtons) and BUTTON_TYPE_CHARACTER is hit-tested as a circle whose own check is flagged as bugged (Mouse.cpp:252), so aligning them requires deciding the true portrait hit area against the original game.
-
-### `src/GUI/UI/UITransition.cpp`
-
-- [ ] **144** - TODO(Nik-RE-dev): is this correct?
-  - _transitionStringId is a raw HouseId used to index pTransitionStrings, whose 465 entries are indexed as MapId in UIHouses.cpp:709 and as a 1..11 special-message index below - and HouseId reaches 601, so this can even read out of bounds; resolving it needs the trans.txt keying to be established from the original game first.
-- [ ] **152** - TODO(Nik-RE-dev): if message is special then no video when entering indoor?
-  - Asks whether the original game really skips OpenHouseMovie for the 11 special-message dungeons; answering requires checking original-game behaviour/disassembly, not a local code change.
-- [x] **195** - TODO(captainurist): mm7 map names never starts with ' ', what is this check?
-  - The `getTeleportMap().starts_with(' ')` guard is presumably an MM6-era or event-script marker convention; deciding whether it is dead requires auditing every setTeleportMap caller (events, savegames, MM6 data) rather than just reading this function.
-
-### `src/Io/InputEnumFunctions.cpp`
-
-- [ ] **9** - these should be localizable.
-  - The same MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS table is both the keybindings config-file format and the Controls-menu label source (GetDisplayName at line 84, used by UIGame.cpp:353), so display names must first be split from the stable serialization names, and there is no localized source for them - LocalizationEnums.h has no LSTR for "Forward"/"Always Run"/etc., so a whole new i18n mechanism for engine-owned strings has to be decided on.
-- [ ] **173** - these should be localizable?
-  - Same coupling as the InputAction table plus a genuinely open question (note the '?') - these strings are round-tripped through TryParseDisplayName/config deserialization, and it is unclear whether key names like "F1"/"LSTICK RIGHT" should be translated at all.
-
-### `src/Io/KeyboardActionMapping.cpp`
-
-- [ ] **36** - maybe we need to split InputActions to sets by WindowType so guarantee of only one InputAction per key is restored.
-  - Requires designing a context/window scoping model for input actions (which action set is active per screen) and reworking the config layout and conflict detection accordingly; the TODO itself is still phrased as "maybe".
-
-### `src/Io/KeyboardInputHandler.cpp`
-
-- [ ] **116** - why next frame?
-  - Answering why UIMSG_CycleCharacters is posted via addMessageNextFrame on the paused path (instead of addMessageCurrentFrame like every neighbouring action) needs archaeology of the original message-pump ordering plus in-game verification that switching does not double-trigger; no code change is defined by the comment.
-- [ ] **269** - why next frame?
-  - Same open question for UIMSG_CastQuickSpell - it is deferred a frame while the sibling UIMSG_Attack in the same if/else is posted for the current frame; deciding whether the delay is load-bearing requires reproducing the original quick-cast timing behaviour.
-- [ ] **302** - why next frame?
-  - Third instance of the same question, on the gameplay-path UIMSG_CycleCharacters; resolving all three is one investigation into the frame/message-queue semantics (GUIMessageQueue::swapFrames) plus behaviour testing, not a codeable task as written.
-
-### `src/Io/Mouse.cpp`
-
-- [ ] **123** - consider this in future - hide cursor when holding item
-  - The code is a single commented-out platform->setCursorShown(false), but DrawPickedItem() draws the item at pickedItemOffset from the hotspot, so hiding the OS cursor loses the precise pointer - this is a UX call about matching the original game, not a coding problem.
-
-### `src/Library/Binary/CommonSerialization.h`
-
-- [ ] **142** - can we do this better?
-  - The guard only knows that each element needs at least one byte, so tightening it requires either a per-type serialized-size trait (impossible for variable-size elements) or switching to incremental deserialization without an upfront resize - an API-level decision for the whole binary serialization layer.
-
-### `src/Library/FileSystem/Interface/FileSystem.h`
-
-- [ ] **44** - I still think most of FSs should inherit from ProxyFS.
-  - An unresolved architectural opinion about the class hierarchy (which of Lowercase/Masking/Sub/Merging/Mounting should be ProxyFileSystem subclasses) with no stated criterion - it needs a decision before any code can be written.
-- [ ] **46** - Masking is for the portable mode. Mask out non-relevant parts from the corresponding FSs.
-  - MaskingFileSystem currently has no users outside its own tests; wiring it into FileSystemStarter for portable mode first requires deciding exactly which paths must be hidden when the data dir and the user dir are the same folder.
-
-### `src/Library/FileSystem/Merging/MergingFileSystem.h`
-
-- [ ] **55** - think about smth like a displayPriority for _displayPath? Basically a FS that you want to forward displayPath calls to if there are conflicts (no files exist / multiple files exist).
-  - An explicit "think about" API-shape question - whether priority belongs on the merging FS constructor, per-base, or is subsumed by the multi-path API from the sibling TODO, has to be settled first.
-
-### `src/Library/Json/Tests/Json_ut.cpp`
-
-- [ ] **138** - nlohmann json just chokes on this! fix upstream & uncomment.
-  - Blocked on an upstream nlohmann/json fix for serializing a vector of a type whose to_json throws; the local work is only re-enabling one EXPECT_ANY_THROW line once (and if) upstream changes.
-
-### `src/Library/Platform/Sdl/SdlEventLoop.cpp`
-
-- [ ] **171** - mouse events are floats in SDL3
-  - Preserving the float precision means carrying Pointf through PlatformMouseEvent into Mouse/GUIWindow hit-testing, which is integer-based end to end; the alternative is to accept the truncation, so this needs a decision about the UI coordinate system rather than a code change.
-- [ ] **192** - We're on SDL3 now and this needs to be retested.
-  - The "every 2nd click is a double click" hack and its inverted Android variant can only be resolved by empirically re-checking SDL3's clicks counter on desktop and on an Android device - it is a testing task, not a code change.
-
-### `src/Library/Platform/Sdl/SdlPlatform.cpp`
-
-- [ ] **53** - SDL orientation code turned out to be buggy and works only before window creation, hardcode only landscape modes there for now.
-  - Replacing the Android landscape-only hint hack depends on SDL's orientation handling actually working after window creation, which needs verification against current SDL3 on a real device (and possibly an upstream fix) before any code can be written.
-
-### `src/Library/Platform/Sdl/SdlPlatformSharedState.cpp`
-
-- [ ] **105** - The assert below triggers with @pskelton's xbox controller, and it shouldn't trigger. Figure out why it happens and either fix the bug in our logic, or add a comment here describing what's happening. // assert(!_gamepadById.contains(id)); // if (SdlGamepad *result = _gamepadById[id].get()) // return result;
-  - Requires reproducing a duplicate SDL_JoystickID on specific hardware (an Xbox pad) to decide whether SDL legitimately re-reports the same instance id or our add/remove bookkeeping is broken; note the current fallthrough `_gamepadById.emplace(id, make_unique<SdlGamepad>(..., gamepad.release(), ...))` silently constructs and then destroys a second SdlGamepad when the id already exists, so the "fix" depends on which behavior is correct.
-
-### `src/Library/Trace/EventTrace.cpp`
-
-- [ ] **222** - well, nlohmann json is retarded in that it chokes if we throw exceptions inside to_json calls for individual elements. Fix upstream? Note: there is an example in tests to reproduce.
-  - The repro is the commented-out `EXPECT_ANY_THROW(to_json(json, v))` in src/Library/Json/Tests/Json_ut.cpp:138-141; fixing it means either an upstream nlohmann patch or deciding on a local workaround (pre-validating elements before serializing containers), which is a decision, not a code change.
-
-### `src/Library/Trace/EventTrace.h`
-
-- [ ] **14** - this should go to Core/, not Library/,
-  - There is no src/Core layer in the tree at all - EventTrace mixes generic platform-event serialization with game-specific state (hp/mp/equipment), so acting on this means inventing and populating a whole new layer between Library/ and Engine/.
-
-### `src/Media/Audio/AudioPlayer.cpp`
-
-- [ ] **193** - do we need to reinstate this optimisation? dropped to allow better sound tracing
-  - The commented-out `engine->config->settings.SoundLevel.value() < 1` early return was removed on purpose so traces record sound calls at zero volume; restoring it is a tradeoff decision between tracing fidelity and skipping work, not a mechanical change.
-- [ ] **272** - Vanilla sounds like it does unique id but as exclusives
-  - Current code deliberately uses playUniqueSoundId (skip if already playing) for actor sounds with a comment explaining the anti-cacophony rationale; switching to exclusive (stopSoundId then replay, as for SOUND_MODE_EXCLUSIVE) needs original-game behavior research plus a call on whether to keep the deliberate deviation.
-
-### `src/Media/Audio/OpenALAudioDataSource.h`
-
-- [ ] **10** - this middleware class is temporary because Media API is not fully ready to properly support current use cases
-  - Removing the wrapper means redesigning IAudioDataSource (src/Media/AudioDataSource.h) so that GPU/AL-side buffer ownership and the linkSource step fit the base interface - there is no stated target design to code against.
-
-### `src/Media/Audio/SoundEnums.h`
-
-- [ ] **225** - played back at speech volume?
-  - The SOUND_MODE_HOUSE_SPEECH branch in AudioPlayer::playSound (AudioPlayer.cpp:235-238) is the only mode that never calls SetVolume(uVoiceVolume); whether it should needs checking what the original game does with house NPC greetings.
-
-### `src/Scripting/GameBindings.cpp`
-
-- [ ] **35** - exposing the info/stats of a character this way might suggest we should expose the Character class directly to lua. The idea is to wait till we'll talk about serious modding/scripting and not taking a direction upfront
-  - Explicitly parked until the project decides on a modding/scripting API direction - choosing between the LuaItemQueryTable string-key model and sol usertype bindings for Character is the whole task.
-
-### `src/Utility/Streams/FileInputStream.cpp`
-
-- [ ] **93** - !canThrow => log OR attach
-  - When _close is called from the destructor (canThrow == false) the fclose error is dropped, but the `utility` target cannot log - library_logger links against utility, so there is a dependency cycle; resolving this needs a decision on an error-reporting mechanism for the bottom layer (injected sink, or attaching to the in-flight exception).
-
-### `src/Utility/Streams/FileOutputStream.cpp`
-
-- [ ] **71** - !canThrow => log OR attach
-  - Same blocked layering problem as FileInputStream: the fclose failure during a non-throwing close has nowhere to go because Utility sits below library_logger.
-
-### `src/Utility/String/Encoding.h`
-
-- [ ] **6** - #cpp26 can we just use std::text_encoding?
-  - Blocked on the toolchain (project is on C++23) and on the fact that std::text_encoding only *identifies* encodings - it does no transcoding - so the ztd::text-based conversion functions stay regardless, and ENCODING_BYTES has no std counterpart; the answer to the question is most likely "only for the enum".
-
-### `src/Utility/String/TransparentFunctors.h`
-
-- [ ] **8** - TODO(captainurist): This is not needed in C++26 as we'll have transparent operator[].
-  - Not actionable on the current toolchain: the repo sets CMAKE_CXX_STANDARD 23, so the TransparentString workaround is still required; deleting it (mechanical, ~10 files: Config.h, ConfigSection.h, FileSystemTrie.h, FsmTypes.h, EnumSerializer.h, OverlaySystem.h, TileGenerator.h, CodeGenMap.h plus the unit test) can only happen after the project moves to C++26 and all supported compilers ship transparent operator[].
-
-### `test/Bin/GameTest/GameTests_1500.cpp`
-
-- [ ] **261** - TODO(pskelton): fixing cylinder collisions means we can no longer get into this hole
-  - The whole body of GAME_TEST(Issues, Issue1665) is now commented out so the test asserts nothing; resolving it requires deciding whether the secret room under the bed in Castle Harmondale should still be reachable with cylinder collisions (original-game behavior research) and then either fixing collisions or re-recording a new trace with fresh expectations.
-
-### `test/Testing/Game/CommonTapeRecorder.h`
-
-- [ ] **108** - TODO(pskelton): Tape will be spammy as it is recording everything.
-  - A caveat with no stated action: allGUIWindowsText records every string passed to GUIWindow::DrawText/DrawTitleText (GUIWindow.cpp:322,361) on every frame, and all 9 call sites immediately flatten+filter it; a fix means deciding on an API (e.g. a predicate parameter threaded through TestController::recordFunctionTape/TestCallObserver::record, or per-frame dedup) rather than just editing this file.
-
-## Unclear (1)
-
-_Meaning could not be determined from the code._
-
-### `src/Engine/Objects/Character.cpp`
-
-- [ ] **2747** - TODO(pskelton): ?? needs changing - check behavious
-  - GetMultiplierForSkillLevel just maps mastery to one of four caller-supplied multipliers and returns 0 for MASTERY_NONE, which looks correct; the comment gives no hint what behaviour is suspect, and the function was reformatted since (commit 3879ee820b4) without the concern being spelled out.
-
+# TODO triage at ac4bddfa949
+
+Every `TODO` in OpenEnroth outside `thirdparty`, 625 hits from `git grep -w TODO ac4bddfa949`, classified by how easy
+it is to fix. Tiers run easiest first. Within a tier entries are sorted by path. Line numbers drift as master moves, so
+grep for the TODO text before starting on one.
+
+| Tier | Count | Meaning |
+|---|---|---|
+| stale | 15 | The TODO no longer applies. The fix is deleting the comment. |
+| trivial | 80 | Mechanical, no behavior change, no research. |
+| easy | 98 | A small local change with an obvious answer from the code alone. |
+| medium | 259 | Needs research first (vanilla behavior, game data, executables), spans files, or needs a non-trivial test or retraces. |
+| hard | 30 | Large refactor or subsystem rework. |
+| design | 141 | Needs a maintainer decision. |
+| unclear | 2 | Meaning could not be determined. |
+
+## stale (15)
+
+- [ ] `src/Application/GameWindowHandler.cpp:289`: many of hardcoded keys below should be moved out of there and made configurable
+  - Fix: Delete the TODO.
+  - Why: Every branch in OnKey goes through keyboardActionMapping->isBound, and each action (screenshot, window mode, mouse look, console, quick save/load, dialog keys, escape) has a Key entry in the [keybindings] and [gamepad] config sections.
+  - Tags: none
+- [ ] `src/Application/Startup/PathResolver.cpp:99` (captainurist): need a mechanism to show user-visible errors. Commenting out for now.
+  - Fix: Delete the TODO and the commented-out Android message box.
+  - Why: resolvePaths always pushes fs::cwd() first so `result.empty()` can't be true, and GameStarter::failOnInvalidPath already shows a platform message box when no data is found.
+  - Tags: none · group user-facing-errors
+- [ ] `src/Core/Time/Time.h:80` (captainurist): #time This is something to look at, we have comparisons with GameTime() in the code, they are not the same as Valid().
+  - Fix: Delete the TODO.
+  - Why: A grep of src and test at ac4bddfa949 finds no comparison against Time(), Time{} or fromTicks(0) and no ticks() compared with 0, the remaining checks all go through isValid() or operator bool.
+  - Tags: none · group time
+- [ ] `src/Engine/Evt/EvtInstruction.h:54` (yoctozepto): only a byte is read in
+  - Fix: Delete the comment.
+  - Why: visitEvtFields now spells every jump target as fld(u8, ...), and every other one-byte field in the union is held in an int as well, so the wire width is documented where it's read.
+  - Tags: none
+- [ ] `src/Engine/Graphics/Outdoor.cpp:433` (captainurist): figure out whether we still need the underwater tint and mist color below.
+  - Fix: Delete the TODO and the commented-out pPaletteManager block.
+  - Why: Underwater coloring is already handled by GetLevelFogColor returning Eucalyptus and the sea colouring in OpenGLRenderer, and pPaletteManager no longer exists.
+  - Tags: none
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:632` (yoctozepto, pskelton): we should probably try to handle these faces as they are otherwise marked as visible (see also BSPRenderer)
+  - Fix: Delete the TODO and the dead !GetTexture() early-out next to it (or turn it into an assert), together with the BspRenderer.cpp:58 copy.
+  - Why: Every BLV and ODM face gets SetTexture() at load in CompositeSnapshots.cpp, AssetsManager::getBitmap() never returns null (Bitmaps_LOD_Loader falls back to the 'pending' bitmap), and SetTexture() makes a face static when its animation is unknown, so GetTexture() can't be null and there are no untextured faces left to handle.
+  - Tags: none · group untextured-faces
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:2268` (yoctozepto, pskelton): we should probably try to handle these faces as they are otherwise marked as visible (see also BSPRenderer)
+  - Fix: Delete the TODO and the dead !GetTexture() early-out next to it (or turn it into an assert), together with the BspRenderer.cpp:58 copy.
+  - Why: Every BLV and ODM face gets SetTexture() at load in CompositeSnapshots.cpp, AssetsManager::getBitmap() never returns null (Bitmaps_LOD_Loader falls back to the 'pending' bitmap), and SetTexture() makes a face static when its animation is unknown, so GetTexture() can't be null and there are no untextured faces left to handle.
+  - Tags: none · group untextured-faces
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:2773` (yoctozepto, pskelton): we should probably try to handle these faces as they are otherwise marked as visible (see also BSPRenderer)
+  - Fix: Delete the TODO and the dead !GetTexture() early-out next to it (or turn it into an assert), together with the BspRenderer.cpp:58 copy.
+  - Why: Every BLV and ODM face gets SetTexture() at load in CompositeSnapshots.cpp, AssetsManager::getBitmap() never returns null (Bitmaps_LOD_Loader falls back to the 'pending' bitmap), and SetTexture() makes a face static when its animation is unknown, so GetTexture() can't be null and there are no untextured faces left to handle.
+  - Tags: none · group untextured-faces
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:3221` (yoctozepto, pskelton): we should probably try to handle these faces as they are otherwise marked as visible (see also BSPRenderer)
+  - Fix: Delete the TODO and the dead !GetTexture() early-out next to it (or turn it into an assert), together with the BspRenderer.cpp:58 copy.
+  - Why: Every BLV and ODM face gets SetTexture() at load in CompositeSnapshots.cpp, AssetsManager::getBitmap() never returns null (Bitmaps_LOD_Loader falls back to the 'pending' bitmap), and SetTexture() makes a face static when its animation is unknown, so GetTexture() can't be null and there are no untextured faces left to handle.
+  - Tags: none · group untextured-faces
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.h:174` (captainurist): reserve the buffers here, then adjust the flush checks to use reserved size?
+  - Fix: Delete the TODO.
+  - Why: The size-based flush checks it wanted to adjust were all removed in #2313 (b984a54469c), a day after #2309 added the TODO, and the vertex vectors now just grow.
+  - Tags: none
+- [ ] `src/Engine/Objects/Actor.cpp:2046` (pskelton): change to PID_INVALID and sort logic in calling funcs
+  - Fix: Delete the comment.
+  - Why: When written the code stored 0 instead of PID_INVALID (-1), now Pid() is the null pid with operator bool and all four callers in Actor.cpp and TurnEngine.cpp already test it with !pid.
+  - Tags: none
+- [ ] `src/Engine/Objects/Character.cpp:2828` (pskelton): ?? needs changing - check behavious
+  - Fix: Delete the comment.
+  - Why: It was added in 2018 when the parameter changed from a raw skill value to a skill type, and the function now maps getActualSkillValue().mastery() to the multiplier, the same mastery the old raw value encoded.
+  - Tags: none
+- [ ] `src/Engine/Objects/Character.cpp:4715` (pskelton): firespike meant to remain permanantly??
+  - Fix: Delete the comment, the open question about Fire Spike permanence stays at Engine.cpp:1187.
+  - Why: This is Character::Zero for a fresh character, where zero casts is right whatever the answer to the permanence question is.
+  - Tags: none · group fire-spike-count
+- [ ] `src/Engine/Objects/Monsters.cpp:73` (captainurist): this does happen, investigate.
+  - Fix: Delete the TODO and keep the defensive return.
+  - Why: Since the #2588 parser rewrite (parseSpellEntry splits on commas and handles the "Lightning Bolt,M10" form) every spell cell in English MM7 monsters.txt deserializes, checked by extracting it from events.lod, so the early return is no longer hit on shipped English data (localized MM7 data not checked).
+  - Tags: none
+- [ ] `src/GUI/GUIWindow.cpp:184` (captainurist): logger can be NULL here if we're called from cxa_finalize.
+  - Fix: Delete the TODO.
+  - Why: Logger.h:176 declares detail::logger as never null and ~Logger resets it to the constinit fallbackLogger, so MM_TRACE is safe during static destruction.
+  - Tags: none
+
+## trivial (80)
+
+- [ ] `src/Application/Game.cpp:824` (captainurist): what's going on here?
+  - Fix: Delete the `v53 < 0` branch (v53 is uint16_t so it can't fire) together with the never-written teleportX/Y/Z/Yaw globals in mm7_data, and drop the TODO.
+  - Why: The answer is in the code: an unsigned value compared below zero is dead, and the four teleport arrays are never assigned anywhere.
+  - Tags: none · group house-transition
+- [ ] `src/Application/GameStates/LoadStep2State.cpp:15` (Gerark): This specific value ENGINE_ESCAPE_ENABLED is checked only in UIPartyCreation. So, this assignment might be removed after the Party Creation becomes part of the FSM
+  - Fix: Delete the assignment and the TODO, Engine::MM7_Initialize already sets ENGINE_ESCAPE_ENABLED at startup and the only clear (GameOver_Setup) is immediately followed by CreateWinnerCertificate setting it again.
+  - Why: The flag is already set by Engine.cpp:846 before the FSM reaches LoadStep2, so the line is a no-op today.
+  - Tags: none
+- [ ] `src/Arcomage/Arcomage.h:134` (pskelton): make vector ?
+  - Fix: Make cards_at_hand (and card_shift) std::array<..., 10> and drop the TODO, a vector doesn't fit.
+  - Why: The hand is slot-based with -1 holes (GetPlayerHandCardCount counts non -1 slots), so a fixed array is the right shape and indexing code is unchanged.
+  - Tags: none
+- [ ] `src/Engine/Components/Control/EngineController.h:72` (captainurist): the two overloads that take a position should take mods too.
+  - Fix: Add a PlatformModifiers mods = {} parameter to pressAndReleaseButton(button, x, y) and (button, point), move the modifier press/release wrapping into the x,y overload, and make the position-less overload delegate to it.
+  - Why: A local API change in two files with no caller changes needed.
+  - Tags: none
+- [ ] `src/Engine/Engine.h:81` (captainurist): take a Pointi instead of two coordinates.
+  - Fix: Change Engine::PickMouse to take Pointi and update its six call sites.
+  - Why: Signature change with six mechanical call site edits.
+  - Tags: none
+- [ ] `src/Engine/Evt/EvtEnums.h:86` (captainurist): rename to VAR_FullHP, compare checks that HP is full and set heals to full.
+  - Fix: Rename VAR_MaxHP to VAR_FullHP in EvtEnums.h, EvtEnums.cpp and the three cases in EvtVariables.cpp, keeping MMExtension's name HasFullHP.
+  - Why: Five references, and the code already does what the new name says: compare checks health >= GetMaxHealth(), set and add heal to full.
+  - Tags: none · group evt-enum-rename
+- [ ] `src/Engine/Evt/EvtEnums.h:88` (captainurist): rename to VAR_FullSP, compare checks that SP is full and set restores it.
+  - Fix: Rename VAR_MaxSP to VAR_FullSP in EvtEnums.h, EvtEnums.cpp and the three cases in EvtVariables.cpp, keeping MMExtension's name HasFullSP.
+  - Why: Five references, and the code already does what the new name says: compare checks mana >= GetMaxMana(), set and add restore it to full.
+  - Tags: none · group evt-enum-rename
+- [ ] `src/Engine/Evt/EvtEnums.h:408` (captainurist): rename PLAYER to CHARACTER in the values.
+  - Fix: Rename CHOOSE_PLAYER1..4, CHOOSE_FIRST_PLAYER and CHOOSE_LAST_PLAYER to their CHARACTER forms.
+  - Why: About a dozen references in EvtEnums.h, EvtEnums.cpp, EvtEnumFunctions.h and EvtInstruction.h.
+  - Tags: none · group evt-enum-rename
+- [ ] `src/Engine/Evt/EvtInstruction.cpp:34` (captainurist): the two names disagree, find out which one is right.
+  - Fix: Rename FACE_TexAlignDown to FACE_TexAlignTop and drop the TODO.
+  - Why: The code answers it: Indoor.cpp:702 pairs the flag with FACE_TexAlignBottom (min V edge against max V edge) the same way TexAlignLeft pairs with TexAlignRight, so 0x8 is the top alignment and MMExtension's AlignTop is right.
+  - Tags: none · group mmext-name-disagree
+- [ ] `src/Engine/Evt/EvtInstruction.cpp:66` (captainurist): rename to ACTOR_INVISIBLE.
+  - Fix: Rename ACTOR_UNKNOW11 to ACTOR_INVISIBLE in ActorEnums.h, Indoor.cpp, Outdoor.cpp, Actor.cpp and here.
+  - Why: A decided rename with about a dozen references.
+  - Tags: none · group actor-attr-rename
+- [ ] `src/Engine/Evt/EvtInstruction.cpp:67` (captainurist): the two names disagree, find out which one is right.
+  - Fix: Rename ACTOR_FLEEING to ACTOR_NO_FLEE in ActorEnums.h, Actor.cpp, TurnEngine.cpp and here.
+  - Why: The code answers it: the flag is set when an actor gets hit while fleeing (Actor.cpp:1648, 2277, 2964) and while it's set the low-HP flee check is skipped (Actor.cpp:2667, TurnEngine.cpp:901), which is MMExtension's NoFlee.
+  - Tags: none · group mmext-name-disagree
+- [ ] `src/Engine/Evt/EvtInstruction.cpp:69` (captainurist): rename to ACTOR_ON_ALERT_MAP.
+  - Fix: Rename ACTOR_UNKNOW7 to ACTOR_ON_ALERT_MAP in ActorEnums.h, Indoor.cpp, Outdoor.cpp, Actor.cpp and here.
+  - Why: A decided rename with eight references.
+  - Tags: none · group actor-attr-rename
+- [ ] `src/Engine/Evt/EvtInstruction.cpp:78` (captainurist): the two names disagree, find out which one is right.
+  - Fix: Rename CHEST_OPENED to CHEST_IDENTIFIED in ChestEnums.h, Chest.cpp and here.
+  - Why: The code answers it: nothing sets the flag when a chest opens, and its only read (Chest.cpp:206) identifies the items placed in the chest, which is MMExtension's Identified.
+  - Tags: none · group mmext-name-disagree
+- [ ] `src/Engine/Evt/EvtInstruction.h:51` (captainurist): make this a bool.
+  - Fix: Make it a bool, renamed to exit_current_screen as EvtInstructionFields.h:100 asks, and update the ParseFields unit test.
+  - Why: Its one reader is !field at EvtInterpreter.cpp:319, and the parse lambda and toLua already handle bool members.
+  - Tags: none · group evt-bools
+- [ ] `src/Engine/Evt/EvtInstruction.h:52` (captainurist): make this a bool.
+  - Fix: Make can_show_npc_dialogue a bool.
+  - Why: Its one reader assigns it to the bool _canShowTopic at EvtInterpreter.cpp:675.
+  - Tags: none · group evt-bools
+- [ ] `src/Engine/Evt/EvtInstruction.h:87` (captainurist): make this a bool.
+  - Fix: Make actor_flag_descr.is_set a bool.
+  - Why: Both consumers, Actor::toggleFlag and toggleActorGroupFlag, already take a bool.
+  - Tags: none · group evt-bools
+- [ ] `src/Engine/Evt/EvtInstruction.h:125` (captainurist): make this a bool.
+  - Fix: Make it a bool named visible, together with setDecorationSprite's bHide (see EvtInstructionFields.h:106), and update the ParseFields and ToString unit tests.
+  - Why: setDecorationSprite already takes a bool and clears LEVEL_DECORATION_INVISIBLE when it's true.
+  - Tags: none · group evt-bools
+- [ ] `src/Engine/Evt/EvtInstruction.h:133` (captainurist): make this a bool.
+  - Fix: Make light_descr.is_enable a bool and change IndoorLocation::toggleLight's unsigned int bToggle to bool.
+  - Why: toggleLight only tests the value for truth.
+  - Tags: none · group evt-bools
+- [ ] `src/Engine/Evt/EvtInstruction.h:153` (captainurist): make this a bool.
+  - Fix: Make faces_bit_descr.is_on a bool, change setFacesBit's int on to bool, and update the SetFacetBit ToString expectations from On = 1 to On = true.
+  - Why: setFacesBit only tests the value for truth, and the rest is test strings.
+  - Tags: none · group evt-bools
+- [ ] `src/Engine/Evt/EvtInstruction.h:180` (captainurist): make this a bool.
+  - Fix: Make chest_flag_descr.is_set a bool and update the SetChestBit ToString expectation.
+  - Why: Chest::toggleFlag already takes a bool.
+  - Tags: none · group evt-bools
+- [ ] `src/Engine/Evt/EvtInstructionFields.h:51` (yoctozepto): always 0 in MM7 data, check MM6&8
+  - Fix: Replace the TODO with a plain note, always 0 in MM6, MM7 and MM8 data.
+  - Why: Scanned: every Exit record has payload 00, 1645 in MM6, 1552 in MM7 and 6583 in MM8, with MM6's old-layout files left out.
+  - Tags: none · group evt-data-notes
+- [ ] `src/Engine/Evt/EvtInstructionFields.h:74` (captainurist): Is this correct? Houses can have ids > 255.
+  - Fix: Replace the question with a note that MM6 and MM7 store one byte here and MM8 a u16, and leave reading MM8's u16 to the per-game evt work.
+  - Why: Scanned: MM6 and MM7 MoveToMap house ids top out at 203 and 219, while MM8 records are a byte longer and read as a u16 they give dungeon ids 454 to 500 followed by the icon byte.
+  - Tags: none · group per-game-evt
+- [ ] `src/Engine/Evt/EvtInstructionFields.h:81` (yoctozepto): not present in used MM7 data
+  - Fix: Replace the TODO with a plain note, only in MM6 data, as LocationName has.
+  - Why: Scanned: MM6 has 47 two-byte ShowFace records, MM7 and MM8 have none.
+  - Tags: none · group evt-data-notes
+- [ ] `src/Engine/Evt/EvtInstructionFields.h:90` (yoctozepto): not present in used MM7 data, likely present in MM6
+  - Fix: Replace the TODO with a plain note, only in MM6 data.
+  - Why: Scanned: MM6 has two two-byte SetSnow records (outc1 and outd3), MM7 and MM8 have none.
+  - Tags: none · group evt-data-notes
+- [ ] `src/Engine/Evt/EvtInstructionFields.h:99` (yoctozepto): always 1 in MM7 data, check MM6&8
+  - Fix: Replace the TODO with a plain note, always 1 in MM7 and MM8 data.
+  - Why: Scanned: all 8 MM7 and all 8 MM8 ShowMovie records start with 01. MM6's opcode 12 records hold two u32 and a texture name, so they aren't ShowMovie.
+  - Tags: none · group evt-data-notes
+- [ ] `src/Engine/Evt/EvtInstructionFields.h:100` (captainurist): rename movie_unknown_field to exit_current_screen.
+  - Fix: Rename the member in EvtInstruction.h, here and at EvtInterpreter.cpp:319, plus the ParseFields test.
+  - Why: Four references, and the field name already reads ExitCurrentScreen here.
+  - Tags: none · group evt-bools
+- [ ] `src/Engine/Evt/EvtInstructionFields.h:106` (captainurist): the two names disagree, find out which one is right.
+  - Fix: Rename sprite_texture_descr.hide and setDecorationSprite's bHide to visible, MMExtension's Visible is right.
+  - Why: The code answers it: setDecorationSprite clears LEVEL_DECORATION_INVISIBLE when the byte is non-zero (Engine.cpp:1103).
+  - Tags: none · group evt-bools
+- [ ] `src/Engine/Evt/EvtInstructionFields.h:185` (yoctozepto): always 0 in MM7 data, check MM6&8
+  - Fix: Replace the TODO with a plain note, always 0 in MM6, MM7 and MM8 data.
+  - Why: Scanned: the trailing u16 is 0 in every OnTimer and OnLongTimer record, 65 in MM6, 59 in MM7 and 36 in MM8.
+  - Tags: none · group evt-data-notes
+- [ ] `src/Engine/Evt/EvtInstructionFields.h:194` (yoctozepto): not present in used MM7 data
+  - Fix: Replace the TODO with a plain note, not in MM7 data but MM6 and MM8 use it.
+  - Why: Scanned: 45 SummonItem records in MM6 and 59 in MM8, all 22 bytes as this layout reads, none in MM7.
+  - Tags: none · group evt-data-notes
+- [ ] `src/Engine/Evt/EvtInstructionFields.h:212` (yoctozepto): always 0 in MM7 data, check MM6&8
+  - Fix: Replace the TODO with a plain note, always 0 in MM6, MM7 and MM8 data.
+  - Why: Scanned: OnMapReload, OnMapLeave and EndCanShowDialogItem always carry 00, 60 records in MM6, 277 in MM7 and 753 in MM8.
+  - Tags: none · group evt-data-notes
+- [ ] `src/Engine/Evt/EvtInstructionFields.h:244` (captainurist): rename group to news.
+  - Fix: Rename npc_groups_descr.group to news here, in EvtInstruction.h and at EvtInterpreter.cpp:559.
+  - Why: Three references.
+  - Tags: none
+- [ ] `src/Engine/Evt/EvtInstructionFields.h:261` (yoctozepto): not present in used MM7 data
+  - Fix: Replace the TODO with a plain note, in no MM6, MM7 or MM8 data.
+  - Why: Scanned: no opcode 52 records in any of the three games.
+  - Tags: none · group evt-data-notes
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:210`: magic number
+  - Fix: Compare against houseTable[HOUSE_JAIL].uAnimationID instead of 167.
+  - Why: Checked MM7's 2DEvents.txt: only house 187, Jail, has picture 167, and enterHouse takes uCurrentHouse_Animation from that column when it redirects to jail.
+  - Tags: none
+- [ ] `src/Engine/Graphics/BspRenderer.cpp:30` (captainurist): function-local statics, make them members. AddFace recurses through AddNode, so they are too big for locals.
+  - Fix: Make the two RenderVertexSoft[64] arrays std::array members of BspRenderer.
+  - Why: As statics they are already shared across the recursion, and nothing after the recursive AddNode() call reads them, so members behave the same.
+  - Tags: none
+- [ ] `src/Engine/Graphics/BspRenderer.cpp:35` (yoctozepto): are face vertices consecutive? are face vertices shared/overlapping?
+  - Fix: Delete the question.
+  - Why: The loop gathers positions through vertexIds into RenderVertexSoft because ClipFaceToFrustum takes RenderVertexSoft, so the layout of pIndoor->vertices doesn't matter here.
+  - Tags: none
+- [ ] `src/Engine/Graphics/Indoor.cpp:62` (captainurist): move to SoundEnums.h?
+  - Fix: Move the table into SoundEnums.h as a doorSoundForMap(MapId) function next to doorClosedSound, Engine/Data/MapData.h already includes Engine/MapEnums.h so the dependency is allowed.
+  - Why: A pure move of a constexpr table with a single user in BLV_UpdateDoors.
+  - Tags: none
+- [ ] `src/Engine/Graphics/Indoor.cpp:422` (captainurist): asserts are on in release builds, so the line below is unreachable. Work out whether every face can really be above the party here, and drop it if not.
+  - Fix: Collapse the branch to assert(backupID != 0) followed by pSectorID = backupID, dropping the dead fallback line.
+  - Why: The first face in foundFaces always sets pSectorID or backupID because MinZDist starts at INT32_MAX, so the assert only fires on a zero sectorId and the fallback line is dead.
+  - Tags: none
+- [ ] `src/Engine/Graphics/Indoor.cpp:1228` (captainurist): what's going on in this check?
+  - Fix: Replace the TODO with a trailing comment saying the check caps the intersection distance at 16384, a leftover of the fixpoint overflow guard before the division.
+  - Why: The condition is equivalent to |NegFacePlaceDist / dirDotNormal| <= 16384, so the code itself answers the question.
+  - Tags: none
+- [ ] `src/Engine/Graphics/Outdoor.cpp:897` (pskelton): check pointer maths for updating fly and waterwalk overlays
+  - Fix: Delete this line together with the six decorVars[20 * overlayId + 119] writes, which open PR #3059 removes while its diff still leaves this TODO in place.
+  - Why: The writes were checked against mm7.EXE, overlayId is always 0 so they hit unused slot 119 and nothing reads it.
+  - Tags: in flight in PR #3059 · none · group odm-party-actions
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:946` (pskelton): to camera?
+  - Fix: Delete the TODO, the ortho setup stays in the renderer.
+  - Why: The code answers the question: the ortho matrices depend on outputRender and pViewport, not on the 3D camera, and _set_ortho_projection also calls glViewport.
+  - Tags: none · group to-camera
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:957` (pskelton): to camera?
+  - Fix: Delete the TODO, the ortho setup stays in the renderer.
+  - Why: The code answers the question: the ortho matrices depend on outputRender and pViewport, not on the 3D camera, and _set_ortho_projection also calls glViewport.
+  - Tags: none · group to-camera
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:1400` (pskelton): do we need this?
+  - Fix: Delete the 'plansky3' fallback and the null check after it.
+  - Why: OutdoorLocation::Load and CreateDebugLocation always assign sky_texture from AssetsManager::getBitmap(), which never returns null (missing files fall back to 'pending'), and DrawOutdoorSky is only called from OutdoorLocation's draw, so the fallback is dead.
+  - Tags: none
+- [ ] `src/Engine/Localization.cpp:321` (captainurist): Not currently used anywhere
+  - Fix: Delete the commented-out club skill name and description together with the TODO.
+  - Why: Club is a hidden skill that is never listed (CharacterEnumFunctions.h), and the block still uses the old CHARACTER_SKILL_CLUB name, so it is dead commented code.
+  - Tags: none
+- [ ] `src/Engine/Objects/ActorEnums.h:76` (captainurist): what is this? Document properly.
+  - Fix: Document Disabled as the state of an actor hidden by the evt "Invisible" monster flag (ACTOR_UNKNOW11), restored to Standing when the flag is cleared.
+  - Why: The code answers it: Outdoor.cpp InitalizeActors sets Disabled from ACTOR_UNKNOW11 and Actor::toggleFlag clears it back to Standing.
+  - Tags: none · group ai-state-names
+- [ ] `src/Engine/Objects/Character.cpp:3942` (captainurist): doesn't look like a proper default.
+  - Fix: Delete the else branch and its condition in the OBJECT_Sprite caster block, since uActorType is OBJECT_Sprite there and the bow-arrow branch can never run.
+  - Why: Dead code inside if (uActorType == OBJECT_Sprite), removing it changes nothing.
+  - Tags: none · group arrow-damage-type
+- [ ] `src/Engine/Objects/Chest.cpp:155` (captainurist): need to use mouse->pickedItemOffset here?
+  - Fix: Delete the comment, the hover status names the item under the cursor tip.
+  - Why: The character inventory hover in UIGame.cpp and the popup in UIPopup.cpp also map the raw cursor, the offset is only for placing a held item.
+  - Tags: none
+- [ ] `src/Engine/Objects/Monsters.h:40` (captainurist): that's... a weird default.
+  - Fix: Change the default of attack1Type to DAMAGE_PHYSICAL, matching ParseAttackType's fallback, and drop the TODO.
+  - Why: Monsters.cpp always overwrites attack1Type for every parsed row, so the default is never observed in play.
+  - Tags: none · group attack-type-default
+- [ ] `src/Engine/Objects/Monsters.h:46` (captainurist): and here, weird default.
+  - Fix: Change the default of attack2Type to DAMAGE_PHYSICAL and drop the TODO.
+  - Why: Same as attack1Type, the parser always assigns it.
+  - Tags: none · group attack-type-default
+- [ ] `src/Engine/Objects/NPC.cpp:24` (captainurist): move these two to CharacterEnums.h, next to Condition.
+  - Fix: Turn standardConditionsExcludeDead and standardConditionsIncludeDead into inline functions in CharacterEnumFunctions.h next to allConditions().
+  - Why: Pure move of two static constants used only in NPC.cpp.
+  - Tags: none
+- [ ] `src/Engine/Objects/NPC.cpp:94` (captainurist): This looks broken. pNPCTopics[407].pTopic = "Mind Guild Membership" pNPCTopics[407].pText = "With Expert Air Magic you can learn all of the Expert spells for this element...." Double broken!
+  - Fix: Replace the default branch with an assert and an empty string, since it is unreachable.
+  - Why: The only caller (NPCTopics.cpp DIALOGUE_USE_HIRED_NPC_ABILITY) is offered by UIDialogue.cpp only for the same 11 professions listed in the switch.
+  - Tags: none
+- [ ] `src/Engine/Objects/NPC.h:21` (Nik-RE-dev): remove
+  - Fix: Delete CheckPortretAgainstSex, its stale declaration in NPC.cpp, and the retry loop around it in NPCStats::InitializeAdditionalNPCs.
+  - Why: It always returns true, so the loop runs once with one grng call and removing it changes nothing.
+  - Tags: none
+- [ ] `src/Engine/Objects/SpriteObject.cpp:367` (Nik-RE-dev): check purpose of inner loop
+  - Fix: Drop the loop2 wrapper and its CollideIndoorWithPortals() check, keeping a single pass of the body.
+  - Why: The loop existed to re-collide after a portal crossing, but CollideIndoorWithPortals() unconditionally returns true at ac4bddfa949, so the body always runs exactly once.
+  - Tags: none
+- [ ] `src/Engine/Pid.h:46` (captainurist): Should be <= 3, but 4-5 are used for hirelings in UIMSG_OnCastTownPortal.
+  - Fix: Tighten the assert in Pid::character to id <= 3 and drop the TODO.
+  - Why: Pid::character is only called with a party index, the hireling town portal path builds Pid(OBJECT_Character, 4 + id) directly in NPC.cpp and never goes through this helper.
+  - Tags: none
+- [ ] `src/Engine/Snapshots/CompositeSnapshots.cpp:214` (captainurist): unused for some reason.
+  - Fix: Delete the faceExtraTextures loop and the never-read additionalBitmapId field from BLVFace and BLVFaceExtra.
+  - Why: additionalBitmapId is only ever assigned -1 and nothing reads it (git grep at ac4bddfa949).
+  - Tags: none · cross-file · group additional-bitmap-id
+- [ ] `src/Engine/Snapshots/EntitySnapshots.cpp:353` (captainurist): Can drop? Need to check that vanilla doesn't choke here.
+  - Fix: Replace the TODO with a note that a non-empty name marks an occupied hireling slot.
+  - Why: It can't be dropped: setNPCNamesOnLoad (ported from 0x476C60) restores hireling names only when the loaded name is non-empty, so writing 0 would empty both slots in OE and vanilla.
+  - Tags: none · group npc-name-flag
+- [ ] `src/Engine/Snapshots/EntitySnapshots.cpp:375` (captainurist): can drop?
+  - Fix: Replace the TODO with a note that the placeholder name keeps hireling slots occupied until setNPCNamesOnLoad fills them.
+  - Why: The code answers it: NPC.cpp:288-291 only restores hireling names when name is non-empty, so dropping "Dummy" would lose hirelings on load.
+  - Tags: none · group npc-name-flag
+- [ ] `src/Engine/SpellFxRenderer.cpp:206` (mcgreentn): should we use an epsilon here?
+  - Fix: Merge pInFront and pOnPlane into one `ViewPlaneDistPixels <= p[1].vWorldViewPosition.x` check and drop the TODO.
+  - Why: pInFront | pOnPlane is exactly a <= comparison, so the equality is a boundary case and no epsilon is needed.
+  - Tags: none
+- [ ] `src/Engine/Spells/CastSpellInfo.cpp:256` (pskelton): was pParty->uPartyHeight / 2
+  - Fix: Replace the TODO with a plain note that vanilla spawned these at half party height and OE lowers it so point-blank projectiles hit small monsters (#294).
+  - Why: The /3 was a deliberate fix for issue #294 (projectile accuracy at point-blank range) in 6c31148a23e, so the TODO is only a history note.
+  - Tags: none · group spell-spawn-height
+- [ ] `src/Engine/Spells/CastSpellInfo.cpp:480` (pskelton): was pParty->uPartyHeight / 2
+  - Fix: Same as the blaster copy, turn it into a non-TODO note or drop it.
+  - Why: Same deliberate #294 change.
+  - Tags: none · group spell-spawn-height
+- [ ] `src/Engine/Spells/CastSpellInfo.cpp:539` (captainurist): why transparent black?
+  - Fix: Make sparklesOnActorAfterItCastsBuff take std::optional<Color> with nullopt meaning random per-particle colours, and pass std::nullopt here.
+  - Why: SpellFxRenderer.cpp treats Color() as the sentinel for random colours, so the call is correct and only the API is obscure.
+  - Tags: none · cross-file · group sparkles-random-color
+- [ ] `src/Engine/Spells/CastSpellInfo.cpp:582` (captainurist): why transparent black?
+  - Fix: Same optional<Color> change, pass std::nullopt.
+  - Why: Same sentinel use as the Paralyze call.
+  - Tags: none · cross-file · group sparkles-random-color
+- [ ] `src/Engine/Spells/CastSpellInfo.cpp:1613` (captainurist): why transparent black?
+  - Fix: Same optional<Color> change, pass std::nullopt.
+  - Why: Same sentinel use as the Paralyze call.
+  - Tags: none · cross-file · group sparkles-random-color
+- [ ] `src/Engine/Spells/CastSpellInfo.cpp:2638` (pskelton): was pParty->uPartyHeight / 2
+  - Fix: Same as the blaster copy, turn it into a non-TODO note or drop it.
+  - Why: Same deliberate #294 change.
+  - Tags: none · group spell-spawn-height
+- [ ] `src/Engine/Spells/CastSpellInfo.cpp:3078`: if no more place for spells in queue then spell is just ignored? Need assert?
+  - Fix: Log an MM_WARNING when pushCastSpellInfo returns -1 and drop the TODO (an assert would crash release builds if the 10-slot queue ever fills).
+  - Why: Yes, a full queue silently drops the spell, and a warning is the safe local answer.
+  - Tags: none
+- [ ] `src/Engine/Spells/Spells.cpp:147` (captainurist): Looks like this is a flaming arrow spell, should map to SPRITE_PROJECTILE_FLAMING_ARROW?
+  - Fix: Map SPELL_101 to SPRITE_PROJECTILE_FLAMING_ARROW, matching Actor.cpp which already treats SPELL_101 as fire damage.
+  - Why: CastSpellInfo.cpp:223 asserts SPELL_101 is never cast, so the mapping is unreachable and the one-line change cannot alter behavior.
+  - Tags: none · group spell-101
+- [ ] `src/Engine/Tables/ObjectTable.h:9` (captainurist): rename to objectDataId, it takes a SpriteId, not an item id.
+  - Fix: Rename ObjectTable::ObjectIDByItemID to objectDataId (and its parameter) at all ~27 call sites.
+  - Why: Pure mechanical rename with no behavior change.
+  - Tags: none · cross-file
+- [ ] `src/Engine/TurnEngine/TurnEngine.cpp:881` (captainurist): why is this not handled?
+  - Fix: Delete the TODO, HOSTILITY_LONG is the state the other cases escalate to, so there is nothing to do for it.
+  - Why: The question is answered by the code: CLOSE, SHORT and MEDIUM all set HOSTILITY_LONG, which is HOSTILITY_LAST.
+  - Tags: none
+- [ ] `src/Engine/stru314.h:5` (captainurist): this is a facet plane plus a decal basis - rename the struct and its field_* members accordingly.
+  - Fix: Rename stru314 to something like FacetDecalBasis, field_10/field_1C to uAxis/vAxis, and the files, updating DecalBuilder, Indoor, PortalFunctions and CMakeLists.
+  - Why: Pure rename, the header comments already say what each field is.
+  - Tags: none · cross-file
+- [ ] `src/GUI/GUIWindow.cpp:896` (captainurist): encapsulate this logic in PriceCalculator
+  - Fix: Add PriceCalculator::itemSellingPriceForCheapForPlayer (half price, minimum 1) and call it here.
+  - Why: A ten-line extraction with no behavior change, SHOP_SCREEN_SELL_FOR_CHEAP is not used in MM7.
+  - Tags: none · cross-file
+- [ ] `src/GUI/GUIWindow.h:49` (pskelton): move to button
+  - Fix: Move ButtonType to GUIButton.h or GUIEnums.h and include it where CreateButton is declared.
+  - Why: Moving an enum declaration, no behavior change.
+  - Tags: none · cross-file
+- [ ] `src/GUI/UI/UIGame.cpp:250` (pskelton): #time check tickcount usage here
+  - Fix: Delete the TODO, the key-binding blink is a real-time UI effect and platform->tickCount() in ms is the right clock, same as the cursor blink in GUIWindow.cpp.
+  - Why: A question the code answers: tickCount is real-time milliseconds and the % 1000 / % 800 math is consistent with that.
+  - Tags: none · group tickcount-check
+- [ ] `src/GUI/UI/UIGame.cpp:919` (captainurist): get rid of this std::to_underlying cast.
+  - Fix: Branch on the InventoryEntry itself (if (!pItemGen) clear status, else show its name) and drop the pickedObjectID 0/-65536/>=5000 checks inherited from the z-buffer code.
+  - Why: A valid entry always has a non-null ItemId far below 5000, so the int checks reduce to the entry validity test with no behavior change.
+  - Tags: none
+- [ ] `src/GUI/UI/UIPartyCreation.cpp:745` (pskelton): why just CHARACTER_BUFF_RESIST_WATER?
+  - Fix: Delete the RESIST_WATER Reset() line and the TODO, Party::Reset() already resets every character buff when party creation opens and on the Clear button.
+  - Why: PartyCreationUI_Loop calls pParty->Reset(), whose loop resets all pCharacterBuffs, and nothing can apply a buff in the creation screen, so the line is a no-op.
+  - Tags: none
+- [ ] `src/GUI/UI/UIPopup.cpp:1193` (captainurist): fmt can throw
+  - Fix: Use localization->format(LSTR_FMT_RECOVERY_TIME_D, ...) instead of fmt::sprintf on localization->str(), and drop the TODO, the throw concern then lives in Localization::format's own TODO.
+  - Why: The format string is the hardcoded "Recovery time: %d" (id 678, set in Localization::initialize after global.txt), so this is a mechanical call-site swap.
+  - Tags: none · group fmt-can-throw
+- [ ] `src/GUI/UI/UIPopup.cpp:1209` (captainurist): fmt can throw
+  - Fix: Same as the melee case, use localization->format for the ranged recovery line and drop the NOLINT and TODO.
+  - Why: Same hardcoded format string, same mechanical swap.
+  - Tags: none · group fmt-can-throw
+- [ ] `src/GUI/UI/UIPopup.cpp:1652` (captainurist): do a 2nd rewrite here
+  - Fix: Fold the four concatenated fmt::format calls into one, or just delete the TODO, it dates from the StringPrintf-to-fmt port and the color codes were since rewritten to Color::tag().
+  - Why: The TODO came from commit 29735d737d1 as a reminder to revisit the ported string building, which is a pure formatting cleanup.
+  - Tags: none
+- [ ] `src/Io/Mouse.cpp:330` (pskelton): Move this to keyboard
+  - Fix: Move UI_OnKeyDown from Mouse.cpp into KeyboardInputHandler.cpp, where it is already declared, and drop the extern hack in GUIWindow.cpp.
+  - Why: Pure code move of one function, the declaration already lives in KeyboardInputHandler.h.
+  - Tags: none · cross-file
+- [ ] `src/Library/Snd/SndSnapshots.h:29` (captainurist): rename to SndEntry_MM6.
+  - Fix: Rename SndEntry_MM7 to SndEntry_MM6, already open as PR #3053.
+  - Why: Mechanical rename.
+  - Tags: in flight in PR #3053 · none · group snd-vid-mm6-rename
+- [ ] `src/Library/Vid/VidSnapshots.h:27` (captainurist): rename to VidEntry_MM6.
+  - Fix: Rename VidEntry_MM7 to VidEntry_MM6, already open as PR #3053.
+  - Why: Mechanical rename.
+  - Tags: in flight in PR #3053 · none · group snd-vid-mm6-rename
+- [ ] `src/Media/Audio/OpenALSoundProvider.h:43` (pskelton): contain?
+  - Fix: Move setSourceDefaults and checkOpenALError into a namespace or make them static members of OpenALSoundProvider, updating the Audio call sites.
+  - Why: Mechanical scoping change confined to Media/Audio.
+  - Tags: none · cross-file
+
+## easy (98)
+
+- [ ] `resources/scripts/dev/cheat_command_overlay.lua:104` (Gerark): I should expose the audio enum instead of using magic number It should look like this: Audio.playSound(SOUND_StartMainChoice02, SOUND_MODE_UI)
+  - Fix: Register SoundPlaybackMode (and the few SoundId values scripts use) with table.new_enum in AudioBindings.cpp the way GameBindings does, update def_common.lua, and call Audio.playSound(Audio.SoundId.StartMainChoice02, Audio.SoundPlaybackMode.UI).
+  - Why: The new_enum binding pattern already exists in GameBindings.cpp and InputBindings.cpp, and the sound played stays the same.
+  - Tags: none · cross-file · group lua-dev-scripts
+- [ ] `resources/scripts/dev/commands/command_manager.lua:130` (Gerark): unpack is deprecated in 5.4 but need to check why the alternative is not working at runtime. Probably we're running on an older version. If that's the case we should align the linter version
+  - Fix: The runtime is LuaJIT (Lua 5.1, no table.unpack) while .luarc.json says "Lua 5.2", so set runtime.version to "LuaJIT" (keeping the bit32 builtin), drop the diagnostic disable and the TODO, and run the Lua lint.
+  - Why: The question is answered by the build (thirdparty links libluajit), the fix is a one-line linter config change whose only risk is new lint findings.
+  - Tags: none · group lua-dev-scripts
+- [ ] `resources/shaders/glbspshader.frag:17` (Nik-RE-dev): use a single timer for everything
+  - Fix: Drop the flowtimer uniform (it is just realtimeMilliseconds() >> 4) and compute flowtimerms / 16 in both fragment shaders, removing the field from OpenGLShaderParams and the two setters in OpenGLRenderer.cpp.
+  - Why: Both uniforms come from the same clock, so one can be derived from the other with identical output, touching two shaders and two renderer files.
+  - Tags: none · cross-file · group shader-flowtimer
+- [ ] `resources/shaders/gloutbuild.frag:19` (Nik-RE-dev): use a single timer for everything
+  - Fix: Same fix as glbspshader.frag, derive flowtimer as flowtimerms / 16 in the shader and drop the second uniform.
+  - Why: Same single-clock change as the BSP shader, output stays identical.
+  - Tags: none · cross-file · group shader-flowtimer
+- [ ] `src/Application/Game.cpp:806` (Nik-RE-dev): need separate message type
+  - Fix: Confirm the branch is dead (the enchant window GUIWindow_Inventory_CastSpell creates UIMSG_SelectCharacter buttons, UIMSG_CastSpell_TargetCharacter only comes from TargetedSpellUI character buttons that can't coexist with it) and drop the IsEnchantingInProgress branch with the TODO.
+  - Why: Only UISpell.cpp posts UIMSG_CastSpell_TargetCharacter and the enchanting window uses CreateCharacterButtons, so the branch looks unreachable and a separate message isn't needed.
+  - Tags: none
+- [ ] `src/Core/Time/Duration.h:95` (captainurist): #time add unit tests.
+  - Fix: Add src/Core/Time/Tests/Duration_ut.cpp covering roundedUp/roundedDown, the civil conversions and arithmetic, and register it in the CMake unit test target.
+  - Why: Plain unit tests for constexpr helpers following the existing Tests/ pattern.
+  - Tags: none · cross-file · group time
+- [ ] `src/Core/Time/Time.h:76` (captainurist): #time doesn't belong to GameTime.
+  - Fix: Move the -1 sentinel into SpellBuff (set expireTime = Time::fromTicks(-1) in IsBuffExpiredToTime and test expireTime.ticks() < 0 in SpellBuff::Expired) and remove SetExpired/Expired from Time.
+  - Why: SpellBuff is the only user, and keeping the same -1 value leaves saves and behavior unchanged.
+  - Tags: none · cross-file · group time
+- [ ] `src/Core/Trace/EventTrace.h:50` (captainurist): std::string saveFileChecksum;
+  - Fix: Add an optional saveFileChecksum header field (e.g. zlib crc32 of the save), write it in EngineTraceRecorder and check it next to checkSaveFileSize when present.
+  - Why: Mirrors the existing saveFileSize field, and an empty value keeps old traces loading.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Components/Trace/EngineTracePlayer.cpp:105` (captainurist): this really should be just a JSON diff.
+  - Fix: Serialize both EventTraceGameState values to Json and, if they differ, throw with Json::diff(expected, actual) dumped, replacing the per-field checks.
+  - Why: nlohmann already provides json::diff and the state struct already has JSON serialization, only error message text changes.
+  - Tags: none
+- [ ] `src/Engine/Components/Trace/EngineTraceStateAccessor.cpp:57` (captainurist): Right now setting keybindings here doesn't work
+  - Fix: Verify with a throwaway game test that a trace config patch remapping a key takes effect on playback, then delete the TODO (or fix whatever still caches keys).
+  - Why: KeyboardActionMapping now holds pointers to the live KeyConfigEntry objects, so the old failure is probably gone, but that is a runtime claim to check first.
+  - Tags: none · game-test
+- [ ] `src/Engine/Data/ObjectEnums.h:7` (captainurist): rename to ObjectDataFlag/OBJECT_DATA_*. Plain OBJECT_* is taken by ObjectType.
+  - Fix: Rename ObjectDescFlag/ObjectDescFlags to ObjectDataFlag/ObjectDataFlags and OBJECT_DESC_* to OBJECT_DATA_* across the ~49 uses in 8 files.
+  - Why: Mechanical rename with no serialized names involved.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Engine.cpp:223` (captainurist): function-local statics, move the FPS counter state into Engine.
+  - Fix: Move the five statics into private Engine members, initializing the last frame time when the engine starts rather than at first draw.
+  - Why: Local refactor of debug FPS state, the only subtlety is the first-frame timestamp.
+  - Tags: none
+- [ ] `src/Engine/Engine.cpp:307` (pskelton): set this on level load
+  - Fix: Compute the base torchlight distance (config value, or 1024 outdoors) when a level loads and read it here.
+  - Why: Small local refactor with the same per-frame result.
+  - Tags: none · group torchlight
+- [ ] `src/Engine/Engine.cpp:775` (captainurist): on error in `open` we had this: Error(localization->str(LSTR_MIGHT_AND_MAGIC_VII_IS_HAVING_TROUBLE), localization->str(LSTR_REINSTALL_NECESSARY)); however, at this point localization isn't initialized yet, so this was a guaranteed crash. Implement proper user-facing error reporting!
+  - Fix: Wrap resources()->open() in a try/catch that calls platform->showMessageBox with a fixed English message and the exception text, then rethrows, like GameStarter::failOnInvalidPath does.
+  - Why: The message-box-then-throw pattern already exists for the data path check, and it only changes the failure path.
+  - Tags: behavior · group user-facing-errors
+- [ ] `src/Engine/Evt/EvtEnums.cpp:322` (captainurist): rename the twenty VAR_UnknownTimeEvent values to VAR_SpecialDate.
+  - Fix: Rename VAR_UnknownTimeEvent0..19 to VAR_SpecialDate1..20 in EvtEnums.h, EvtEnums.cpp, EvtEnumFunctions.h and EvtVariables.cpp.
+  - Why: Mechanical rename of about 45 references in four files, the serialized names are already SpecialDateN.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Evt/EvtEnums.h:378` (captainurist): MM7's history.txt only has text for History_0..History_27, so History_28 reads past historyLines. No MM7 script uses History_18 or History_28.
+  - Fix: Size HistoryTable::historyLines to HistoryEventTimes.size() + 1 so that History_28 and JournalBook's i + 1 lookup land on an empty line instead of past the array.
+  - Why: historyLines has 29 entries read from index 1, so index 29 for History_28 is out of bounds in EvtVariables.cpp:491 and 1096 and in JournalBook.cpp:46. A one-line fix, and no MM6, MM7 or MM8 record touches variable 0x130 (scanned), so there's no game test to write.
+  - Tags: none
+- [ ] `src/Engine/Evt/EvtInstruction.h:24` (captainurist): drop the `source` parameter.
+  - Fix: Move referencedText into EvtProgram::dump, which already gets the source, so toString() prints only the call, and drop the argument from the ToString unit test.
+  - Why: A small refactor over EvtInstruction, EvtProgram and one unit test, only trace logging reads the text.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:201` (captainurist): take a const reference once the MoveToMap data hacks below stop patching `ir`.
+  - Fix: Take const EvtInstruction & and copy the instruction inside the MoveToMap case only, where the d20 and d25 patches write to it, or wait for the data mods.
+  - Why: The two MoveToMap hacks are the only writers, so a local copy there is a few lines and saves a std::string copy per executed instruction.
+  - Tags: none · group evt-data-mods
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:435` (captainurist): log an error on an out of range string id here, in ShowMessage, in the pNPCTopics lookups of both, which don't check at all, and in EvtProgram::hint.
+  - Fix: Add range checks with MM_ERROR to the level string and pNPCTopics lookups of StatusText and ShowMessage and to EvtProgram::hint, keeping the empty-text fallback.
+  - Why: Four or five local guards with an obvious shape, only out-of-range data behaves differently.
+  - Tags: behavior
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:551` (captainurist): == for mastery is wrong, a grandmaster should pass a check for master. Vanilla compares masteries exactly too, and shipped scripts only ever check for grandmaster.
+  - Fix: Compare val.mastery() >= check.skill_mastery and reword the comment.
+  - Why: A one-line change, and the data agrees with the TODO: MM7's 3 CheckSkill records all check grandmaster, MM6's one checks any mastery and MM8 has none, so shipped scripts behave the same and there's no game test to write.
+  - Tags: behavior · group checkskill
+- [ ] `src/Engine/Graphics/BspRenderer.h:33` (yoctozepto): hide these
+  - Fix: Make the counters and arrays private and expose spans such as visibleFaces(), nodes() and visibleSectors() to the readers.
+  - Why: Mechanical, about 25 reads in six source files and one game test.
+  - Tags: none · cross-file · group bsp-encapsulation
+- [ ] `src/Engine/Graphics/Collisions.cpp:497` (pskelton): disable this for time being - this appears to be a obselete legacy collision remnant. Was meant to handle portal crossing to update sector id during movement. Causes issue where portal "collision" overrides actual wall collision
+  - Fix: Delete CollideIndoorWithPortals and its only callee CollidePointWithFace, and unroll the three 100-iteration loops in ProcessActorCollisionsBLV, ProcessPartyCollisionsBLV and SpriteObject.cpp that it always ends after one pass.
+  - Why: The function returns true before doing anything, so this is dead code removal across Collisions.cpp, Collisions.h and SpriteObject.cpp.
+  - Tags: none · cross-file · group portal-collision-loop
+- [ ] `src/Engine/Graphics/Indoor.h:263` (pskelton): move to party?
+  - Fix: Move uPartySectorID and uPartyEyeSectorID from BLVRenderParams into Party as runtime-only fields and update the 27 references in 10 files.
+  - Why: A mechanical move of two non-serialized ints, it just touches many files.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Graphics/LocationFunctions.h:6` (captainurist): move to Engine/ and drop the Location- prefix, should be MapSmth.
+  - Fix: Move LocationFunctions.h and .cpp to src/Engine/ under a Map-prefixed name, and update the includes and CMakeLists.
+  - Why: A mechanical file move, the only open point is the exact new name.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Graphics/Outdoor.cpp:670`: move to actors? combined with IndoorLocation::PrepareActorRenderList_BLV() (0043FDED)
+  - Fix: Turn OutdoorLocation::PrepareActorsDrawList into a free function next to the actor code, since PrepareDrawLists_BLV also calls it through pOutdoor.
+  - Why: A mechanical move with two callers and no behavior change.
+  - Tags: none · cross-file · group render-list-moves
+- [ ] `src/Engine/Graphics/Outdoor.cpp:1637` (pskelton): common gravity code extract
+  - Fix: Add a helper returning -multiplier * dt.ticks() * GetGravityStrength() and use it at the ten gravity sites in Indoor.cpp, Outdoor.cpp and SpriteObject.cpp, keeping each site's multiplier.
+  - Why: A mechanical extraction where the values stay exact integers in float, so traces do not move.
+  - Tags: none · cross-file · group gravity
+- [ ] `src/Engine/Graphics/ParticleEngine.cpp:122` (captainurist): checking animTimer->isPaused(), then using gameTimer->uTimeElapsed?
+  - Fix: Check gameTimer->isPaused() instead of animTimer, since Timer.h says in-world visuals freeze with the simulation and a paused timer still reports a nonzero dt.
+  - Why: The intended semantics are spelled out in Timer.h, and the one-line change only affects particle motion while the game is paused.
+  - Tags: behavior
+- [ ] `src/Engine/Graphics/ParticleEngine.cpp:216` (pskelton): reinstate this guard check
+  - Fix: Replace if (true) and the commented-out pBLVRenderParams bounds with a pViewport test on the particle's projected quad, so particles straddling the edge still draw.
+  - Why: pBLVRenderParams lost its viewport fields, so the guard has to be rewritten against pViewport, a local render-only change.
+  - Tags: behavior
+- [ ] `src/Engine/Graphics/ParticleEngine.h:29` (pskelton): eliminate this one
+  - Fix: Make AddParticle take a Particle, or a small spawn struct with Particle's field names, and convert the Particle_sw uses in SpellFxRenderer.cpp, SpriteObject.cpp and ParticleEngine.cpp.
+  - Why: A mechanical type replacement across three files with no behavior change.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Graphics/Renderer/BaseRenderer.cpp:58`: Move this to sprites ? combined with IndoorLocation::PrepareItemsRenderList_BLV() (0044028F)
+  - Fix: Move DrawSpriteObjects out of the Renderer interface into a free function next to the sprite object code, called from PrepareDrawLists_BLV and OutdoorLocation::ExecDraw.
+  - Why: It only fills billboard lists through render->AddBillboardIfVisible, so the move is mechanical.
+  - Tags: none · cross-file · group render-list-moves
+- [ ] `src/Engine/Graphics/Renderer/BaseRenderer.cpp:135` (pskelton): Move to outdoors - clean up
+  - Fix: Move PrepareDecorationsRenderList_ODM out of the Renderer interface into OutdoorLocation, mirroring IndoorLocation::PrepareDecorationsRenderList_BLV, and drop its dead locals.
+  - Why: A mechanical move with one caller, and the renderer members it uses have global equivalents.
+  - Tags: none · cross-file · group render-list-moves
+- [ ] `src/Engine/Graphics/Renderer/BaseRenderer.cpp:336` (pskelton): replace asserts with warning and return false
+  - Fix: Replace both asserts in AddBillboardIfVisible with a plain-language warning and return false when the list is full or the sprite is null.
+  - Why: A local error-path change with an obvious shape, it only turns a crash into a skipped billboard.
+  - Tags: behavior
+- [ ] `src/Engine/Graphics/Renderer/BaseRenderer.cpp:381` (captainurist): taking cos of an INT angle? WTF?
+  - Fix: Use TrigLUT.cos and TrigLUT.sin for p.angle, which is in TrigLUT units (AddParticle sets it from vrng->random(TrigLUT.uIntegerDoublePi)).
+  - Why: The unit is clear from ParticleEngine::AddParticle, and the two-line fix only changes how rotating particles look.
+  - Tags: behavior
+- [ ] `src/Engine/Graphics/Renderer/BaseRenderer.cpp:496` (captainurist): Old code used BR - TL (one less than actual width/height), preserving that behavior for now.
+  - Fix: Draw the special effects quad over pViewport as is, dropping the -1 on width and height.
+  - Why: A one-line render change that closes a one-pixel gap on the right and bottom, checkable with a screenshot.
+  - Tags: behavior
+- [ ] `src/Engine/Graphics/Renderer/BaseRenderer.cpp:507`: should this be combined / moved out of render
+  - Fix: Move getActorsInViewport out of the Renderer interface into Vis next to PickBillboards_Keyboard, keeping its logic, and update the six CastSpellInfo.cpp callers.
+  - Why: A mechanical move, the function only reads billboard lists and actors.
+  - Tags: none · cross-file · group render-list-moves
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:134` (pskelton): clean up and move out of here
+  - Fix: Move SkyBillboardStruct and CalcSkyFrustumVec out of Renderer.h/OpenGLRenderer.cpp into a small sky source beside Outdoor.cpp, where the SkyBillboard global lives, and drop the parameters since all three calls pass (1, 0, 0, 0, 1, 0).
+  - Why: Pure code move with no GL dependency, the function only reads pCamera3D.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:226` (Gerark): Should we bind to the framebuffer before clearing?
+  - Fix: Uncomment the bind so ClearTarget clears the offscreen framebuffer when render and present sizes differ, because flushAndScale already clears framebuffer 0 and nothing clears the FBO on 2D-only frames.
+  - Why: ClearTarget is only called from Game::run and MediaPlayer right before BeginScene2D, which binds the FBO without clearing it, so the code answers the question. The effect is limited to scaled rendering and needs a manual look.
+  - Tags: behavior
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:639` (pskelton): repeated maths could be saved when calculating sky planes
+  - Fix: Compute the camera-only values in DrawIndoorSky (horizon offset, far-clip depth and height, pitch rotation vector) once per frame before the indoor face loop and pass them in.
+  - Why: Local refactor of values that depend only on the camera, no output change.
+  - Tags: none
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:773` (captainurist): subImage().scale()
+  - Fix: Add subImage and nearest-neighbour scale helpers to Library/Image/ImageFunctions (with unit tests) and replace the hand-written sampling loop in MakeViewportScreenshot with them plus flipVertically().
+  - Why: Library/Image has no such helpers yet, so it is a small library addition and a one-call replacement with no game-visible change.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:921` (pskelton): to camera?
+  - Fix: Build the perspective and view matrices in Camera3D (it already computes fov_y_deg and aspect, used only by this projection) and have OpenGLRenderer read them.
+  - Why: Camera3D already uses glm and owns every input, so it is a mechanical move of two small functions.
+  - Tags: none · cross-file · group to-camera
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:930` (pskelton): to camera?
+  - Fix: Build the perspective and view matrices in Camera3D (it already computes fov_y_deg and aspect, used only by this projection) and have OpenGLRenderer read them.
+  - Why: Camera3D already uses glm and owns every input, so it is a mechanical move of two small functions.
+  - Tags: none · cross-file · group to-camera
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:1132` (captainurist): terrible, terrible hack, redo this.
+  - Fix: Keep the GraphicsImage returned by the first getBitmap(tile.textureName, TILE_GENERATED_TRANSITION) call next to its unit and layer and upload from it, instead of guessing the generated flag from the 'generated' name prefix.
+  - Why: Local to DrawOutdoorTerrain, the right image is already fetched a hundred lines up.
+  - Tags: none
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:1214` (pskelton): this should be a separate function
+  - Fix: Extract the torchlight, stationary and mobile light stacking shared by DrawOutdoorTerrain and DrawOutdoorBuildings into one helper that fills a std::array<PointLightUniform, 20> and returns the count.
+  - Why: The two blocks are identical and TerrainUniforms and OutBuildUniforms both hold std::array<PointLightUniform, 20>, so it is a mechanical extraction inside OpenGLRenderer.cpp.
+  - Tags: none · group light-stacking-fn
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:1325` (pskelton): terrain and boxes should be saved for easier retrieval
+  - Fix: Store each terrain square's bounding box (with its min and max z) when the terrain buffer is built and read it in the splat loop instead of recomputing it from _terrainVertices every frame.
+  - Why: A local caching change inside OpenGLRenderer with no output change.
+  - Tags: none
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:2362` (pskelton): any instances where animTime is not consistent would need checking
+  - Fix: Walk the animation's frames by index (from the FRAME_FIRST entry until FRAME_HAS_MORE clears) through a new TextureFrameTable accessor, instead of stepping time by animationFrameLength(face.animationId), which is always the first frame's length.
+  - Why: Iterating frames directly puts every frame into the atlas whatever the frame lengths are, so no data scan is needed and only rendering can change.
+  - Tags: behavior · cross-file · group anim-frame-walk
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:2584` (pskelton): this should be a separate function
+  - Fix: Extract the torchlight, stationary and mobile light stacking shared by DrawOutdoorTerrain and DrawOutdoorBuildings into one helper that fills a std::array<PointLightUniform, 20> and returns the count.
+  - Why: The two blocks are identical and TerrainUniforms and OutBuildUniforms both hold std::array<PointLightUniform, 20>, so it is a mechanical extraction inside OpenGLRenderer.cpp.
+  - Tags: none · group light-stacking-fn
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:2799` (pskelton): make this a pair/struct rather than encoding
+  - Fix: Change the terraintexmap, outbuildtexmap and bsptexmap values from (unit << 8) | layer ints to a {unit, layer} struct and drop the mask-and-shift decoding at every lookup.
+  - Why: Mechanical, confined to OpenGLRenderer.cpp and .h, no output change.
+  - Tags: none
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:2846` (pskelton): any instances where animTime is not consistent would need checking
+  - Fix: Walk the animation's frames by index (from the FRAME_FIRST entry until FRAME_HAS_MORE clears) through a new TextureFrameTable accessor, instead of stepping time by animationFrameLength(face.animationId), which is always the first frame's length.
+  - Why: Iterating frames directly puts every frame into the atlas whatever the frame lengths are, so no data scan is needed and only rendering can change.
+  - Tags: behavior · cross-file · group anim-frame-walk
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:2932` (pskelton): check tickcount usage here
+  - Fix: Drive the indoor sky floor scroll from animTimer->time().realtimeMillisecondsFloat(), like DrawIndoorSky already does, instead of platform->tickCount(), so it stops when the game is paused.
+  - Why: One-line local change, render only, and the neighbouring sky code shows which clock to use.
+  - Tags: behavior
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:3316` (captainurist): this is probably the place to check OpenGL version & exit. openenroth requires opengl core 4.1 or opengles 3.2 capable gpu to run.
+  - Fix: Throw an Exception with a readable message when the GL context can't be created (today a null context trips the assert in PlatformApplication::initializeOpenGLContext) or when GLAD reports less than 4.1 core or 3.2 ES, instead of the MM_ERROR that carries on.
+  - Why: Startup-only error path, and the required versions are already spelled out in the PlatformOpenGLOptions set a few lines up.
+  - Tags: behavior · cross-file
+- [ ] `src/Engine/Graphics/Sprites.h:16` (captainurist): move to Engine/Data and Engine/Tables
+  - Fix: Move SpriteFrame to Engine/Data (e.g. SpriteFrameData.h) and SpriteFrameTable to Engine/Tables/SpriteFrameTable.h, like TextureFrameTable, and update the includes and CMakeLists.
+  - Why: Mechanical file move following #2714's pattern, no behavior change.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Graphics/TurnBasedOverlay.cpp:91` (captainurist): get rid of this dependency.
+  - Fix: Pass the remaining action points into TurnBasedOverlay::update() from Game.cpp next to turn_stage and store them, clamping the index since 5 - points / 26 is 5 at zero points, one past the five-entry _movementIconIds.
+  - Why: Two-file change, the overlay needs one number from the turn engine.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Graphics/Vis.cpp:43` (captainurist): function-local static, the returned pointer points into it. Return the result by value.
+  - Fix: Make SelectedPointersList a local, as PickClosestActor already does with its list, and return std::optional<Vis_ObjectInfo> to the two *Faces_Keyboard callers, which copy the fields out immediately.
+  - Why: Confined to Vis.cpp and Vis.h with two callers.
+  - Tags: none
+- [ ] `src/Engine/Graphics/Vis.cpp:755` (captainurist): Flags.
+  - Fix: Give Vis_SelectionFilter a typed AIState set (IndexedBitset or Flags) for actor filters, separate from the face attribute mask the same ints carry for face filters, and spell out the magic 657456 at Actor.cpp's only PickClosestActor call as named AI states.
+  - Why: Mechanical typing change with one caller, the only wrinkle being that the int fields double as face attribute masks.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Localization.cpp:70` (captainurist): make it "%s is still recovering" with the character's name.
+  - Fix: Replace LSTR_PLAYER_IS_NOT_ACTIVE with a format id reading "%s is still recovering", pass the character's name at the scroll check in Character.cpp, and update the expected status text in Issues.Issue2022.
+  - Why: Hand-written id (687) with a single use site, and Issues.Issue2022 already reaches the message, so the test change is one string.
+  - Tags: behavior · game-test
+- [ ] `src/Engine/Localization.h:41` (captainurist): what if fmt throws?
+  - Fix: Catch fmt::format_error in Localization::format, log in plain words which string failed, and return the unformatted string so a broken translation can't take the game down.
+  - Why: One function, and returning the raw template is the obvious fallback, coverable with a unit test.
+  - Tags: behavior
+- [ ] `src/Engine/LocationInfo.h:3` (captainurist): we also have MapData, rename this into something more sane with Map- prefix.
+  - Fix: Rename LocationInfo and its header to a Map- name (e.g. MapRespawnInfo) across the 14 files that use it.
+  - Why: Mechanical rename, only the new name needs picking.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Objects/Actor.cpp:805` (pskelton): Should this be moved somewhere else - not actor related
+  - Fix: Move the Vec3f overload of GetDirectionInfo, and AIDirection with it, out of Actor into a free function in a small geometry/AI header, and update the EvtInterpreter.cpp and Actor.cpp callers.
+  - Why: Pure move with two external callers, the only choice is the destination header.
+  - Tags: none · cross-file · group direction-info
+- [ ] `src/Engine/Objects/ActorEnums.h:55` (captainurist): #enum need to do some renamings here
+  - Fix: Rename AIState values to the HACKING.md form (AI_STATE_STANDING etc.), giving AttackingRanged1..4 names by what they launch, and update all users.
+  - Why: Mechanical rename across about 30 files, the only judgment is the four ranged-attack names.
+  - Tags: none · cross-file · group ai-state-names
+- [ ] `src/Engine/Objects/ActorEnums.h:74` (captainurist): rename to Summoning? This is a transient state, takes 2s.
+  - Fix: Rename Summoned to Summoning (or AI_STATE_SUMMONING as part of the enum rename) and update its 15 or so users.
+  - Why: Mechanical rename with no behavior change.
+  - Tags: none · cross-file · group ai-state-names
+- [ ] `src/Engine/Objects/Character.cpp:632` (captainurist): this doesn't belong to a getter!!!
+  - Fix: Drop the status bar message from HasSkill and set it in the four UICharacter.cpp equip paths that call it.
+  - Why: Small move to four call sites, the one behavior change is that the Lua skills table in GameBindings.cpp stops spamming "does not have the skill".
+  - Tags: behavior · cross-file
+- [ ] `src/Engine/Objects/Character.cpp:4080` (captainurist): another weird default.
+  - Fix: Use DAMAGE_PHYSICAL for a party arrow hitting the party, matching DamageMonsterFromParty's SPELL_BOW_ARROW case.
+  - Why: One-word change, and the branch is probably unreachable since party arrows make no AoE and direct hits pass targetchar -1.
+  - Tags: behavior · group arrow-damage-type
+- [ ] `src/Engine/Objects/Character.cpp:4502` (captainurist): encapsulate the logic here.
+  - Fix: Move the speech variant and voice sound id computation into a helper that returns the SoundId, keeping the two vrng calls in order.
+  - Why: Local refactor of a few lines with no behavior change.
+  - Tags: none
+- [ ] `src/Engine/Objects/Character.cpp:4573` (captainurist): just implement properly?
+  - Fix: Map every promoted class to its AWARD_PROMOTION_*_HONORARY award in a table and return false for classes without one, removing the assert.
+  - Why: The honorary awards already exist in AwardEnums.h, and the two NPCTopics callers only use the four cases handled today.
+  - Tags: none
+- [ ] `src/Engine/Objects/Character.cpp:4580` (_): probably move this somewhere else, not really Character:: stuff
+  - Fix: Turn SelectPhrasesTransaction into a free function taking the character, next to the shop code in Shops.cpp, and update the seven callers in Shops.cpp and MagicGuild.cpp.
+  - Why: Pure move, it only reads the character's merchant skill.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Objects/Character.h:201` (captainurist): make `blockable` a bool, which is what callers already pass as 0 and 1. The SetCond*WithBlockCheck wrappers below are only ever called with false.
+  - Fix: Change SetCondition's blockable to bool, replace the 0 and 1 literals at the call sites, and drop the parameter from the SetCond*WithBlockCheck wrappers.
+  - Why: Mechanical type change across about 120 call sites with no behavior change.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Objects/Character.h:316` (Nik-RE-dev): use getCharacterIdInParty directly where this function is called.
+  - Fix: Replace the 16 characterIndex() calls with pParty->getCharacterIdInParty(this) and delete the method.
+  - Why: Mechanical replacement of a one-line wrapper.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Objects/Chest.cpp:129` (Nik-RE-dev): chest is originator in this case
+  - Fix: Play SOUND_fireBall positionally from the trap sprite (SOUND_MODE_PID with the id Create() returns) instead of as a UI sound.
+  - Why: Same pattern as monster spell sounds, only the sound position changes.
+  - Tags: behavior
+- [ ] `src/Engine/Objects/Chest.cpp:326` (captainurist): GenerateArtifact calls Reset on failure, this messes up inventory state. Rewrite properly.
+  - Fix: Replace Item::GenerateArtifact with a function returning the artifact ItemId (or ITEM_NULL) and update the Chest.cpp and Indoor.cpp callers.
+  - Why: The inventory problem is already avoided by generating into a local Item, what is left is a small API cleanup with the same RNG calls.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Objects/Monsters.cpp:431` (captainurist): do a honest parse of air/ground.
+  - Fix: Parse props[1] explicitly ("air" or "ground", throw otherwise) into a dedicated summon-placement field instead of encoding it in specialAbilityDamageDiceSides, and update the reader in Outdoor.cpp plus the snapshot mapping.
+  - Why: MM7 monsters.txt only uses "Summon,air,..." and "Summon,ground,..." (checked), so the parse is unambiguous and the change is a local refactor with no behavior change.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Objects/Monsters.h:74` (captainurist): MonsterId for MONSTER_SPECIAL_ABILITY_EXPLODE, DamageType for MONSTER_SPECIAL_ABILITY_EXPLODE. Split.
+  - Fix: Replace field_3C_some_special_attack with a MonsterId summon field and a DamageType explosion field, update Monsters.cpp, Actor.cpp, Character.cpp, and pack whichever applies into the MM7 snapshot field by specialAbilityType.
+  - Why: Mechanical split with a known mapping (the first type in the comment should read SUMMON), about five files and no behavior change.
+  - Tags: none · cross-file · group field-3c
+- [ ] `src/Engine/Objects/SpriteObject.cpp:352` (Nik-RE-dev): get rid of goto here
+  - Fix: Restructure updateObjectBLV's two gotos into a loop so the no-gravity path and the floor re-entry both fall into the collision block.
+  - Why: Local control-flow rewrite in one function with no intended behavior change, traces will catch slips.
+  - Tags: none · group blv-sprite-goto
+- [ ] `src/Engine/PartyEnums.h:313` (captainurist): is there other flag values? Maybe just drop this enum.
+  - Fix: Replace PARTY_FLAGS_2 with a bool running in Party and map it to bit 0x2 of flags2 in EntitySnapshots.
+  - Why: RUNNING is the only value OE uses (KeyboardInputHandler, Engine.cpp, snapshots), so the swap is mechanical over four files.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Pid.h:7` (captainurist): rename according to codestyle
+  - Fix: Rename the ObjectType values to upper case (OBJECT_NONE, OBJECT_DOOR, ...) with a scripted replace across src and test.
+  - Why: Purely mechanical but about 390 occurrences across many files.
+  - Tags: none · cross-file
+- [ ] `src/Engine/SaveLoad.cpp:128` (captainurist): the start point is a placeholder, the save carries the party's position and the loaders skip placement when loading. MapDestination has no way to say that.
+  - Fix: Add an explicit MapDestination(MapId) constructor whose arrival is monostate (enter the map, don't move the party) and use it in loadGame.
+  - Why: resolvePlacement already returns nullopt for monostate and the loaders skip placement while loading, so this is a small API addition in PartyPlacement.h and SaveLoad.cpp.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Spells/CastSpellInfo.cpp:113` (pskelton): caster index not supplied to buffs ".Apply"
+  - Fix: Pass pCastSpell->casterCharacterIndex instead of -1 to the party and character buff Apply calls in castSpell.
+  - Why: Only Fly, Water Walk and Immolation read SpellBuff::caster and all three already get it, so the rest only changes the value written to saves.
+  - Tags: none · group spellbuff-caster
+- [ ] `src/Engine/Spells/CastSpellInfo.cpp:2581` (captainurist): this also cures petrification, disease, insanity and the rest, as vanilla MM7 does. It should clear only death, like the Lich branch.
+  - Fix: Replace conditions.resetAll() with resetting CONDITION_DEAD and CONDITION_UNCONSCIOUS, and add a game test that a dead diseased character keeps the disease after Reanimate.
+  - Why: The maintainer already stated the intended behavior, the change is two lines, and the existing Reanimate tests in GameTests_2500.cpp give a template.
+  - Tags: behavior · game-test
+- [ ] `src/Engine/Spells/CastSpellInfo.h:69` (captainurist): also pParty->hirelingScrollPosition-based hireling index for dark sacrifice.
+  - Fix: Add a separate targetHirelingIndex field to CastSpellInfo, fill it from TargetedSpellUI_Hirelings, and read it in the Dark Sacrifice case.
+  - Why: A field split over three files with no behavior change.
+  - Tags: none · cross-file · group spell-target-hireling
+- [ ] `src/Engine/Spells/SpellBuff.h:7` (pskelton): style
+  - Fix: Rename SpellBuff's members and parameters to code style (apply, reset, isBuffExpiredToTime, uSkillMastery to mastery and so on) across all callers.
+  - Why: Mechanical rename, but Apply alone has about a hundred call sites.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Spells/SpellBuff.h:11` (pskelton): check for inconsistent use of caster
+  - Fix: Assert caster >= 0 at the Fly and Water Walk readers (Engine.cpp, Outdoor.cpp) when the buff is not GM and drop the TODO.
+  - Why: Audit done: only Fly, Water Walk and Immolation read caster, NPC-sourced Fly and Water Walk pass -1 but set isGM so the readers skip them, and Immolation handles -1 explicitly.
+  - Tags: none · group spellbuff-caster
+- [ ] `src/Engine/Spells/Spells.cpp:332`: use SoundID not uint16_t
+  - Fix: Change SpellSoundIds to IndexedArray<SoundId, ...> with static_cast<SoundId> entries and use std::to_underlying for the +is_impact in AudioPlayer::playSpellSound.
+  - Why: Mechanical type change, but it touches all ~100 table entries and the impact-sound arithmetic in AudioPlayer.cpp.
+  - Tags: none · cross-file · group spell-sound-ids
+- [ ] `src/Engine/Spells/Spells.cpp:485` (captainurist): #enum, use enum serialization
+  - Fix: Define MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(DamageType, CASE_INSENSITIVE, {...}) with the spells.txt school names, declare it next to DamageType, and replace the map lookup with tryDeserialize falling back to DAMAGE_PHYSICAL.
+  - Why: The serialization macro with alias support already exists and the change is a local swap, though monsters.txt uses different names ("Phys", "Ener") and must keep its own map.
+  - Tags: none · cross-file · group enum-serialization
+- [ ] `src/Engine/Tables/ItemTable.cpp:92` (captainurist): #enum use enum serialization
+  - Fix: Define MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(ItemType, CASE_INSENSITIVE, {...}) with the items.txt names plus aliases (weapon1or2, missile, herb), and use tryDeserialize with ITEM_TYPE_MISC as fallback.
+  - Why: The serializer supports alternative strings for deserialization, so the many-to-one map translates directly with no behavior change.
+  - Tags: none · cross-file · group enum-serialization
+- [ ] `src/Engine/Tables/ItemTable.h:51` (captainurist): do a proper struct here
+  - Fix: Replace potionCombination/potionNotes with one table of a struct holding the result ItemId, the explosion level and the autonote id, filled in ItemTable.cpp, and read it in UIPopup.cpp potion mixing instead of decoding damage levels from ItemId 1-4.
+  - Why: Only ItemTable.cpp and one site in UIPopup.cpp use these tables, and the encoding is fully described by the code.
+  - Tags: none · cross-file
+- [ ] `src/GUI/GUIWindow.cpp:200` (pskelton): this function may modify frameRect - extract out
+  - Fix: Split the on-screen placement into a function returning the adjusted Recti and make DrawMessageBox take the rect by value, updating the ~20 callers that rely on the mutation.
+  - Why: Pure refactor with an obvious shape, the only care needed is callers that read the adjusted rect afterwards.
+  - Tags: none · cross-file · group message-box
+- [ ] `src/GUI/GUIWindow.cpp:534` (captainurist): function-local static, the applied alignment should live next to the UI skin it caches.
+  - Fix: Move the cached alignment out of SetUserInterface into a global or skin struct next to the game_ui_* textures in UIGame.cpp/UIGame.h.
+  - Why: Local state move with no behavior change.
+  - Tags: none · cross-file
+- [ ] `src/GUI/GUIWindow.h:85` (pskelton): string_view or ref?
+  - Fix: Take the hint as std::string_view and pass std::string(hint) to callObserver->notify.
+  - Why: Small signature change, but the type-erased notify keys on the argument type and the messageBoxes tape expects std::string.
+  - Tags: none · group message-box
+- [ ] `src/GUI/UI/Books/MapBook.cpp:177` (captainurist): function-local static that owns a texture, make it a member.
+  - Fix: Make DrawBook_Map_sub a member of GUIWindow_MapBook and turn minimaptemp into a std::unique_ptr<GraphicsImage> member.
+  - Why: Only one caller, inside GUIWindow_MapBook::Update, so it is a local move.
+  - Tags: none · group minimap
+- [ ] `src/GUI/UI/Books/TownPortalBook.cpp:205` (captainurist): engine->_statusBar->smthSmth()???
+  - Fix: Replace the raw DrawQuad2D with engine->_statusBar->clearPermanent() so hovering a locked town clears the status text through the status bar.
+  - Why: One-line swap, and a test that hovers a locked town and checks the status bar tape is straightforward.
+  - Tags: behavior · game-test
+- [ ] `src/GUI/UI/NPCTopics.cpp:587` (Nik-RE-dev): place NPC events in array
+  - Fix: Replace NPCData::dialogue_1_evt_id..dialogue_6_evt_id with std::array<int, 6> and loop over it here and in handleScriptedNPCTopicSelection, NPCTable.cpp, EvtInterpreter.cpp and EntitySnapshots.cpp.
+  - Why: Mechanical, about 70 uses in 5 files, with snapshot field order kept as is.
+  - Tags: none · cross-file
+- [ ] `src/GUI/UI/UIDialogue.cpp:341` (captainurist): #unicode this is not ascii
+  - Fix: Compare hireling names with plain == (hirelings are copies of the NPCData they were hired from), and do the same in the matching NPCTopics.cpp checks.
+  - Why: ascii::noCaseEquals already compares non-ASCII bytes exactly, and both names come from the same record, so an exact compare is a local mechanical swap.
+  - Tags: none · cross-file · group unicode-hireling-name-compare
+- [ ] `src/GUI/UI/UIDialogue.cpp:343` (captainurist): #unicode this is not ascii
+  - Fix: Same fix as the line above, plain == on the second hireling slot.
+  - Why: Same comparison as the previous line, same one-line fix.
+  - Tags: none · cross-file · group unicode-hireling-name-compare
+- [ ] `src/GUI/UI/UISaveLoad.cpp:83` (captainurist): lazy-load.
+  - Fix: Keep the encoded pcx in SavegameSlot and decode it into a GraphicsImage on first draw of the selected slot, moving the try/catch there.
+  - Why: Local to UISaveLoad.cpp/.h, only the selected slot thumbnail is ever drawn, no gameplay effect.
+  - Tags: none
+- [ ] `src/Media/Audio/CMakeLists.txt:30` (captainurist): should be private
+  - Fix: Make OpenAL::OpenAL a PRIVATE dependency of media_audio and add it as a PRIVATE dependency of media, whose MediaPlayer.cpp includes OpenALSoundProvider.h.
+  - Why: Only Media/Audio and MediaPlayer.cpp include OpenAL headers, so this is a two-line build change verified by CI.
+  - Tags: none · cross-file
+- [ ] `src/Media/Audio/SoundList.h:9` (captainurist): should be const
+  - Fix: Move the lazily created PAudioDataSource cache from SoundInfo into AudioPlayer (keyed by SoundId) so SoundList::soundInfo can be const.
+  - Why: Only AudioPlayer writes si->dataSource, so the cache move is local to Media/Audio.
+  - Tags: none · cross-file
+- [ ] `src/Media/MediaPlayer.cpp:762` (captainurist): function-local static that owns a texture, make it a member.
+  - Fix: Make the house movie texture a member of MPlayer, since HouseMovieLoop is already a member function.
+  - Why: Obvious owner, a few lines, only the destruction point moves from static exit to MPlayer teardown.
+  - Tags: none
+- [ ] `src/Scripting/GameBindings.cpp:30` (Gerark): This static variable must be moved elsewhere
+  - Fix: Turn _characterInfoQueryTable into a non-static mutable member of GameBindings, which drops the destructor reset.
+  - Why: Single class, the lazy init check stays the same per instance.
+  - Tags: none · group lua-character-query-static
+- [ ] `src/Scripting/GameBindings.h:24` (Gerark): This variable becoming a static is just a temporary hack Needs to be moved to another place where the ScriptingSystem is providing binding helpers instead
+  - Fix: Same fix as GameBindings.cpp:30, a non-static mutable member, with the helper-facility part left to the .cpp:37 TODO.
+  - Why: Same one-class change as its .cpp counterpart.
+  - Tags: none · group lua-character-query-static
+
+## medium (259)
+
+- [ ] `resources/shaders/glbspshader.frag:68` (captainurist): radians(360 * 32) looks better on portals, radians(360 * 16) looks better on lava, but we don't have a way to differentiate, 0x4000 and 0x2 is set on both. Settling on radians(360 * 24).
+  - Fix: Scan MM6/MM7/MM8 BLV faces carrying FACE_IsLava and FACE_IsFluid to find an attribute or texture that tells portals from lava, pass a separate shader flag for it, and pick the ripple frequency per kind.
+  - Why: The renderer maps FACE_IsLava to 0x4000 and FACE_IsFluid to 0x2, and finding a distinguishing signal needs a data scan plus visual comparison.
+  - Tags: behavior · data-scan, cross-file
+- [ ] `src/Application/Game.cpp:584` (Nik-RE-dev): what is this? Btw, 153 == HOUSE_EARTH_GUILD_STONE_CITY.
+  - Fix: Look up what pAnimatedRooms entry 153 is in MM7 and what vanilla does on escape from the dungeon entry screen, then either name the animation constant or delete the stray Earth guild members-only sound.
+  - Why: uCurrentHouse_Animation is an animation id compared to a house id, so the right fix depends on what the original executable and house animation table say.
+  - Tags: behavior · exe-research, data-scan
+- [ ] `src/Application/Game.cpp:738` (Nik-RE-dev): rest and heal uncoditionally even if party does not have food?
+  - Fix: Check vanilla MM7's foot-travel handler for whether restAndHeal runs without food, then make OE's restAndHeal(Duration) call conditional or keep it and drop the TODO, with a game test traveling on foot with zero food.
+  - Why: restAndHeal(Duration) calls pParty->restAndHeal() unconditionally, so whether a foodless party heals is a vanilla behavior question that needs the executable.
+  - Tags: behavior · exe-research, game-test
+- [ ] `src/Application/GameConfig.h:30` (captainurist): apply codestyle here.
+  - Fix: Rename the ~274 PascalCase config members (and Validate* helpers) to camelCase and update the ~520 config->section.Entry uses, ini key strings stay the same.
+  - Why: Purely mechanical with no behavior change, but it is a several-hundred-site rename across most of src and test.
+  - Tags: none · cross-file
+- [ ] `src/Application/GameConfig.h:123` (captainurist): move all Trace* options into a separate section.
+  - Fix: Create a [trace] ConfigSection for the four Trace* entries, update EngineTraceStateAccessor, EngineTracePlayer/Recorder, TestController and two game tests, and rewrite the debug.trace_* keys in every test/Data trace config patch.
+  - Why: Trace* entries are always written into trace headers (shouldTake), so every stored trace JSON needs its keys moved along with the code.
+  - Tags: none · cross-file
+- [ ] `src/Application/GameConfig.h:481` (captainurist): #enum, will need to support cycleIncrement for enums entries.
+  - Fix: Add a RenderFilter enum with serialization, switch the entry and its two users (BaseRenderer, OpenGLRenderer) to it, and decide what happens to numeric render_filter values in existing ini files.
+  - Why: Nothing cycles RenderFilter, so the cycleIncrement part is moot, but numeric ini values would stop parsing, which needs a call on compatibility.
+  - Tags: behavior · maintainer-decision, cross-file
+- [ ] `src/Application/GameWindowHandler.cpp:585`: deadzone should be configurable and default should be lowered once we implement proper axis event processing.
+  - Fix: Add a [gamepad] deadzone Float entry and use it here now, lower the default after the axis rework above.
+  - Why: The configurable half is small, but the lowered default is explicitly gated on the axis rework.
+  - Tags: behavior · group gamepad-axis
+- [ ] `src/Arcomage/Arcomage.cpp:1512` (captainurist): this was drawn with blendMode = 1 in original binary, did it have special meaning?
+  - Fix: Check what blend mode 1 does in MM7's 2D quad renderer and replicate it in DrawPlayerLevels if it differs from the default.
+  - Why: Needs reading the original executable's render path.
+  - Tags: behavior · exe-research
+- [ ] `src/Arcomage/Arcomage.cpp:2830` (pskelton): stop audio comment?
+  - Fix: Check whether vanilla stops sounds when Arcomage starts, then add pAudioPlayer->stopSounds() here or delete the dangling "stop all audio" comment with the TODO.
+  - Why: The comment has no code under it and the answer depends on vanilla behavior.
+  - Tags: behavior · exe-research
+- [ ] `src/Arcomage/Arcomage.h:169` (captainurist): advance the Arcomage animations with time, they advance once per frame now, so the frame rate decides how fast the game plays.
+  - Fix: Drive card, explosion and building animations from elapsed Duration instead of per-frame counters in Arcomage.cpp.
+  - Why: Touches every frame-based counter in a self-contained subsystem, and any trace that plays Arcomage can desync.
+  - Tags: behavior · game-test, retrace · group arcomage-timing
+- [ ] `src/Arcomage/Arcomage.h:172` (captainurist): drop this, fps_limit in config should be the only target fps.
+  - Fix: After animations are time-based, remove _targetFPS and tick the frame limiter with config->graphics.FPSLimit.
+  - Why: Removing it now would make Arcomage play at the global frame rate, so it waits on the time-based animation change.
+  - Tags: behavior · retrace · group arcomage-timing
+- [ ] `src/Bin/CodeGen/CodeGen.cpp:569` (captainurist): run every subcommand in the integration tests and check that it exits with 0.
+  - Fix: Teach OpenEnroth_IntegrationTest a --codegen-path option, add a test per CodeGenOptions subcommand checking exit code 0, and wire the CMake target and CI only when OE_BUILD_TOOLS is on.
+  - Why: The test code is small, but CodeGen is only built with tools enabled, so the CMake and CI wiring needs care.
+  - Tags: none · cross-file
+- [ ] `src/Core/Trace/EventTrace.cpp:234` (captainurist): well, nlohmann json is retarded in that it chokes if we throw exceptions inside to_json calls for individual elements. Fix upstream? Note: there is an example in tests to reproduce.
+  - Fix: Write a unit test that throws from an element's to_json with the current nlohmann version, delete the TODO if it propagates cleanly, otherwise file it upstream.
+  - Why: The referenced example isn't in Json_ut.cpp (it only tests from_json throws), so it needs a fresh reproduction against a third-party library.
+  - Tags: none
+- [ ] `src/Engine/Data/HouseEnums.h:607` (captainurist): Somehow this is the type of almost all houses in the game. So, not a mercenary guild?
+  - Fix: Scan the 2DEvents Type column in MM6/MM7/MM8, stop defaulting unknown type strings to HOUSE_TYPE_MERCENARY_GUILD in HouseTable.cpp, and recheck PriceCalculator.cpp:154 and UIHouses.cpp:633 which branch on it.
+  - Why: The value comes from the HouseTable fallback for unrecognized strings, and fixing it needs a data scan plus a look at the two behavior sites.
+  - Tags: behavior · data-scan, cross-file
+- [ ] `src/Engine/Data/MapData.h:43` (captainurist): EAX audio reverb preset (0-26); set per-map - wire up to the audio backend.
+  - Fix: Load OpenAL EFX, map the 26 EAX environments to the matching EFX reverb presets, and apply the map's preset to an auxiliary effect slot on level load.
+  - Why: A new audio feature in the OpenAL backend that also needs checking how vanilla and the MM6/MM7/MM8 data use the field.
+  - Tags: behavior · data-scan, exe-research, cross-file
+- [ ] `src/Engine/Data/ObjectData.h:7` (captainurist): Data -> Objects dependency, we don't want that.
+  - Fix: Move SpriteEnums.h out of Engine/Objects (to Engine/Data or the planned Core enum layer) and update its 7 includers.
+  - Why: A mechanical header move, but it belongs to the enum-layer move in the Core layering plan and the destination has to match that plan.
+  - Tags: none · cross-file · group data-objects-dep
+- [ ] `src/Engine/Data/PortraitFrameData.h:3` (captainurist): Data -> Objects dependency, we don't want that.
+  - Fix: Move CharacterEnums.h (or just PortraitId) out of Engine/Objects as part of the enum-layer move and update its 21 includers.
+  - Why: Same planned header move as ObjectData.h.
+  - Tags: none · cross-file · group data-objects-dep
+- [ ] `src/Engine/Data/SoundEnums.h:232` (captainurist): played back at speech volume?
+  - Fix: Check which volume vanilla uses for house greetings, and if it's the voice slider, SetVolume(uVoiceVolume) for SOUND_MODE_HOUSE_SPEECH in AudioPlayer::playSound.
+  - Why: The code change is one line, but it rests on how the original executable sets the volume.
+  - Tags: behavior · exe-research
+- [ ] `src/Engine/Data/SpecialEnchantmentData.h:5` (captainurist): Data -> Objects dependency, we don't want that.
+  - Fix: Move ItemEnums.h out of Engine/Objects as part of the enum-layer move and update its 14 includers.
+  - Why: Same planned header move as ObjectData.h.
+  - Tags: none · cross-file · group data-objects-dep
+- [ ] `src/Engine/Data/StandardEnchantmentData.h:7` (captainurist): Data -> Objects dependency, we don't want that.
+  - Fix: Same ItemEnums.h move as SpecialEnchantmentData.h.
+  - Why: Same planned header move as ObjectData.h.
+  - Tags: none · cross-file · group data-objects-dep
+- [ ] `src/Engine/Engine.cpp:1187` (pskelton): adding this here for now but behaviour around firespike permanence needs checking
+  - Fix: Check in MM7's executable when uNumFireSpikeCasts resets (daily, on rest, on spike expiry), match it, and add a game test.
+  - Why: Rests on vanilla behavior that hasn't been verified.
+  - Tags: behavior · exe-research, game-test
+- [ ] `src/Engine/Engine.cpp:1201` (pskelton): fire damage?
+  - Fix: Check the damage type MM7 uses for drowning and switch it if it isn't fire, with a game test on water without water walking.
+  - Why: A different damage type changes resistance rolls, so it needs vanilla confirmation and likely retraces.
+  - Tags: behavior · exe-research, game-test, retrace
+- [ ] `src/Engine/Engine.cpp:1580` (captainurist): six more sites set _pendingTransition and uGameState by hand, route them through here.
+  - Fix: Replace the manual _pendingTransition/uGameState writes (Game.cpp travel, respawn and arena sites, Lloyd's Beacon, Town Portal, Transport) with startMapTransition, keeping any site whose autosave or stopSounds differs.
+  - Why: Each site has its own autosave and sound handling, so routing them changes behavior unless checked one by one.
+  - Tags: behavior · cross-file, game-test
+- [ ] `src/Engine/Evt/EvtEnums.cpp:66` (captainurist): the two names disagree, find out which one is right.
+  - Fix: Find what opcode EVENT_StopAnimation does in the executables and MMExtension's sources, then rename the enum value or note why MMExtension's StopDoor is wrong.
+  - Why: The interpreter asserts on this opcode, so the answer only comes from the executables or MMExtension.
+  - Tags: none · exe-research · group evt-opcode-names
+- [ ] `src/Engine/Evt/EvtEnums.cpp:71` (captainurist): the two names disagree, find out which one is right.
+  - Fix: Same research for EVENT_IsNPCInParty vs MMExtension's CanPlayerAct.
+  - Why: Same as StopAnimation, an unimplemented opcode whose meaning needs the executables.
+  - Tags: none · exe-research · group evt-opcode-names
+- [ ] `src/Engine/Evt/EvtEnums.h:7` (captainurist): rename the enum values properly
+  - Fix: Script a rename of the EvtOpcode values (and EvtVariable and EvtTargetCharacter if the TODO covers the whole file) to SNAKE_CASE_ALL_CAPS with a type prefix per HACKING.md, e.g. EVENT_SpeakInHouse to EVT_OPCODE_SPEAK_IN_HOUSE.
+  - Why: Mechanical but large, EVENT_ names sit on about 470 lines in 40 files and VAR_ names on about 1240 lines, and the prefix plus names like VAR_QBits_QuestsDone need the maintainer's pick.
+  - Tags: none · cross-file, maintainer-decision · group evt-enum-rename
+- [ ] `src/Engine/Evt/EvtInstruction.cpp:59` (captainurist): the two names disagree, find out which one is right.
+  - Fix: Find what sets 0x80000000 on faces in mm7.exe, then rename FACE_IsPicked or keep it, and resolve the matching HasData TODO in FaceEnums.h.
+  - Why: OpenEnroth never reads or writes FACE_IsPicked, so only the original executable can tell whether the bit marks picked faces or faces with extra data.
+  - Tags: none · exe-research · group mmext-name-disagree
+- [ ] `src/Engine/Evt/EvtInstruction.cpp:244` (captainurist): verify enum ranges here.
+  - Fix: Have the parse lambda reject or log values that aren't valid enumerators or flag sets, after scanning MM6, MM7 and MM8 evt data for out-of-range values.
+  - Why: Only the fits-in-the-underlying-type check exists (lines 254-256). A stricter one throws during map load on any shipped out-of-range value, so all three games' evt files need scanning first.
+  - Tags: behavior · data-scan
+- [ ] `src/Engine/Evt/EvtInstruction.cpp:265` (captainurist): a hint is not an instruction, store it in EvtProgram outside of the instruction list and drop the -1.
+  - Fix: Have EvtProgram::load divert MouseOver and LocationName records into a per-event hint, adapt hasHint, hint, isInteractive and dump, and drop the step -1 and the interpreter's assert.
+  - Why: Touches EvtInstruction::parse, EvtProgram's hint logic, which reads record order (MouseOver before SpeakInHouse, MouseOver then Exit), the interpreter and the unit tests.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Evt/EvtInstructionFields.h:48` (yoctozepto): which are present in global events and which in local?
+  - Fix: Count opcodes in global.evt against the map evt files of MM6, MM7 and MM8, then note the cases that only occur in one kind, or drop the question if nothing depends on it.
+  - Why: A data question with no code attached, answering it takes a scan of all three games.
+  - Tags: none · data-scan
+- [ ] `src/Engine/Evt/EvtInstructionFields.h:91` (captainurist): the two names disagree, find out which one is right.
+  - Fix: Read MM6's and MM7's SetSnow handlers to see what the first byte selects, then rename is_nop to an effect id and compare it with the snow effect.
+  - Why: One of MM6's two SetSnow records has a first byte of 1, which OpenEnroth skips as a nop, so whether that's right takes the executable.
+  - Tags: behavior · exe-research
+- [ ] `src/Engine/Evt/EvtInstructionFields.h:156` (yoctozepto): not present in used MM7 data
+  - Fix: Find out what MM6's opcode 24 records are and write the result as a plain note, MM7 and MM8 have none.
+  - Why: Scanned: MM6 has 6 records in outd3 and outc3, but with 13 payload bytes where this layout reads 9, so they are another command or layout, which takes MM6.EXE or MMExtension's MM6 tables.
+  - Tags: none · exe-research
+- [ ] `src/Engine/Evt/EvtInstructionFields.h:169` (yoctozepto): not present in used MM7 data, likely present in MM8 (e.g., Escaton's riddles)
+  - Fix: Decode the 13-byte form (likely question, two answers and a jump, as MMExtension's Question) from mm8.exe and MM6's 4- and 13-byte forms, then fix the layout and the note.
+  - Why: Scanned: MM8's global.evt has 3 records with 13 payload bytes, where this layout reads 4, so parsing MM8's global.evt would throw, and MM6 has 17 four-byte and 19 thirteen-byte ones.
+  - Tags: none · exe-research · group input-string
+- [ ] `src/Engine/Evt/EvtInstructionFields.h:288` (yoctozepto): the rest aren't present in used MM7 data, and nobody has decoded them.
+  - Fix: Decode the MM8-only opcodes from MMExtension or mm8.exe (payloads of 4, 7, 6, 8, 9 and 5 bytes for StopAnimation through IsNPCInParty), and note that SetActorGroup, ChangeGroup, ChangeGroupAlly, OnDateTimer and EnableDateTimer occur in no shipped data.
+  - Why: Scanned: the six MM8-only opcodes have 58 records in MM8, the other five have none in any game. The layouts need research, and the CheckItemsCount throw in the ParseFields test changes.
+  - Tags: none · exe-research · group unused-opcodes
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:216` (captainurist): ir.data.sound_descr.x, ir.data.sound_descr.y used to be passed in.
+  - Fix: Give AudioPlayer a way to play a sound at a world position and pass (x, y) from PlaySound, after checking in mm7.exe what height and mode vanilla uses.
+  - Why: Scanned: shipped scripts do pass positions, all 8 MM7 PlaySound records and 63 in MM8, but AudioPlayer has no position API and sound tapes can't show position.
+  - Tags: behavior · exe-research, cross-file
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:496` (Nik-RE-dev): Looks like it's artifact of MM6
+  - Fix: Check mm7.exe's MoveNPC handler for the house refresh in the #if 0 block, then delete the block if it's MM6-only, or re-enter the current house when an NPC moves in or out.
+  - Why: Whether vanilla MM7 refreshes the house takes the executable, and a refresh would need a game test.
+  - Tags: behavior · exe-research, game-test
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:547` (Nik-RE-dev): original code for this option is dubious
+  - Fix: Read vanilla's CheckSkill handling of ForPlayer All in mm7.exe and replace the assert with that behavior, likely any character passing.
+  - Why: Scanned: no shipped CheckSkill runs under ForPlayer All (MM6's one and MM7's three records run with the default target, MM8 has none), so this only matters to mods and needs the original code.
+  - Tags: behavior · exe-research · group checkskill
+- [ ] `src/Engine/Evt/EvtVariables.cpp:73` (captainurist): add and subtract on HP, SP, stats, gold, food, reputation and the like do plain int arithmetic that can overflow. Whether it does depends on the current value too, so it can't be checked here. The arithmetic itself should saturate.
+  - Fix: Route the numeric cases of addEvtVariable and subtractEvtVariable, and the Party gold and food helpers, through a saturating add clamped to each field's range.
+  - Why: Dozens of cases with per-field bounds, and the change only shows on overflow, so it needs synthetic tests rather than a scenario from the data.
+  - Tags: behavior · cross-file
+- [ ] `src/Engine/Graphics/BspRenderer.cpp:9` (yoctozepto): we should not see it here
+  - Fix: Move the BspRenderer instance from a heap-allocated global into an owner such as the indoor renderer or IndoorLocation and hand it to its users.
+  - Why: About 25 uses across Engine.cpp, Indoor.cpp, Outdoor.cpp, BaseRenderer.cpp, OpenGLRenderer.cpp, Vis.cpp and a game test, and the owner is a choice.
+  - Tags: none · cross-file, maintainer-decision · group bsp-encapsulation
+- [ ] `src/Engine/Graphics/BspRenderer.cpp:21` (yoctozepto): might be nice to check if the vertices actually form a plane and not a line; this could be done when loading the location and filtering out such broken faces
+  - Fix: Scan BLV faces for collinear vertex sets and flag them at load so that AddFace skips them like faces with fewer than 3 vertices.
+  - Why: Needs a scan of MM6, MM7 and MM8 indoor maps, and faces can't simply be dropped at load because events and BSP nodes index them.
+  - Tags: behavior · data-scan
+- [ ] `src/Engine/Graphics/BspRenderer.cpp:41` (yoctozepto): original vertices could have been just Vec3f
+  - Fix: Give ClipFaceToFrustum a Vec3f input with its own scratch buffers and gather plain positions here.
+  - Why: ClipFaceToFrustum ping-pongs through its input array as scratch and OpenGLRenderer calls it too, so it's a restructure of the clipper for little gain.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Graphics/BspRenderer.cpp:57` (yoctozepto): does the below happen?
+  - Fix: Find whether any shipped BLV face has a texture that GetTexture() can't load, by a scan or a throwaway test over all indoor maps.
+  - Why: A data question across three games.
+  - Tags: none · data-scan · group bsp-untextured
+- [ ] `src/Engine/Graphics/BspRenderer.cpp:58` (yoctozepto, pskelton): we should probably try to handle these faces as they are otherwise marked as visible (see also OpenGLRenderer)
+  - Fix: If untextured faces exist, draw them with a fallback texture here and in OpenGLRenderer instead of skipping them while they stay marked FACE_SeenByParty.
+  - Why: Depends on the scan for line 57 and touches rendering in two places.
+  - Tags: behavior · data-scan, cross-file · group bsp-untextured
+- [ ] `src/Engine/Graphics/Camera.h:88` (captainurist): up is negative? wtf???
+  - Fix: Store the camera pitch positive-up like Party::_viewPitch, move the sign flip into CalculateRotations' rotation terms, and update the readers in OpenGLRenderer.cpp and Vis.cpp.
+  - Why: CalculateRotations negates the party pitch (Camera.cpp:309, the original game inverts it), and about a dozen renderer and picking reads depend on that sign.
+  - Tags: none · cross-file · group camera-conventions
+- [ ] `src/Engine/Graphics/Collisions.cpp:133` (pskelton): should probably tweak EPS when finished moving to floats
+  - Fix: Revisit the 65536 near-parallel cutoff together with COLLISIONS_EPS now that collisions are float, and retrace the traces that move.
+  - Why: Any epsilon change shifts collision results, the right value is not derivable from the code, and it needs experiments plus retraces.
+  - Tags: behavior · retrace
+- [ ] `src/Engine/Graphics/Collisions.cpp:139` (captainurist): move into face->Contains.
+  - Fix: Assert the on-plane distance inside BLVFace::Contains only when no override_plane is passed, since floor checks pass z=0 with FACE_XY_PLANE, drop the assert here and run the full game test suite.
+  - Why: Asserts ship in release builds, so every no-override caller of Contains (LOS checks, Vis picking, point collisions) has to be shown to stay within 0.01 of the plane.
+  - Tags: behavior · cross-file · group contains-plane-assert
+- [ ] `src/Engine/Graphics/Collisions.cpp:703` (pskelton): Do actors need same exclusions as party?
+  - Fix: Check whether monsters get stuck on the faces the party path exempts (Tidewater stairs, Gloaming boats, Hall of the Pit), and if so share one exemption list between ProcessPartyCollisionsBLV and ProcessActorCollisionsBLV.
+  - Why: Answering needs game tests with monsters on those faces, and changing actor sliding desyncs traces.
+  - Tags: behavior · game-test, retrace, data-scan · group steep-face-exclusions
+- [ ] `src/Engine/Graphics/Collisions.cpp:705` (pskelton): This 'catch all' is probably unsafe - would be better as above
+  - Fix: Scan MM6, MM7 and MM8 BLVs for invisible POLYGON_InBetweenFloorAndWall faces steeper than the limit, and replace the catch-all in the actor path with an explicit face list if the set is small.
+  - Why: The explicit list has to come from a scan of all three games' BLVs, and narrowing the exemption changes sliding and desyncs traces.
+  - Tags: behavior · data-scan, retrace · group steep-face-exclusions
+- [ ] `src/Engine/Graphics/Collisions.cpp:904` (pskelton): check this
+  - Fix: Decide whether the party's upper sphere center should sit at pos + height like the actors' after #2456 or at pos + height - radius as now, then make the BLV and ODM party paths agree and retrace.
+  - Why: PR #2456 moved the actors' position_hi to the top of the body but left the party's, and changing it alters party collisions in every movement trace.
+  - Tags: behavior · retrace, game-test · group party-position-hi
+- [ ] `src/Engine/Graphics/Collisions.cpp:917` (captainurist): why there is no call to _46ED8A_collide_against_sprite_objects? See ProcessPartyCollisionsODM. pskelton - probably because there are no/ very few sprite objects in BLV. The only ones i can think of are the trees in the fairy hill.
+  - Fix: Check whether mm7.EXE's indoor party collision loop calls 0x46ED8A, then either add the call to ProcessPartyCollisionsBLV or replace the TODO with a comment saying vanilla does not.
+  - Why: The answer depends on vanilla, and adding the call changes indoor party movement and traces.
+  - Tags: behavior · exe-research, retrace
+- [ ] `src/Engine/Graphics/Collisions.cpp:974` (pskelton): This 'catch all' is probably unsafe - would be better as above
+  - Fix: Scan MM6, MM7 and MM8 BLVs for invisible POLYGON_InBetweenFloorAndWall faces that are too steep, and fold them into the explicit per-map list above instead of the catch-all.
+  - Why: The explicit list has to come from a scan of all three games' BLVs, and narrowing the exemption changes sliding and desyncs traces.
+  - Tags: behavior · data-scan, retrace · group steep-face-exclusions
+- [ ] `src/Engine/Graphics/Collisions.cpp:1029` (pskelton): check this
+  - Fix: Decide whether the party's upper sphere center should sit at pos + height like the actors' after #2456 or at pos + height - radius as now, then make the BLV and ODM party paths agree and retrace.
+  - Why: PR #2456 moved the actors' position_hi to the top of the body but left the party's, and changing it alters party collisions in every movement trace.
+  - Tags: behavior · retrace, game-test · group party-position-hi
+- [ ] `src/Engine/Graphics/FaceEnums.h:45`: MMExt: HasData, are we talking about BLVFaceExtra?
+  - Fix: Scan MM6, MM7 and MM8 BLV faces for bit 0x80000000 and compare against their face extra entries, then document the bit on FACE_IsPicked and settle the matching name in EvtInstruction.cpp.
+  - Why: Only the data or the executables can tell what MMExtension's HasData bit means.
+  - Tags: none · data-scan, exe-research · group face-hasdata
+- [ ] `src/Engine/Graphics/Indoor.cpp:437` (captainurist): code looks very similar to stru314::computeBasis
+  - Fix: Compare BLVFace::textureUV, CalcFaceBounding and stru314::computeBasis, which differ in slope thresholds, the sign of v and the u/v order, and share one basis helper only where the outputs match exactly.
+  - Why: The three variants are not identical, so merging them either keeps the differences as parameters or changes texture, portal and decal coordinates.
+  - Tags: behavior · cross-file · group face-basis
+- [ ] `src/Engine/Graphics/Indoor.cpp:508` (captainurist): uncomment this
+  - Fix: Reinstate the on-plane assert only for calls without override_plane, because floor checks pass z=0 with FACE_XY_PLANE, and run every game test to confirm no LOS or picking caller trips it.
+  - Why: Uncommenting as is fires on every floor check, and since asserts ship in release builds each remaining caller has to be verified.
+  - Tags: behavior · cross-file · group contains-plane-assert
+- [ ] `src/Engine/Graphics/Indoor.cpp:780` (pskelton): asserts trips on test 416 with Dragons OOB - consider running actor check on file load to correct positions so this assert can be reinstated.
+  - Fix: Add a load-time pass that snaps or removes indoor actors with no sector or floor, then reinstate the assert in BLV_UpdateActors.
+  - Why: It needs a scan of which shipped maps place actors out of bounds and a decision on how to correct them, and moving actors desyncs traces.
+  - Tags: behavior · data-scan, retrace
+- [ ] `src/Engine/Graphics/Indoor.cpp:840` (pskelton): why 8? doesnt match party
+  - Fix: Check the actor gravity multiplier in mm7.EXE's indoor actor update (0x46F90C), then either document it as vanilla or align it and retrace.
+  - Why: Only the executable can say whether 8 is vanilla, and any change desyncs traces with falling monsters.
+  - Tags: behavior · exe-research, retrace · group gravity
+- [ ] `src/Engine/Graphics/Indoor.cpp:1028`: Does POLYGON_Ceiling really belong here? Returned z is then used like this in UpdateActors_BLV: if (actor.z <= z) { actor.z = z + 1; And if this z is ceiling z, then this will place the actor above the ceiling.
+  - Fix: Scan MM6, MM7 and MM8 BLV sector floor lists for POLYGON_Ceiling faces, then drop POLYGON_Ceiling from the check if none exist or skip such faces if some do.
+  - Why: Whether ceilings ever appear in a sector's floorIds is a data question across three games.
+  - Tags: behavior · data-scan
+- [ ] `src/Engine/Graphics/Indoor.cpp:1163` (pskelton): Need to add check against terrain
+  - Fix: Add a terrain heightmap occlusion test to the outdoor branch of Check_LineOfSight, after checking what vanilla 0x407A1C does outdoors.
+  - Why: It changes outdoor monster targeting, which needs vanilla research, a game test over a hill and retraces of outdoor combat traces.
+  - Tags: behavior · exe-research, game-test, retrace
+- [ ] `src/Engine/Graphics/Indoor.cpp:1520` (Nik-RE-dev): use calculated velocity of party and walk/run flags instead of delta
+  - Fix: Pick the footstep sound from the party velocity and the walk/run flags instead of the per-frame position delta, in both the BLV and ODM party updates.
+  - Why: It changes when walking sounds start and stop indoors and outdoors, which needs sound tape checks in game tests for both.
+  - Tags: behavior · game-test, cross-file · group walk-sound-delta
+- [ ] `src/Engine/Graphics/Indoor.cpp:1540` (Nik-RE-dev): need to probe surface
+  - Fix: Find out how vanilla picks indoor footstep sounds beyond the carpet bit (per map, per texture, or the stone-with-echo 60/99 sounds), and use that instead of always wood.
+  - Why: The surface to sound mapping is not in the code, it has to come from the executables or the data.
+  - Tags: behavior · exe-research, data-scan · group indoor-walk-surface
+- [ ] `src/Engine/Graphics/Indoor.cpp:1551` (Nik-RE-dev): need to probe surface
+  - Fix: Find out how vanilla picks indoor footstep sounds beyond the carpet bit (per map, per texture, or the stone-with-echo 60/99 sounds), and use that instead of always wood.
+  - Why: The surface to sound mapping is not in the code, it has to come from the executables or the data.
+  - Tags: behavior · exe-research, data-scan · group indoor-walk-surface
+- [ ] `src/Engine/Graphics/Indoor.cpp:1581` (pskelton): investigate why this happens
+  - Fix: ProcessPartyCollisionsBLV passes faceId to GetIndoorFloorZ, which writes -1 on an out-of-bounds step before the loop breaks, so give it a local face id and copy it out only on success, which also removes the faces[-1] read in the footstep code above.
+  - Why: The cause is visible in code, but the fix changes lava and footstep checks on those frames, and setting up an out-of-bounds step in a game test is not straightforward.
+  - Tags: behavior · game-test
+- [ ] `src/Engine/Graphics/Indoor.cpp:1733` (captainurist): this needs checking
+  - Fix: Check vanilla's random treasure spawn for the Reset after GenerateArtifact, and if it is a decompile artifact drop it so level 7 spawn points yield the artifact instead of an empty item.
+  - Why: As written the spawned sprite carries an empty item, and confirming what vanilla does needs the executable plus a game test on a level 7 spawn.
+  - Tags: behavior · exe-research, game-test
+- [ ] `src/Engine/Graphics/Indoor.h:84` (captainurist): why is this one unused?
+  - Fix: Scan MM6, MM7 and MM8 BLV face extra texture names, then drop additionalBitmapId from BLVFaceExtra and BLVFace if they are always empty, or find what vanilla draws with them if not.
+  - Why: The field is always set to -1 and never read, but answering why the data carries it needs a scan of all three games.
+  - Tags: none · data-scan, cross-file · group additional-bitmap
+- [ ] `src/Engine/Graphics/Indoor.h:178` (captainurist): why is this one unused?
+  - Fix: Scan MM6, MM7 and MM8 BLV face extra texture names, then drop additionalBitmapId from BLVFaceExtra and BLVFace if they are always empty, or find what vanilla draws with them if not.
+  - Why: The field is always set to -1 and never read, but answering why the data carries it needs a scan of all three games.
+  - Tags: none · data-scan, cross-file · group additional-bitmap
+- [ ] `src/Engine/Graphics/LocationFunctions.cpp:14` (captainurist): indoor & outdoor messed up, is this a bug?
+  - Fix: Check GetAlertStatus at 0x450DA3 in mm7.EXE for the swapped branches and scan DLV/DDM alertStatus in MM6, MM7 and MM8 to see if it is ever set, then fix or document.
+  - Why: Needs the executable and a data scan, and a fix changes which actors are active on alert maps.
+  - Tags: behavior · exe-research, data-scan
+- [ ] `src/Engine/Graphics/Outdoor.cpp:190` (pskelton): consider order of drawing / lighting
+  - Fix: Rebuild the light stacks (torch, actors, decorations, sprites) before DrawOutdoorTerrain and DrawOutdoorBuildings, which read the stacks immediately and currently light with the previous frame's lights.
+  - Why: A render-only reorder, but it changes the lighting output and needs screenshot comparisons to confirm nothing else moved.
+  - Tags: behavior
+- [ ] `src/Engine/Graphics/Outdoor.cpp:896` (pskelton): Magic numbers
+  - Fix: Name the constants in ODM_ProcessPartyActions (8160 height cap, 512 fall height, 32 ground slack, flight bob amplitude and the rest) without changing any value.
+  - Why: The function is about 575 lines with dozens of unexplained numbers, each of which has to be understood before it can be named.
+  - Tags: none · group odm-party-actions
+- [ ] `src/Engine/Graphics/Outdoor.cpp:1431` (Nik-RE-dev): use calculated velocity of party and walk/run flags instead of delta
+  - Fix: Pick the footstep sound from the party velocity and the walk/run flags instead of the per-frame position delta, in both the BLV and ODM party updates.
+  - Why: It changes when walking sounds start and stop indoors and outdoors, which needs sound tape checks in game tests for both.
+  - Tags: behavior · game-test, cross-file · group walk-sound-delta
+- [ ] `src/Engine/Graphics/Outdoor.cpp:1650` (captainurist): the push is a fixed amount per frame for a fixed number of frames, so how far the actors fly depends on the frame rate. Armageddon should give them an acceleration that's applied over frame time.
+  - Fix: Scale the Armageddon push by the frame duration instead of applying it per frame, keeping the grng calls per frame, and retrace the Armageddon traces.
+  - Why: It changes how far monsters fly, which needs a game test and retraces.
+  - Tags: behavior · game-test, retrace · group armageddon-push
+- [ ] `src/Engine/Graphics/Outdoor.cpp:1661` (pskelton): this cancels out the above - is this intended
+  - Fix: Check the order of the Armageddon push and the slow-velocity cutoff in mm7.EXE's outdoor actor update, and keep or swap them to match.
+  - Why: The cutoff only zeroes pushes shorter than 20 units, so it is a partial cancel, and whether vanilla does it is an executable question.
+  - Tags: behavior · exe-research, retrace · group armageddon-push
+- [ ] `src/Engine/Graphics/Outdoor.h:63` (captainurist): also sets uDefaultTravelTime_ByFoot and clears party flags as a side effect, and the travel dialog calls it every frame just to draw the map name. Split the lookup from the commit.
+  - Fix: Make getTravelDestination a pure lookup that also returns the foot travel time, and move the uDefaultTravelTime_ByFoot write and the party flag clearing to where foot travel is committed.
+  - Why: It spans Outdoor.cpp, Game.cpp, UITransition.cpp and Party.cpp, and moving the flag clearing changes when Shoals travel clears the burning and water flags.
+  - Tags: behavior · cross-file, game-test
+- [ ] `src/Engine/Graphics/Overlays.h:10` (pskelton): Overlays in MM7/ MM8 are blank so most of this isnt used. MM6 does have overlays - investigate if needed
+  - Fix: Check what MM6.EXE does with overlay.bin and the active overlay list, then either implement it for MM6 or delete the unused overlay code.
+  - Why: It is an MM6 investigation first, mm7.EXE's overlay allocator is a stub so MM7 tells nothing.
+  - Tags: behavior · exe-research, data-scan
+- [ ] `src/Engine/Graphics/PortalFunctions.cpp:172` (captainurist): code looks very similar to stru314::computeBasis
+  - Fix: Compare BLVFace::textureUV, CalcFaceBounding and stru314::computeBasis, which differ in slope thresholds, the sign of v and the u/v order, and share one basis helper only where the outputs match exactly.
+  - Why: The three variants are not identical, so merging them either keeps the differences as parameters or changes texture, portal and decal coordinates.
+  - Tags: behavior · cross-file · group face-basis
+- [ ] `src/Engine/Graphics/Renderer/NullRenderer.cpp:40` (captainurist): doesn't belong here.
+  - Fix: Move the billboard count reset out of both renderers' BeginScene3D into the engine's frame start, together with the Renderer.h uNumBillboardsToDraw TODO about stale billboards.
+  - Why: Both renderers reset billboard state they do not own, so fixing it means deciding who owns that state across Engine.cpp, OpenGLRenderer and NullRenderer.
+  - Tags: none · cross-file · group billboard-count-reset
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:71` (pskelton): Combine and contain
+  - Fix: Move pBillboardRenderList and its count into the renderer next to pBillboardRenderListD3D, make VertexRenderList and array_73D150 (only used in OpenGLRenderer.cpp) renderer-private, and delete uNumDecorationsDrawnThisFrame and uNumSpritesDrawnThisFrame, which are written but never read.
+  - Why: The globals are used from Indoor.cpp, Outdoor.cpp, BaseRenderer.cpp, Vis.cpp and NullRenderer.cpp, and the global uNumBillboardsToDraw is easy to confuse with the Renderer member of the same name, so it is a multi-file cleanup.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:557` (pskelton): sort this - forcing the draw is slow
+  - Fix: Stop building a new RGBA texture and forcing DrawTwodVerts() every frame per enchanted paperdoll item, by doing the blend in a 2D shader pass or caching the blended image per time step.
+  - Why: Needs a new shader path or caching scheme in the renderer plus a visual comparison of the enchantment glow, more than a local edit.
+  - Tags: behavior · cross-file · group blend-textures
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:558` (pskelton): stencil masking with opacity would be a better way to do this
+  - Fix: Reimplement the enchantment glow as a masked, opacity-driven blend that honours start_opacity and end_opacity, matched against vanilla MM7's paperdoll effect.
+  - Why: The current code calls itself a crude estimate that ignores the opacity parameters, so a proper version needs a vanilla reference and a shader change.
+  - Tags: behavior · exe-research, cross-file · group blend-textures
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:627` (pskelton): renderbase
+  - Fix: Move the backend-independent sky projection maths of DrawIndoorSky/DrawOutdoorSky into BaseRenderer and keep only the ForcePerVertex emission in OpenGLRenderer.
+  - Why: Splitting the camera maths from the GL vertex output touches Renderer, BaseRenderer and OpenGLRenderer, and with OpenGL as the only real backend the payoff is structural.
+  - Tags: none · cross-file · group renderbase-sky
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:980` (pskelton): move this to map loading
+  - Fix: Build the terrain vertex buffer and texture arrays from a new Renderer hook called at the end of OutdoorLocation::Load (after changeSeason), and rebuild after the ReleaseTerrain calls in Reinitialize and ReloadShaders.
+  - Why: The lazy build currently also covers the ReloadTex and ReloadShaders release paths, so moving it needs a new renderer entry point and ordering care across Outdoor.cpp and the renderer.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:1234` (pskelton): make this configurable - also lights should be sorted by distance so nearest are used first
+  - Fix: Sort stationary and mobile lights by distance to the camera before filling the uniform array, and make the cap (20 outdoors, 40 indoors) a config value backed by a shader define.
+  - Why: Changes which lights render in busy scenes, touches the shader sources and OpenGLShaderParams.h array sizes, and can only be checked visually.
+  - Tags: behavior · cross-file · group light-limit
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:1252` (pskelton): make this configurable - also lights should be sorted by distance so nearest are used first
+  - Fix: Sort stationary and mobile lights by distance to the camera before filling the uniform array, and make the cap (20 outdoors, 40 indoors) a config value backed by a shader define.
+  - Why: Changes which lights render in busy scenes, touches the shader sources and OpenGLShaderParams.h array sizes, and can only be checked visually.
+  - Tags: behavior · cross-file · group light-limit
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:1286` (pskelton): clean up and move to seperate function in decal builder
+  - Fix: Move the terrain blood splat stacking loop into a DecalBuilder method that is handed the terrain triangle positions, leaving DrawOutdoorTerrain with one call.
+  - Why: The loop reads renderer-owned _terrainVertices and the VertexRenderList global, so moving it means deciding what DecalBuilder gets passed.
+  - Tags: none · cross-file · group decal-stacking
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:1375` (pskelton): renderbase
+  - Fix: Move the backend-independent sky projection maths of DrawIndoorSky/DrawOutdoorSky into BaseRenderer and keep only the ForcePerVertex emission in OpenGLRenderer.
+  - Why: Splitting the camera maths from the GL vertex output touches Renderer, BaseRenderer and OpenGLRenderer, and with OpenGL as the only real backend the payoff is structural.
+  - Tags: none · cross-file · group renderbase-sky
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:2266` (pskelton): Same as indoors. When ODM and BLV face is combined - seperate out function
+  - Fix: Outdoor faces are BLVFace now, so pull the per-face texture unit/layer assignment duplicated in DrawOutdoorBuildings and DrawIndoorFaces into one helper over a small atlas struct (map, widths, heights, layer counts, GL textures).
+  - Why: The precondition is met (OutdoorLocation::faces is std::vector<BLVFace>), but it is a ~100-line refactor of two GL atlas builders that can only be verified visually.
+  - Tags: none · group face-atlas-dedupe
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:2481` (pskelton): set to water for now - fountains in walls of mist
+  - Fix: Load a texture missing from the atlas on demand (or preload every texture the level's SetTexture events can set) instead of drawing water, and fix DrawOutdoorBuildings, whose fallback branch looks up bsptexmap instead of outbuildtexmap.
+  - Why: Faces retextured through BLVFace::SetTexture() reset texlayer and miss the atlas, so a real fix means growing the GL texture arrays or scanning evt SetTexture targets, plus checking the Walls of Mist case.
+  - Tags: behavior · data-scan · group missing-texture-fallback
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:2604` (pskelton): make this configurable - also lights should be sorted by distance so nearest are used first
+  - Fix: Sort stationary and mobile lights by distance to the camera before filling the uniform array, and make the cap (20 outdoors, 40 indoors) a config value backed by a shader define.
+  - Why: Changes which lights render in busy scenes, touches the shader sources and OpenGLShaderParams.h array sizes, and can only be checked visually.
+  - Tags: behavior · cross-file · group light-limit
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:2622` (pskelton): make this configurable - also lights should be sorted by distance so nearest are used first
+  - Fix: Sort stationary and mobile lights by distance to the camera before filling the uniform array, and make the cap (20 outdoors, 40 indoors) a config value backed by a shader define.
+  - Why: Changes which lights render in busy scenes, touches the shader sources and OpenGLShaderParams.h array sizes, and can only be checked visually.
+  - Tags: behavior · cross-file · group light-limit
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:2667` (pskelton): clean up
+  - Fix: Move the BModel blood splat stacking into DecalBuilder next to the terrain one, and drop the array_73D150 copy whose vWorldViewPosition is never set before it feeds _rhw.
+  - Why: "clean up" names no target, the natural one is the same DecalBuilder move as the terrain TODO, which spans files.
+  - Tags: none · cross-file · group decal-stacking
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:2777` (pskelton): Same as outdoors. When ODM and BLV face is combined - seperate out function
+  - Fix: Outdoor faces are BLVFace now, so pull the per-face texture unit/layer assignment duplicated in DrawOutdoorBuildings and DrawIndoorFaces into one helper over a small atlas struct (map, widths, heights, layer counts, GL textures).
+  - Why: The precondition is met (OutdoorLocation::faces is std::vector<BLVFace>), but it is a ~100-line refactor of two GL atlas builders that can only be verified visually.
+  - Tags: none · group face-atlas-dedupe
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:2984` (pskelton): set to water for now - fountains in walls of mist
+  - Fix: Load a texture missing from the atlas on demand (or preload every texture the level's SetTexture events can set) instead of drawing water, and fix DrawOutdoorBuildings, whose fallback branch looks up bsptexmap instead of outbuildtexmap.
+  - Why: Faces retextured through BLVFace::SetTexture() reset texlayer and miss the atlas, so a real fix means growing the GL texture arrays or scanning evt SetTexture targets, plus checking the Walls of Mist case.
+  - Tags: behavior · data-scan · group missing-texture-fallback
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:3149` (pskelton): nearest lights should be prioritised
+  - Fix: Sort stationary and mobile lights by distance to the camera before filling the uniform array, and make the cap (20 outdoors, 40 indoors) a config value backed by a shader define.
+  - Why: Changes which lights render in busy scenes, touches the shader sources and OpenGLShaderParams.h array sizes, and can only be checked visually.
+  - Tags: behavior · cross-file · group light-limit
+- [ ] `src/Engine/Graphics/Renderer/Renderer.h:106` (captainurist): DrawImage uses palette, should be refactored to use a separate palette shader.
+  - Fix: Move paletted drawing (DrawMonsterPortrait and DrawSpecialEffectsQuad in BaseRenderer) to its own shader and entry point, leaving DrawImage palette-free for movies and the rest.
+  - Why: A new shader plus a Renderer API change across BaseRenderer, OpenGLRenderer and NullRenderer, verified only visually.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Graphics/SpriteEnums.h:5` (captainurist): somehow most flags aren't used. Figure out why.
+  - Fix: BILLBOARD_TRANSPARENT, BILLBOARD_GLOWING and BILLBOARD_STONED are set but never read because the GL billboard path has no blend modes (SetBillboardBlendOptions is empty), so implement vanilla's transparent, glowing and stoned sprite rendering or drop the flags.
+  - Why: The why is answered by the code, but acting on it means learning how vanilla MM7 draws these sprites and changing rendering.
+  - Tags: behavior · exe-research, cross-file
+- [ ] `src/Engine/Graphics/SpriteEnums.h:16` (captainurist): Should be split in two, see FrameFlags. Also, I'm not sure the value naming is correct, some of the flags aren't even used.
+  - Fix: Give SpriteFrame a FrameFlags field for HAS_MORE and FIRST and keep only sprite-specific bits in SpriteFrameFlags, splitting the raw value in EntitySnapshots.cpp, then finish checking the remaining flag names against MM6, MM7 and MM8 sprite tables.
+  - Why: Touches Sprites.cpp, BaseRenderer.cpp, Chest.cpp and the snapshot code, and the naming half still needs the SFT scan that so far covered FIDGET, IMAGES3 and MIRROR_0.
+  - Tags: none · cross-file, data-scan
+- [ ] `src/Engine/Graphics/Sprites.cpp:94` (pskelton): investigate and fix properly - dragon breath is missing last two frames?? quick fix so it doesnt return empty sprite
+  - Fix: Find which dragon breath frames in the MM6, MM7 and MM8 sprite frame tables point at images missing from sprites.lod, fix them at table load, then drop the walk-back loop in GetFrame.
+  - Why: Needs a game data scan to learn why the last frames have no sprite before the workaround can be replaced.
+  - Tags: behavior · data-scan
+- [ ] `src/Engine/Objects/Actor.cpp:254` (captainurist): why do we ignore passed skill mastery?
+  - Fix: Check what mm7.EXE AI_SpellAttack (0x404AC7) stores in the sprite, and if it is the mastery, set sprite.spell_skill = masteryLevel in all four places, with a game test on a monster whose mastery changes the projectile (GM Ice Blast fragment count).
+  - Why: Mastery feeds CalcSpellDamage and SpriteObject (Ice Blast fragments, Shrinking Ray AoE), so the change alters monster spell outcomes and RNG use, and vanilla parity must be checked in the exe first.
+  - Tags: behavior · exe-research, game-test, retrace · group monster-spell-mastery
+- [ ] `src/Engine/Objects/Actor.cpp:271` (Nik-RE-dev): calculation of duration is strange
+  - Fix: Compare each monster buff duration formula with mm7.EXE 0x404AC7 and with the party versions in CastSpellInfo.cpp, then fix the transcription errors or delete the comment if the exe matches.
+  - Why: The formulas differ from the party spells (Haste at Master is shorter than at Expert), but whether that is vanilla or a decompile slip needs the exe, and a fix changes monster buff lengths.
+  - Tags: behavior · exe-research, game-test · group monster-buff-duration
+- [ ] `src/Engine/Objects/Actor.cpp:331` (captainurist): why do we ignore passed skill mastery?
+  - Fix: Check what mm7.EXE AI_SpellAttack (0x404AC7) stores in the sprite, and if it is the mastery, set sprite.spell_skill = masteryLevel in all four places, with a game test on a monster whose mastery changes the projectile (GM Ice Blast fragment count).
+  - Why: Mastery feeds CalcSpellDamage and SpriteObject (Ice Blast fragments, Shrinking Ray AoE), so the change alters monster spell outcomes and RNG use, and vanilla parity must be checked in the exe first.
+  - Tags: behavior · exe-research, game-test, retrace · group monster-spell-mastery
+- [ ] `src/Engine/Objects/Actor.cpp:378` (captainurist): why do we ignore passed skill mastery?
+  - Fix: Check what mm7.EXE AI_SpellAttack (0x404AC7) stores in the sprite, and if it is the mastery, set sprite.spell_skill = masteryLevel in all four places, with a game test on a monster whose mastery changes the projectile (GM Ice Blast fragment count).
+  - Why: Mastery feeds CalcSpellDamage and SpriteObject (Ice Blast fragments, Shrinking Ray AoE), so the change alters monster spell outcomes and RNG use, and vanilla parity must be checked in the exe first.
+  - Tags: behavior · exe-research, game-test, retrace · group monster-spell-mastery
+- [ ] `src/Engine/Objects/Actor.cpp:403` (Nik-RE-dev): calculation of duration is strange
+  - Fix: Compare each monster buff duration formula with mm7.EXE 0x404AC7 and with the party versions in CastSpellInfo.cpp, then fix the transcription errors or delete the comment if the exe matches.
+  - Why: The formulas differ from the party spells (Haste at Master is shorter than at Expert), but whether that is vanilla or a decompile slip needs the exe, and a fix changes monster buff lengths.
+  - Tags: behavior · exe-research, game-test · group monster-buff-duration
+- [ ] `src/Engine/Objects/Actor.cpp:426` (Nik-RE-dev): calculation of duration is strange
+  - Fix: Compare each monster buff duration formula with mm7.EXE 0x404AC7 and with the party versions in CastSpellInfo.cpp, then fix the transcription errors or delete the comment if the exe matches.
+  - Why: The formulas differ from the party spells (Haste at Master is shorter than at Expert), but whether that is vanilla or a decompile slip needs the exe, and a fix changes monster buff lengths.
+  - Tags: behavior · exe-research, game-test · group monster-buff-duration
+- [ ] `src/Engine/Objects/Actor.cpp:449` (Nik-RE-dev): calculation of duration is strange
+  - Fix: Compare each monster buff duration formula with mm7.EXE 0x404AC7 and with the party versions in CastSpellInfo.cpp, then fix the transcription errors or delete the comment if the exe matches.
+  - Why: The formulas differ from the party spells (Haste at Master is shorter than at Expert), but whether that is vanilla or a decompile slip needs the exe, and a fix changes monster buff lengths.
+  - Tags: behavior · exe-research, game-test · group monster-buff-duration
+- [ ] `src/Engine/Objects/Actor.cpp:496` (Nik-RE-dev): calculation of duration is strange
+  - Fix: Compare each monster buff duration formula with mm7.EXE 0x404AC7 and with the party versions in CastSpellInfo.cpp, then fix the transcription errors or delete the comment if the exe matches.
+  - Why: The formulas differ from the party spells (Haste at Master is shorter than at Expert), but whether that is vanilla or a decompile slip needs the exe, and a fix changes monster buff lengths.
+  - Tags: behavior · exe-research, game-test · group monster-buff-duration
+- [ ] `src/Engine/Objects/Actor.cpp:519` (Nik-RE-dev): calculation of duration is strange
+  - Fix: Compare each monster buff duration formula with mm7.EXE 0x404AC7 and with the party versions in CastSpellInfo.cpp, then fix the transcription errors or delete the comment if the exe matches.
+  - Why: The formulas differ from the party spells (Haste at Master is shorter than at Expert), but whether that is vanilla or a decompile slip needs the exe, and a fix changes monster buff lengths.
+  - Tags: behavior · exe-research, game-test · group monster-buff-duration
+- [ ] `src/Engine/Objects/Actor.cpp:535` (pskelton): This is a vanilla bug - monsters with instant targeting spells can't actually use them - #1246
+  - Fix: Implement monster-cast Paralyze on a party member (resistance roll plus CONDITION_PARALYZED) instead of falling through to Dispel Magic, per open issue #1246 in the v0.2 milestone.
+  - Why: Issue #1246 is accepted for v0.2, but the fix is a new code path with its own resistance roll, so it needs a game test and changes RNG use in traces with paralyzing casters.
+  - Tags: behavior · game-test, retrace
+- [ ] `src/Engine/Objects/Actor.cpp:554` (Nik-RE-dev): calculation of duration is strange
+  - Fix: Compare each monster buff duration formula with mm7.EXE 0x404AC7 and with the party versions in CastSpellInfo.cpp, then fix the transcription errors or delete the comment if the exe matches.
+  - Why: The formulas differ from the party spells (Haste at Master is shorter than at Expert), but whether that is vanilla or a decompile slip needs the exe, and a fix changes monster buff lengths.
+  - Tags: behavior · exe-research, game-test · group monster-buff-duration
+- [ ] `src/Engine/Objects/Actor.cpp:581` (Nik-RE-dev): calculation of duration is strange
+  - Fix: Compare each monster buff duration formula with mm7.EXE 0x404AC7 and with the party versions in CastSpellInfo.cpp, then fix the transcription errors or delete the comment if the exe matches.
+  - Why: The formulas differ from the party spells (Haste at Master is shorter than at Expert), but whether that is vanilla or a decompile slip needs the exe, and a fix changes monster buff lengths.
+  - Tags: behavior · exe-research, game-test · group monster-buff-duration
+- [ ] `src/Engine/Objects/Actor.cpp:629` (captainurist): why do we ignore passed skill mastery?
+  - Fix: Check what mm7.EXE AI_SpellAttack (0x404AC7) stores in the sprite, and if it is the mastery, set sprite.spell_skill = masteryLevel in all four places, with a game test on a monster whose mastery changes the projectile (GM Ice Blast fragment count).
+  - Why: Mastery feeds CalcSpellDamage and SpriteObject (Ice Blast fragments, Shrinking Ray AoE), so the change alters monster spell outcomes and RNG use, and vanilla parity must be checked in the exe first.
+  - Tags: behavior · exe-research, game-test, retrace · group monster-spell-mastery
+- [ ] `src/Engine/Objects/Actor.cpp:654` (Nik-RE-dev): calculation of duration is strange
+  - Fix: Compare each monster buff duration formula with mm7.EXE 0x404AC7 and with the party versions in CastSpellInfo.cpp, then fix the transcription errors or delete the comment if the exe matches.
+  - Why: The formulas differ from the party spells (Haste at Master is shorter than at Expert), but whether that is vanilla or a decompile slip needs the exe, and a fix changes monster buff lengths.
+  - Tags: behavior · exe-research, game-test · group monster-buff-duration
+- [ ] `src/Engine/Objects/Actor.cpp:860` (captainurist): party projectiles spawn at pParty->pos + height / 3 in CastSpellInfo.cpp without the sideways offset below, so they fly parallel to the aim instead of along it. Compute this origin in one place and spawn them from it.
+  - Fix: Extract the per-character projectile origin from GetDirectionInfo into one helper and use it for every party projectile spawn in CastSpellInfo.cpp.
+  - Why: Moving party projectile spawn points changes hits and collisions, so many traces with party spells or arrows will desync and need retracing.
+  - Tags: behavior · cross-file, game-test, retrace · group direction-info
+- [ ] `src/Engine/Objects/Actor.cpp:1786` (pskelton): looks incomplete - sounds meant to change depending on actor size
+  - Fix: Read the shrink branch of mm7.EXE's actor sound function to get the per-power pitch or volume arguments, add that parameter to AudioPlayer::playSound, and pass it here, or collapse the identical switch if vanilla is identical too.
+  - Why: AudioPlayer has no pitch parameter today and the intended per-size values must come from the exe.
+  - Tags: behavior · exe-research, cross-file
+- [ ] `src/Engine/Objects/Actor.cpp:2384` (captainurist): drop the cast here, store the data properly.
+  - Fix: Split MonsterInfo::field_3C_some_special_attack into a MonsterId summon field and a DamageType explosion field at monsters.txt parse time, mapping both to and from the single snapshot field in EntitySnapshots.cpp.
+  - Why: The field is shared by summoners and exploders and touches Monsters.cpp parsing, snapshots, Actor.cpp and Character.cpp, so it is a multi-file change even though behavior stays the same.
+  - Tags: none · cross-file · group field-3c-split
+- [ ] `src/Engine/Objects/Actor.cpp:2601` (captainurist): this check makes no sense, it fails only for monsters that are: in pain && non-friendly && recovering && far from target && don't have missile attack. Seriously?
+  - Fix: Check the condition against mm7.EXE, then either simplify it to its real meaning (it is false only for a hostile, recovered, in-range InPain monster with a missile attack) or fix the transcription.
+  - Why: The comment's own reading of the condition is wrong, and any real change alters when in-pain monsters act, which desyncs traces.
+  - Tags: behavior · exe-research, retrace
+- [ ] `src/Engine/Objects/Actor.cpp:3018`: should be changed to GetActual* equivalents?
+  - Fix: Check mm7.EXE for base or actual Blaster skill here, and if actual, switch to getActualSkillValue(SKILL_BLASTER) so the Squire NPC bonus counts toward Master blaster hit chance.
+  - Why: Blaster gets +2 from a hired Squire, so the switch changes hit rolls and needs vanilla confirmation plus a test.
+  - Tags: behavior · exe-research, game-test · group get-skill-value-audit
+- [ ] `src/Engine/Objects/Actor.cpp:4273` (captainurist): MONSTER_ANGEL_A is monster #1, why do we even need this check?
+  - Fix: Scan MM6, MM7 and MM8 map encounter names for ones missing from monsters.txt, then replace the Angel fallback with an error log and skipping the spawn, since monsterDesc is already looked up with the failed id above.
+  - Why: The fallback only guards infos[MONSTER_INVALID], and whether any shipped map hits it needs a data scan.
+  - Tags: behavior · data-scan
+- [ ] `src/Engine/Objects/Actor.cpp:4292` (pskelton): We calculate a new position for the monster, but we never use it.
+  - Fix: Check whether mm7.EXE spawns at the offset position, and if so assign newPos to pMonster->pos when the floor checks pass.
+  - Why: Using the offset moves every spawned monster, which desyncs most traces with spawn points.
+  - Tags: behavior · exe-research, retrace · group spawn-offset
+- [ ] `src/Engine/Objects/Actor.cpp:4394`: using absolute Z here is BS, it's used as speed in ItemDamageFromActor
+  - Fix: Build the knockback vector from distanceVec.z (or 0) instead of the target's absolute pos.z, here and in the melee branch above.
+  - Why: Changes knockback direction for every AoE hit, so traces with knockback will desync.
+  - Tags: behavior · retrace, game-test
+- [ ] `src/Engine/Objects/Actor.h:268` (captainurist): wrap pActors and this variable into an ActorList class.
+  - Fix: Add an ActorList class holding the deque and the reuse scan position, with AllocateActor as a member and a deque-like interface so the 621 pActors uses compile unchanged.
+  - Why: No behavior change, but it changes a global used in 27 files and the reset sites in Engine.cpp and CompositeSnapshots.cpp.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Objects/Character.cpp:675` (Nik-RE-dev): is check for boots correct?
+  - Fix: Check mm7.EXE CanRepair (0x491151), and if the Alchemist branch starts after boots, change it to item.type() > ITEM_TYPE_BOOTS, matching npcprof.txt's "any broken magic item unless armor or weapon".
+  - Why: MM7 npcprof.txt excludes armor from the Alchemist, but the exact vanilla bound must come from the exe.
+  - Tags: behavior · exe-research
+- [ ] `src/Engine/Objects/Character.cpp:1160` (captainurist): these are some weird casts to CharacterAttributeType
+  - Fix: Compare against DAMAGE_MIND, DAMAGE_BODY and DAMAGE_SPIRIT once mm7.EXE 0x48D4B3 confirms which damage types liches ignore.
+  - Why: The casts compare DamageType 0..12 with attributes 14, 15 and 33, so the lich immunity never fires today, and fixing it makes liches immune to whole schools, which needs vanilla confirmation and a test.
+  - Tags: behavior · exe-research, game-test · group lich-immunity
+- [ ] `src/Engine/Objects/Character.cpp:1164` (_): determine if spirit resistance should be handled by body res. modifier
+  - Fix: Decide the spirit case while fixing the lich immunity check above, from the same exe reading.
+  - Why: Same dead condition as the line above, so it can only be settled together with it.
+  - Tags: behavior · exe-research, game-test · group lich-immunity
+- [ ] `src/Engine/Objects/Character.cpp:2231` (_): would be nice to move these into separate functions
+  - Fix: Split the second switch of GetItemsBonus into helpers per attribute group (ranged, melee damage, attack, enchantment sums) and dispatch to them.
+  - Why: A 240-line function to carve up with no single obvious split, though nothing changes behavior.
+  - Tags: none
+- [ ] `src/Engine/Objects/Character.cpp:3128` (Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents) In MM7 these item IDs are invalid (plus index 161 used twice which is wrong)
+  - Fix: Either delete the dead 161/162 branches, or read MM6.exe to map herbs 160-162 to their effects and gate them on MM6 data.
+  - Why: In MM7 items 161-162 are null placeholders, so the branches are dead, while in MM6 160-162 are Poppysnaps, Phirna Root and Widoweeps Berries of type Herb, so keeping MM6 parity needs exe research.
+  - Tags: behavior · exe-research, data-scan
+- [ ] `src/Engine/Objects/Character.cpp:3420` (Nik-RE-dev): spell scroll is removed before actual casting and will be consumed even if casting is canceled.
+  - Fix: Keep the scroll in hand until castSpell commits the targeted spell, and return it when targeting is canceled.
+  - Why: Touches the use-item path and the cast queue in CastSpellInfo.cpp, and vanilla behavior should be confirmed first.
+  - Tags: behavior · cross-file, game-test, exe-research
+- [ ] `src/Engine/Objects/Character.cpp:3729` (pskelton): check - should this be able to forget a skill '0' or min of '1'
+  - Fix: Read mm7.EXE's Subtract on skill variables and match its floor (0 or 1) in SubtractSkillByEvent.
+  - Why: No shipped script subtracts skills, so only the exe can settle the intended floor.
+  - Tags: behavior · exe-research · group skill-by-event
+- [ ] `src/Engine/Objects/Character.cpp:3730` (pskelton): check - should this modify mastery as well
+  - Fix: Read mm7.EXE's Subtract on skill variables and match its mastery handling in SubtractSkillByEvent.
+  - Why: Same exe question as the line above, and only mods can trigger it.
+  - Tags: behavior · exe-research · group skill-by-event
+- [ ] `src/Engine/Objects/Character.cpp:4364` (captainurist): target_pid is ignored here - the arrow re-resolves its target in castSpell() with a different fallback, so it can fly at a different actor than the one checked above.
+  - Fix: Pass target_pid as the target argument of pushSpellOrRangedAttack for SPELL_BOW_ARROW so castSpell aims at the actor the attack code chose.
+  - Why: The plumbing exists, but the arrow can change targets in recorded traces and needs a test with two actors.
+  - Tags: behavior · cross-file, game-test, retrace
+- [ ] `src/Engine/Objects/Character.h:327` (captainurist): check all usages, most should be using getActualSkillValue.
+  - Fix: Audit the 22 getSkillValue calls, keep the ones that want the trained level (training, display, mastery checks) and switch the combat ones after checking mm7.EXE.
+  - Why: Each switch adds NPC and item bonuses to a formula, which changes gameplay and needs per-site vanilla checks.
+  - Tags: behavior · exe-research, game-test · group get-skill-value-audit
+- [ ] `src/Engine/Objects/Chest.cpp:202` (captainurist): this is a weird place to call postGenerate, and we won't call it for items that end up buried. But it's here b/c we don't want to break the traces, at least now. Redo this properly and write a small test.
+  - Fix: Call postGenerate for every chest item when the chest is generated, before placement, and add a test that a buried chest item still gets potion power or wand charges.
+  - Why: Moving postGenerate moves grng calls, so traces that open chests will desync.
+  - Tags: behavior · retrace, game-test
+- [ ] `src/Engine/Objects/CombinedSkillValue.cpp:22` (captainurist): should probably be 60, the highest level in skills_max_level.
+  - Fix: Scan monsters.txt spell skills, evt Set values and vanilla saves for levels 61-63 in MM6, MM7 and MM8, then lower the bound to 60 if none exist.
+  - Why: Tightening the assert can crash loading any data or save with a level above 60.
+  - Tags: behavior · data-scan
+- [ ] `src/Engine/Objects/Decoration.cpp:388` (captainurist): find out what the last byte is held back for, then name this bound.
+  - Fix: Find what mm7.EXE stores in decorVars[124] (map vars at 0x5E4C90), then name the 124 bound in Indoor.cpp and Outdoor.cpp after it.
+  - Why: Pure exe research, the code change after it is a constant.
+  - Tags: none · exe-research
+- [ ] `src/Engine/Objects/Item.cpp:158` (captainurist): can drop potionPower?
+  - Fix: Drop potionPower from the condition once potions are shown never to carry standardEnchantmentStrength, since they then fall through to the base value either way.
+  - Why: Snapshots load standardEnchantmentStrength raw for potions, so the no-change claim needs a scan of shipped map items and vanilla saves.
+  - Tags: behavior · data-scan
+- [ ] `src/Engine/Objects/Item.cpp:735` (captainurist): change to 2d4+2.
+  - Fix: Check the monster potion power roll in mm7.EXE, and if 2d4+2 was intended switch to grng->randomDice(2, 4) + 2.
+  - Why: Changes the value range and the number of grng calls, so traces with monster drops desync.
+  - Tags: behavior · exe-research, retrace
+- [ ] `src/Engine/Objects/ItemEnumFunctions.h:310` (captainurist): Values 1-19 are supposedly mapped to ItemType, but are not used in MM7. Figure out if this is an MM6 remnant, if not then just drop.
+  - Fix: Scan MM6 and MM8 map and monster data for random item types 1-19, and if unused, drop the default branch's fallback return.
+  - Why: Needs a three-game data scan before the fallback can go.
+  - Tags: none · data-scan, exe-research
+- [ ] `src/Engine/Objects/Monsters.cpp:105` (captainurist): "Ener" should map to DAMAGE_ENERGY but the original parser only inspected the first letter, so it collided with "Earth". Preserving the buggy mapping so existing trace tests still pass; fix-and-retrace separately.
+  - Fix: Map "Ener" to DAMAGE_ENERGY in ParseAttackType, add a game test that a robot or Ultra Dragon hit ignores earth resistance, and retrace the traces that desync.
+  - Why: 11 MM7 monsters (Hydra C, Mage C, Robots, Blaster Guys, Ultra Dragons) use Ener for both attacks, so the fix changes damage rolls and resistance checks and needs retraces.
+  - Tags: behavior · retrace, game-test
+- [ ] `src/Engine/Objects/Monsters.cpp:146` (captainurist): this is broken, we get "FireAr" for flaming arrow here.
+  - Fix: Accept "FireAr" as MONSTER_PROJECTILE_FLAMING_ARROW in ParseMissleAttackType after confirming what mm7.exe does with it, then test that an archer's second attack is a flaming arrow and retrace.
+  - Why: Archer A/B/C attack2 cells are "FireAr" (10-15% chance) and currently parse to no missile, so the fix turns a melee fire hit into a projectile and changes traces.
+  - Tags: behavior · exe-research, retrace, game-test
+- [ ] `src/Engine/Objects/Monsters.cpp:441` (captainurist): makes no sense.
+  - Fix: Parse the explosion damage type from props[2] ("light", "fire", "earth" in MM7 data) instead of ParseAttackType(props[0]), which always yields DAMAGE_PHYSICAL for "explode".
+  - Why: MM7 Light Elementals, Gogs and Golems carry "explode,NdM,<type>" cells, so fixing this changes death-explosion damage type and resistance rolls, and vanilla's own behavior needs checking first.
+  - Tags: behavior · exe-research, game-test, retrace · group field-3c
+- [ ] `src/Engine/Objects/SpriteObject.cpp:51` (pskelton): refactor this so check isnt needed. To prevent memory corruption this function should never be called for any item in pSpriteObjects
+  - Fix: Make SpriteObject::Create a static or free function that takes the prototype by value and returns the new slot, then update the ~55 call sites.
+  - Why: No behavior change, but the API change touches CastSpellInfo, Actor, Character, Indoor, Chest, Party and Engine call sites.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Objects/SpriteObject.cpp:124` (captainurist): TBH this makes no sense, investigate
+  - Fix: Check how mm7.exe builds the trail particle colour and port it, likely a 32-bit value misread as Color(r, g, 0, 0).
+  - Why: The intended colour can only be recovered from the original executable, and the fix changes visuals.
+  - Tags: behavior · exe-research · group particle-colour-format
+- [ ] `src/Engine/Objects/SpriteObject.cpp:131` (captainurist): TBH this makes no sense, investigate
+  - Fix: Same as the line trail particle, recover the vanilla colour for the bitmap trail particle.
+  - Why: Same research as the line above.
+  - Tags: behavior · exe-research · group particle-colour-format
+- [ ] `src/Engine/Objects/SpriteObject.cpp:215` (pskelton): move to collisions
+  - Fix: Extract the outdoor sprite collision loop into a Collisions.cpp function shared in style with the party and actor ones.
+  - Why: A behavior-preserving move of a 100-line loop across files that any slip would desync traces.
+  - Tags: none · cross-file · group sprite-collisions-move
+- [ ] `src/Engine/Objects/SpriteObject.cpp:235`: why pActors.size() - 1? Should just check for .size()
+  - Fix: Change the bound to actorId < pActors.size() so the last actor's projectiles collide with hostile actors outdoors, and add a game test with two hostile actors.
+  - Why: The obvious fix changes outdoor actor-vs-actor projectile collisions, so traces may desync and the test needs actors fighting each other.
+  - Tags: behavior · game-test, retrace
+- [ ] `src/Engine/Objects/SpriteObject.cpp:242` (captainurist): projectiles can fly right through small actors - an ice bolt aimed at a peasant ~250 units away missed it and hit a titan further along the flight path.
+  - Fix: Find why outdoor projectile collision misses small actors (outdoors CollideWithActor gets radius 0 while indoors passes toHitRadius) and fix it with a game test that reproduces the ice bolt miss.
+  - Why: Root cause is unconfirmed and any collision change will desync traces.
+  - Tags: behavior · game-test, retrace
+- [ ] `src/Engine/Objects/SpriteObject.cpp:353` (pskelton): move to Collisions
+  - Fix: Extract the indoor sprite collision loop into Collisions.cpp alongside the outdoor one.
+  - Why: Same move as the outdoor TODO, behavior-preserving but large and trace-sensitive.
+  - Tags: none · cross-file · group sprite-collisions-move
+- [ ] `src/Engine/Objects/SpriteObject.cpp:481` (Nik-RE-dev): is this correct?
+  - Fix: Compare the floor-contact branch of 0x47136C in mm7.exe with the port, then either keep the jump back into the collision loop or fix it.
+  - Why: Whether a sliding object should re-enter collision handling can only be answered against the original executable.
+  - Tags: behavior · exe-research · group blv-sprite-goto
+- [ ] `src/Engine/Party.cpp:243` (_): check if this condition really should be here. it is equal to the original source but still seems kind of weird
+  - Fix: Check 0x49370F in mm7.exe for 0- vs 1-based indexing, and if `i > 0` is a port artifact drop it so character 0 can be picked in the round-robin.
+  - Why: Changing which character becomes active alters input-driven traces and needs vanilla confirmation first.
+  - Tags: behavior · exe-research, retrace
+- [ ] `src/Engine/Party.cpp:660` (captainurist): We overwrite the random timing from the PORTRAIT_NORMAL branch here. Doesn't seem intentional!
+  - Fix: Check vanilla's portrait update, and if the overwrite is a port bug apply the animation duration only to the non-normal expressions.
+  - Why: Changes portrait animation timing, which is taped by some tests, and the intended vanilla behavior is unverified.
+  - Tags: behavior · exe-research
+- [ ] `src/Engine/Party.h:303` (captainurist): #time replace with GetCurrentCivilTime().
+  - Fix: Replace the cached uCurrentYear..uCurrentTimeSecond fields with pParty->GetPlayingTime().toCivilTime() at the ~40 readers and keep writing them only in the snapshot.
+  - Why: The cache is refreshed only at specific points (Engine.cpp, Party.cpp:760, a hard-coded hour 9), so reading live time can shift behavior and traces across ~15 files.
+  - Tags: behavior · cross-file, retrace
+- [ ] `src/Engine/PartyPlacement.h:22` (captainurist): pitch is assigned even when yaw is -1, so those teleporters do level the view. Every shipped MoveToMap record carries pitch 0, so the data can't tell us whether -1 was meant to keep both angles. Investigate.
+  - Fix: Check how mm7.exe's MoveToMap handles yaw -1 and pitch, then either keep the pitch too or document that it levels the view.
+  - Why: The data cannot answer it (per the comment), so it needs the original executable.
+  - Tags: behavior · exe-research, game-test
+- [ ] `src/Engine/PriceCalculator.cpp:84` (Nik-RE-dev): blaster price is 0 and we can sell it for 1 gold because of the code below, but this is probably not how it should work
+  - Fix: Check whether vanilla lets shops buy zero-value items, and if not refuse the sale (or sell for 0) with a game test at a weaponsmith.
+  - Why: The right behavior depends on vanilla shop rules for zero-value items, which need research.
+  - Tags: behavior · exe-research, game-test
+- [ ] `src/Engine/Resources/ResourceManager.cpp:53` (captainurist): move the edge blending and the PCX color keying into Library/Image. Sprites and generated tiles will need them too.
+  - Fix: Move processTransparentPixel and the PCX colour-key loop into Library/Image helpers and call them from ResourceManager.
+  - Why: A layering move across library and engine with API choices, no behavior change.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Snapshots/CompositeSnapshots.cpp:112` (captainurist): just use Newell's method for everything & retrace.
+  - Fix: Compute every face normal with Newell's sum, drop the first-edge-pair path, and retrace the traces that desync.
+  - Why: The code change is small but changes collision normals for all maps, so it needs a retrace round.
+  - Tags: behavior · retrace
+- [ ] `src/Engine/Snapshots/EntitySnapshots.cpp:487` (captainurist): Do this properly for every single enum in this file.
+  - Fix: Add a validating reconstruct helper for enums (range or allXxx() check with a fallback) and use it for every enum cast in EntitySnapshots.cpp.
+  - Why: Dozens of enums each need a valid set and a fallback value, and the fallback policy for bad saves needs agreeing on.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Engine/Snapshots/EntitySnapshots.h:143` (captainurist): 2 bytes in MM6?
+  - Fix: Scan MM6 dsft.bin flag words and check MM6.exe's SFT reader to see whether the upper 16 bits are a separate field, then document or split it.
+  - Why: Needs MM6 data and executable research to answer.
+  - Tags: none · data-scan, exe-research
+- [ ] `src/Engine/Snapshots/EntitySnapshots.h:868` (captainurist): I feel this was supposed to be named numConvexFaces?
+  - Fix: Check MMExtension's BLV sector struct and the executable for how this count is used, then rename it if the evidence agrees.
+  - Why: The field is always 0 in MM7, so the name can only come from external research.
+  - Tags: none · exe-research
+- [ ] `src/Engine/Snapshots/EntitySnapshots.h:926` (captainurist): What is this? Could be minimum shade?
+  - Fix: Look up shadeType in mm7.exe's outdoor face lighting code (or MMExtension) and name or document it.
+  - Why: The field is unused by OE, so its meaning needs executable research.
+  - Tags: none · exe-research, data-scan
+- [ ] `src/Engine/SpellFxRenderer.cpp:634` (Nik-RE-dev): check colour format
+  - Fix: Check how vanilla builds the random sparkle colour (and whether alpha is meant to be random) and port it.
+  - Why: The random colour has random alpha, and the intended format can only be confirmed against the executable.
+  - Tags: behavior · exe-research · group particle-colour-format
+- [ ] `src/Engine/Spells/CastSpellInfo.cpp:213` (Nik-RE-dev): does scrolls must fail?
+  - Fix: Check whether vanilla lets a cursed character's scroll fail, and if so drop the overrideSkillValue exemption for scrolls with a game test.
+  - Why: Depends on unverified vanilla behavior and touches a grng call.
+  - Tags: behavior · exe-research, game-test
+- [ ] `src/Engine/Spells/CastSpellInfo.cpp:638`: spell_id different?
+  - Fix: Check mm7.exe for the uSpellID that Shrinking Ray's projectile carries, and if SPELL_FIRE_PROTECTION_FROM_FIRE is a port error set it to SPELL_DARK_SHRINKING_RAY with a sound-tape game test.
+  - Why: The sprite's uSpellID picks the impact sound, so the fix changes what players hear and needs vanilla confirmation.
+  - Tags: behavior · exe-research, game-test
+- [ ] `src/Engine/Spells/CastSpellInfo.cpp:1970`: is this correct? Spell description says that spell effect is infinite.
+  - Fix: Check the GM Berserk duration in mm7.exe and decide whether to follow it or the spell text (Charm GM uses a year as "infinite").
+  - Why: Needs vanilla research plus a call on matching the description.
+  - Tags: behavior · exe-research, maintainer-decision, game-test
+- [ ] `src/Engine/Spells/CastSpellInfo.cpp:2729` (captainurist): reimplement this in a saner way.
+  - Fix: Give Dark Sacrifice an explicit hireling target (index into pParty->pHirelings or an NPC id) set by TargetedSpellUI_Hirelings instead of scroll position plus targetCharacterIndex through FlatHirelings.
+  - Why: The hireling targeting is spread across the targeting UI, FlatHirelings and the spell, and the replacement representation needs choosing.
+  - Tags: none · cross-file, maintainer-decision · group spell-target-hireling
+- [ ] `src/Engine/Spells/CastSpellInfo.cpp:3145` (Nik-RE-dev): need to get rid of uPlayerID_2 and use pid with OBJECT_Character and something else for hirelings.
+  - Fix: Replace targetCharacterIndex with a Pid target for characters plus a separate hireling target, and update the targeting UIs and every castSpell case that reads it.
+  - Why: targetCharacterIndex is read by dozens of spell cases and the hireling encoding is undecided.
+  - Tags: none · cross-file, maintainer-decision · group spell-target-hireling
+- [ ] `src/Engine/Spells/CastSpellInfo.cpp:3147` (Nik-RE-dev): why recovery time is set here?
+  - Fix: Check mm7.exe's target-picked handler, and if the 300-tick recovery is not vanilla remove it, otherwise document why it is there.
+  - Why: Removing it can change recovery timing between target pick and cast, which affects traces.
+  - Tags: behavior · exe-research, retrace
+- [ ] `src/Engine/Spells/SpellEnumFunctions.h:58` (captainurist): I think we can drop most usages of this function.
+  - Fix: Key the spellbook texture arrays and buttons in UISpellbook.cpp by SpellId instead of school-local index, keeping one use for the icon position lookup.
+  - Why: The four callers sit in UISpellbook.cpp and EngineController, and the spell button names they build are what EngineController::castSpell presses in game tests.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Spells/Spells.cpp:333` (captainurist): Originally the array was two elements shorter, last two zeros are my addition. Can we drop elements for non-regular spells?
+  - Fix: Check whether sound ids 1 and 2 (bow arrow cast/impact) exist in MM6/MM7/MM8 sound tables, and if not shrink the table to SPELL_FIRST_REGULAR..SPELL_LAST_REGULAR with playSpellSound returning early for non-regular spells.
+  - Why: SpriteObject impact code calls playSpellSound with SPELL_BOW_ARROW and SPELL_BLASTER_PROJECTILE, so dropping entries changes what plays unless the data shows those ids are silent.
+  - Tags: behavior · data-scan, game-test · group spell-sound-ids
+- [ ] `src/Engine/Spells/Spells.cpp:847` (captainurist): wtf? Looks like a quick hack for some bug.
+  - Fix: Check whether vanilla armageddon processing has the >417 tick reset. If it is a vanilla save-corruption guard document it, otherwise move the clamp to save loading or drop it.
+  - Why: armageddon_timer is only ever set to 256 (CastSpellInfo.cpp:2830) and counts down, so the branch only fires on odd save data and explaining it needs the original executable.
+  - Tags: behavior · exe-research · group armageddon
+- [ ] `src/Engine/Spells/Spells.cpp:857` (pskelton): ignore if gameTimer->uTimeElapsed is zero?
+  - Fix: Make the armageddon push frame-rate independent (decay armageddonForceCount by elapsed time instead of per call), together with the Outdoor.cpp:1650 velocity TODO.
+  - Why: The counter gates per-frame random velocity pushes in Outdoor.cpp, so any change to when it ticks alters RNG calls and desyncs traces.
+  - Tags: behavior · retrace, game-test · group armageddon
+- [ ] `src/Engine/Tables/AutonoteTable.cpp:32` (captainurist): We have "0" in autonote texts, and it gets shown. Find out what it was supposed to be.
+  - Fix: List the autonote ids whose text is "0" in MM6/MM7/MM8 autonote.txt and check whether any evt script awards them, then drop the TODO or document them as unused placeholders.
+  - Why: The "gets shown" half is already handled by the line below mapping "0" to empty, but what those entries were meant to be is a data question across three games.
+  - Tags: none · data-scan
+- [ ] `src/Engine/Tables/DecorationTable.h:22` (captainurist): IndexedArray.
+  - Fix: Teach the decorations codegen to emit DECORATION_FIRST/DECORATION_LAST, switch decorations to IndexedArray<DecorationData, ...>, size-check ddeclist.bin at load like MonsterList, and update CodeGen.cpp and DecorationTable.cpp loops.
+  - Why: DecorationId is autogenerated without bounds and the table is loaded with a variable size, so this touches codegen, loading and snapshots, and MM6/MM8 decoration counts differ.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Tables/HouseTable.cpp:78` (captainurist): Is this right and not Merc Guild (18)?
+  - Fix: Check which MM6 houses are typed "Mercenary Guild" and how MM6.exe dispatches them, then map the string to the right HouseType.
+  - Why: MM6-only data, and the right mapping depends on MM6 executable behavior, which has not been checked.
+  - Tags: behavior · data-scan, exe-research · group mm6-houses
+- [ ] `src/Engine/Tables/ItemTable.cpp:175` (captainurist): #unicode this is not ascii
+  - Fix: Scan items.txt, stditems.txt and spcitems.txt in the shipped localizations to see if exact comparison suffices, otherwise add a Unicode case-insensitive compare and use it here.
+  - Why: Whether case folding is needed depends on localized data, and the codebase has no Unicode case-folding utility yet.
+  - Tags: behavior · data-scan · group unicode-item-suffix
+- [ ] `src/Engine/Tables/ItemTable.cpp:182` (captainurist): #unicode this is not ascii
+  - Fix: Same as line 175, for the special enchantment suffix/prefix match.
+  - Why: Whether case folding is needed depends on localized data, and the codebase has no Unicode case-folding utility yet.
+  - Tags: behavior · data-scan · group unicode-item-suffix
+- [ ] `src/Engine/Tables/MapTable.cpp:102` (captainurist): GUIWindow_IndoorEntryExit checks the result against MAP_INVALID, so this assert or that check is wrong.
+  - Fix: Scan MM6/MM7/MM8 evt MoveToMap targets against mapstats.txt, then either drop the MAP_INVALID branch in UITransition.cpp or drop the assert and keep the fallback.
+  - Why: Which side is wrong depends on whether any shipped script names a map missing from mapstats, which has not been checked.
+  - Tags: behavior · data-scan
+- [ ] `src/Engine/Tables/NPCTable.cpp:287` (captainurist): Caching in kinda wrong? Revisit when working on #mm6. See "O Ho! %13! Er, %13. I think. Whatever..."
+  - Fix: Check how MM6 expands %13 and whether the cache should live only for one string expansion instead of globally per first letter, then scope it accordingly.
+  - Why: Deferred to #mm6 by the TODO itself and depends on MM6 executable behavior.
+  - Tags: behavior · exe-research
+- [ ] `src/Engine/mm7_data.cpp:231` (captainurist): Something's off here. PORTRAIT_TALK is a special animated portrait that's played back for the length of the speech sound.
+  - Fix: Compare the SPEECH_ID_ITEM_WEAK row with the vanilla portrait-variant table in mm7.exe and fix or document the PORTRAIT_TALK entry.
+  - Why: Whether the row is a decompile error or vanilla data needs the original executable.
+  - Tags: behavior · exe-research
+- [ ] `src/Engine/mm7_data.h:48` (captainurist): face ids index this table as bare ints, 20/21 are the Lich faces and 23/24 the zombie ones. Give them an enum, then use it for uCurrentFace, uPrevFace and the voice ids that mirror them.
+  - Fix: Add a CharacterPortrait-style enum for the 25 faces, type pPlayerPortraitsNames by it, and convert uCurrentFace, uPrevFace and the voice ids in Character, Party, UICharacter, UIPartyCreation, EvtVariables and the snapshots.
+  - Why: No behavior change, but about 110 uses across 11 files including save snapshots and evt variables.
+  - Tags: none · cross-file
+- [ ] `src/Engine/mm7text_ru.cpp:810` (captainurist): this is sus!
+  - Fix: Check the Buka DLL and the Russian data for names that start with a special name prefix, then either keep appending the tail with a comment or match whole names only.
+  - Why: Whether prefix matching plus tail append is what the DLL did needs the DLL and the Russian localization data.
+  - Tags: behavior · exe-research, data-scan · group ru-names
+- [ ] `src/GUI/GUIEnums.h:244` (captainurist): check against this: https://github.com/GrayFace/MMExtension/blob/4d6600f164315f38157591d7f0307a86594c22ef/Scripts/Core/ConstAndBits.lua#L875
+  - Fix: Compare ScreenType values with MMExtension ConstAndBits.lua and rename the placeholder SCREEN_6/20/24/19/1B/63/64/67 entries.
+  - Why: Renames only, but it needs external reference research and care where OE has repurposed values.
+  - Tags: none
+- [ ] `src/GUI/GUIFont.cpp:309` (captainurist): this return is very sus.
+  - Fix: Check vanilla FitTextInAWindow handling of \r, then either document that right-justified text is never wrapped or wrap it properly, and drop the always-false return_on_carriage parameter.
+  - Why: No caller passes return_on_carriage=true so every \r string returns unwrapped, and whether that matches vanilla needs the executable.
+  - Tags: behavior · exe-research
+- [ ] `src/GUI/GUIWindow.cpp:156` (captainurist): Sus. Comparing height to width?
+  - Fix: Compare frameRect.h to the present height so hotkey lookup stops at a full-screen window, after checking vanilla GUI_HandleHotkey.
+  - Why: The condition can never be true today, so fixing it makes full-screen windows block hotkeys of windows below, a behavior change that needs a test.
+  - Tags: behavior · exe-research, game-test
+- [ ] `src/GUI/GUIWindow.cpp:755` (captainurist): ^ and what about night?
+  - Fix: Check vanilla BuildDialogueString %05 handling, if it also maps night to evening drop the TODO, otherwise add the night branch.
+  - Why: Depends on vanilla behavior, and the only night string (LSTR_NIGHT) is capitalized for a different context.
+  - Tags: behavior · exe-research
+- [ ] `src/GUI/UI/Books/LloydsBook.cpp:190` (Nik-RE-dev): need separate function for teleportation to other maps
+  - Fix: Add one helper for "teleport the party to a map position" used by Lloyd's Beacon and Town Portal, reconciling their differences (autoSave placement, onMapLeave, ENGINE_SKIP_NEXT_WORLD_UPDATE, Actor::InitializeActors) with startMapTransition.
+  - Why: The two paths differ in autosave timing and actor initialization, so unifying them changes behavior and needs game tests for both spells and possibly retraces.
+  - Tags: behavior · game-test, cross-file · group map-teleport
+- [ ] `src/GUI/UI/Books/MapBook.cpp:152` (captainurist): this needs to be merged with GameUI_DrawMinimap
+  - Fix: Factor the shared outdoor fog-of-war sampling and indoor outline drawing into one routine parameterized by rect and zoom, used by the map book and the minimap.
+  - Why: Two large drawing functions with different scaling code, merging them needs screenshot comparison to prove nothing moved.
+  - Tags: behavior · cross-file · group minimap
+- [ ] `src/GUI/UI/Books/MapBook.cpp:187` (pskelton): stretch texture dont scale it
+  - Fix: Build the fog-of-war image at minimap texture resolution and let the renderer stretch it to the book rect instead of nearest-neighbour scaling on the CPU.
+  - Why: The per-pixel loop mixes scaling with fog masking, so the rewrite changes the rendered output and needs a visual check.
+  - Tags: behavior · group minimap
+- [ ] `src/GUI/UI/Books/TownPortalBook.cpp:155` (Nik-RE-dev): need separate function for teleportation to other maps
+  - Fix: Add one helper for "teleport the party to a map position" used by Lloyd's Beacon and Town Portal, reconciling their differences (autoSave placement, onMapLeave, ENGINE_SKIP_NEXT_WORLD_UPDATE, Actor::InitializeActors) with startMapTransition.
+  - Why: The two paths differ in autosave timing and actor initialization, so unifying them changes behavior and needs game tests for both spells and possibly retraces.
+  - Tags: behavior · game-test, cross-file · group map-teleport
+- [ ] `src/GUI/UI/Houses/MagicGuild.cpp:149` (pskelton): Extract common item picking code
+  - Fix: Factor the per-shop "item under cursor" hit test and the phrase/price text box into one helper on GUIWindow_House taking the shop layout, and call it from every wares/sell/identify/repair dialogue and houseScreenClick.
+  - Why: No behavior change intended, but the weapon, armor, magic and guild shops use different shelf geometries, so it is a multi-function refactor that needs the existing shop game tests plus a visual check.
+  - Tags: none · cross-file · group shop-item-picking
+- [ ] `src/GUI/UI/Houses/Shops.cpp:273` (pskelton): extract common code around shop item picking
+  - Fix: Factor the per-shop "item under cursor" hit test and the phrase/price text box into one helper on GUIWindow_House taking the shop layout, and call it from every wares/sell/identify/repair dialogue and houseScreenClick.
+  - Why: No behavior change intended, but the weapon, armor, magic and guild shops use different shelf geometries, so it is a multi-function refactor that needs the existing shop game tests plus a visual check.
+  - Tags: none · cross-file · group shop-item-picking
+- [ ] `src/GUI/UI/Houses/Shops.cpp:300` (pskelton): extract common code around shop item picking
+  - Fix: Factor the per-shop "item under cursor" hit test and the phrase/price text box into one helper on GUIWindow_House taking the shop layout, and call it from every wares/sell/identify/repair dialogue and houseScreenClick.
+  - Why: No behavior change intended, but the weapon, armor, magic and guild shops use different shelf geometries, so it is a multi-function refactor that needs the existing shop game tests plus a visual check.
+  - Tags: none · cross-file · group shop-item-picking
+- [ ] `src/GUI/UI/Houses/Shops.cpp:334` (pskelton): extract common code around shop item picking
+  - Fix: Factor the per-shop "item under cursor" hit test and the phrase/price text box into one helper on GUIWindow_House taking the shop layout, and call it from every wares/sell/identify/repair dialogue and houseScreenClick.
+  - Why: No behavior change intended, but the weapon, armor, magic and guild shops use different shelf geometries, so it is a multi-function refactor that needs the existing shop game tests plus a visual check.
+  - Tags: none · cross-file · group shop-item-picking
+- [ ] `src/GUI/UI/Houses/Shops.cpp:366` (pskelton): extract common code around shop item picking
+  - Fix: Factor the per-shop "item under cursor" hit test and the phrase/price text box into one helper on GUIWindow_House taking the shop layout, and call it from every wares/sell/identify/repair dialogue and houseScreenClick.
+  - Why: No behavior change intended, but the weapon, armor, magic and guild shops use different shelf geometries, so it is a multi-function refactor that needs the existing shop game tests plus a visual check.
+  - Tags: none · cross-file · group shop-item-picking
+- [ ] `src/GUI/UI/Houses/Shops.cpp:432` (pskelton): extract common code around shop item picking
+  - Fix: Factor the per-shop "item under cursor" hit test and the phrase/price text box into one helper on GUIWindow_House taking the shop layout, and call it from every wares/sell/identify/repair dialogue and houseScreenClick.
+  - Why: No behavior change intended, but the weapon, armor, magic and guild shops use different shelf geometries, so it is a multi-function refactor that needs the existing shop game tests plus a visual check.
+  - Tags: none · cross-file · group shop-item-picking
+- [ ] `src/GUI/UI/Houses/Shops.cpp:517` (pskelton): extract common code around shop item picking
+  - Fix: Factor the per-shop "item under cursor" hit test and the phrase/price text box into one helper on GUIWindow_House taking the shop layout, and call it from every wares/sell/identify/repair dialogue and houseScreenClick.
+  - Why: No behavior change intended, but the weapon, armor, magic and guild shops use different shelf geometries, so it is a multi-function refactor that needs the existing shop game tests plus a visual check.
+  - Tags: none · cross-file · group shop-item-picking
+- [ ] `src/GUI/UI/Houses/Shops.cpp:857` (pskelton): extract common code around shop item picking
+  - Fix: Factor the per-shop "item under cursor" hit test and the phrase/price text box into one helper on GUIWindow_House taking the shop layout, and call it from every wares/sell/identify/repair dialogue and houseScreenClick.
+  - Why: No behavior change intended, but the weapon, armor, magic and guild shops use different shelf geometries, so it is a multi-function refactor that needs the existing shop game tests plus a visual check.
+  - Tags: none · cross-file · group shop-item-picking
+- [ ] `src/GUI/UI/Houses/Tavern.cpp:139` (pskelton): check this behaviour
+  - Fix: Find out in mm7.exe whether vanilla auto-selects the first character that can act when a house or guild dialogue opens with no active character, then either keep the call and drop the TODO or replace it with proper no-active-character handling.
+  - Why: Reachable when every character is in recovery, and the answer depends on vanilla behavior that has not been checked, so it needs exe research and a game test.
+  - Tags: behavior · exe-research, game-test · group house-no-active-char
+- [ ] `src/GUI/UI/Houses/Temple.cpp:103` (pskelton): check this behaviour
+  - Fix: Find out in mm7.exe whether vanilla auto-selects the first character that can act when a house or guild dialogue opens with no active character, then either keep the call and drop the TODO or replace it with proper no-active-character handling.
+  - Why: Reachable when every character is in recovery, and the answer depends on vanilla behavior that has not been checked, so it needs exe research and a game test.
+  - Tags: behavior · exe-research, game-test · group house-no-active-char
+- [ ] `src/GUI/UI/Houses/TownHall.cpp:73` (Nik-RE-dev): game resources does not contain such sounds for town halls
+  - Fix: Confirm in the MM6/MM7/MM8 room sound tables that town halls have no not-enough-gold sound and whether vanilla plays one here, then drop the call or document the silent lookup.
+  - Why: Rests on an unverified claim about game data, and removing the call changes the sound tape.
+  - Tags: behavior · data-scan, exe-research
+- [ ] `src/GUI/UI/Houses/Training.cpp:115` (pskelton): check this behaviour
+  - Fix: Find out in mm7.exe whether vanilla auto-selects the first character that can act when a house or guild dialogue opens with no active character, then either keep the call and drop the TODO or replace it with proper no-active-character handling.
+  - Why: Reachable when every character is in recovery, and the answer depends on vanilla behavior that has not been checked, so it needs exe research and a game test.
+  - Tags: behavior · exe-research, game-test · group house-no-active-char
+- [ ] `src/GUI/UI/NPCTopics.cpp:277` (pskelton): This doesnt work properly and we dont want draw calls here
+  - Fix: Drop the inline scene render and Present from prepareArenaFight and show the "please wait" panel through the normal frame loop.
+  - Why: The mid-handler Present draws a frame, and removing it shifts frame timing, which can desync traces, and changes what the player sees.
+  - Tags: behavior · game-test, retrace
+- [ ] `src/GUI/UI/NPCTopics.cpp:370` (Nik-RE-dev): this code is walking only through inventory, but item was added to hand, so it will not bind new item if it was acquired rather this code will bind jars that already present in inventory to liches that currently do not have binded jars
+  - Fix: Bind pParty->pPickedItem (the returned jar) to the first lich without a jar instead of scanning inventories.
+  - Why: The code fix is small, but the game test has to lose a lich jar and get it back from the lost-item NPC topic, which is not a short setup.
+  - Tags: behavior · game-test
+- [ ] `src/GUI/UI/NPCTopics.cpp:406` (pskelton): check this behaviour
+  - Fix: Find out in mm7.exe whether vanilla auto-selects the first character that can act when a house or guild dialogue opens with no active character, then either keep the call and drop the TODO or replace it with proper no-active-character handling.
+  - Why: Reachable when every character is in recovery, and the answer depends on vanilla behavior that has not been checked, so it needs exe research and a game test.
+  - Tags: behavior · exe-research, game-test · group house-no-active-char
+- [ ] `src/GUI/UI/NPCTopics.cpp:729` (captainurist): #unicode
+  - Fix: Confirm every hireling record is a copy of its NPCData so names match byte for byte and switch to plain ==, or add a Unicode case-insensitive compare, and do the same in UIDialogue.cpp:341/343.
+  - Why: Needs a check that all hireling name sources (NPCData copies, pHireling1Name/2Name from saves) agree, or a case-folding utility the codebase does not have yet.
+  - Tags: behavior · cross-file · group unicode-hireling-name
+- [ ] `src/GUI/UI/NPCTopics.cpp:746` (captainurist): #unicode
+  - Fix: Confirm every hireling record is a copy of its NPCData so names match byte for byte and switch to plain ==, or add a Unicode case-insensitive compare, and do the same in UIDialogue.cpp:341/343.
+  - Why: Needs a check that all hireling name sources (NPCData copies, pHireling1Name/2Name from saves) agree, or a case-folding utility the codebase does not have yet.
+  - Tags: behavior · cross-file · group unicode-hireling-name
+- [ ] `src/GUI/UI/NPCTopics.cpp:748` (captainurist): #unicode
+  - Fix: Confirm every hireling record is a copy of its NPCData so names match byte for byte and switch to plain ==, or add a Unicode case-insensitive compare, and do the same in UIDialogue.cpp:341/343.
+  - Why: Needs a check that all hireling name sources (NPCData copies, pHireling1Name/2Name from saves) agree, or a case-folding utility the codebase does not have yet.
+  - Tags: behavior · cross-file · group unicode-hireling-name
+- [ ] `src/GUI/UI/UICharacter.cpp:971` (captainurist): need to also z-draw arms and wrists.
+  - Fix: Add equipmentHitMap entries for the suit arm and wrist textures with the armour slot index, after confirming vanilla lets you click them.
+  - Why: Changes what clicking the paperdoll picks up, depends on vanilla behavior, and needs a click test on the arm.
+  - Tags: behavior · exe-research, game-test
+- [ ] `src/GUI/UI/UICharacter.cpp:1289` (captainurist): after my changes id==0 is a valid item id
+  - Fix: Replace the overloaded id argument (inventory index or Cover_Strip bool) with an explicit flag saying when unidentified items get the green tint, matching vanilla.
+  - Why: The inventory grid passes Cover_Strip as id, so the intended rule is unclear without checking vanilla, though it only matters when show_unidentified_item is off.
+  - Tags: behavior · exe-research
+- [ ] `src/GUI/UI/UICharacter.cpp:1360` (captainurist): MM7 ships distinct dwarf helm textures that are never loaded: item091v3, item240v3, item344v3 and item344v4. And item092v3, loaded for dwarves below, is a copy of item092v1. Check whether dwarves should use the dwarf variants.
+  - Fix: Check how vanilla picks dwarf helm textures and whether the v3/v4 icons fit the dwarf paperdoll, then load them for dwarves.
+  - Why: Needs icons.lod inspection and vanilla paperdoll research, and the change is visual.
+  - Tags: behavior · data-scan, exe-research
+- [ ] `src/GUI/UI/UICredits.cpp:42` (captainurist): #time gotta be dt-based.
+  - Fix: Advance _moveY by a pixels-per-second speed times the frame dt instead of a fixed 0.25 per Update() call.
+  - Why: The scroll speed in px/s has to be chosen, which needs the vanilla credits speed, and the change alters how fast credits play at every fps.
+  - Tags: behavior · exe-research
+- [ ] `src/GUI/UI/UIDialogue.cpp:72` (Nik-RE-dev): this looks like checks for NPC that only talk if party has enough fame which is a thing only for MM8 if I remember correctly
+  - Fix: Check the vanilla dialogue code and the fame column of npcdata in MM6/MM7/MM8, then either implement the fame gate or delete the #if 0 block whose v9 result is never used.
+  - Why: The dead block computes an unused dialog type, and whether any game gates NPC talk on fame (NPCTable.h marks the field unused) is an unverified data and exe claim.
+  - Tags: behavior · exe-research, data-scan
+- [ ] `src/GUI/UI/UIDialogue.cpp:133` (Nik-RE-dev): this is for compatability. Previously when NPC can use ability, dialogue allocated 4 buttons unconditionally. Without it many test will fail because of changed buttons positions.
+  - Fix: Drop the padding DIALOGUE_NULL option and retrace the tests whose dialogue layout shifts, after checking how vanilla lays out the hireling ability option.
+  - Why: Removing the dummy button changes option count and layout, which the comment itself says breaks many recorded traces.
+  - Tags: behavior · retrace, exe-research
+- [ ] `src/GUI/UI/UIGame.cpp:1040` (pskelton): this looks duplicated extract
+  - Fix: Extract the button-hover switch shared by the window loop and the last-window check into one helper parameterized by the differences.
+  - Why: The two copies differ in three ways (label mirroring vs book labels, SKILLS handled vs assert), so a merge has to preserve each difference carefully.
+  - Tags: none
+- [ ] `src/GUI/UI/UIGame.cpp:1271` (captainurist): function-local static that owns a texture, make it a member.
+  - Fix: Remove the cached texture entirely by drawing location_minimap with a source rect (see the stretch TODO below), or give it an owner object since GameUI_DrawMinimap is a free function.
+  - Why: There is no class to hold the member, so the fix is either a new owner or the render-side rewrite that makes the cache unnecessary.
+  - Tags: none · cross-file · group minimap-rescale
+- [ ] `src/GUI/UI/UIGame.cpp:1274` (pskelton): actually check for party movement
+  - Fix: Cache party position, zoom and map and rebuild the minimap image only when one changes, or make the cache moot by stretching the texture on the GPU.
+  - Why: Tracking movement adds more function-static state that the neighbouring TODO wants gone, so it should be solved together with the minimap rewrite.
+  - Tags: none · group minimap-rescale
+- [ ] `src/GUI/UI/UIGame.cpp:1288` (pskelton): could stretch texture rather than rescale
+  - Fix: Draw location_minimap with DrawQuad2D(texture, srcRect, dstRect) instead of resampling on the CPU each frame, which needs a float source rect since 137*512/zoom is fractional.
+  - Why: The renderer only takes an integer Recti source rect, edge clamping differs from the CPU loop, and the output needs a visual check.
+  - Tags: behavior · cross-file · group minimap-rescale
+- [ ] `src/GUI/UI/UIHouses.cpp:364` (pskelton): check this behaviour
+  - Fix: Check what vanilla does when entering a magic guild with no active character (which character the membership check uses) and match it with a game test.
+  - Why: Needs vanilla research before deciding whether setActiveToFirstCanAct is right.
+  - Tags: behavior · exe-research, game-test
+- [ ] `src/GUI/UI/UIHouses.cpp:433` (Nik-RE-dev): untested until houses NPC can join the party
+  - Fix: Scan MM6/MM7/MM8 npcdata for hireable NPCs placed in houses and write a game test that hires one through this dialog, or document that none exist.
+  - Why: Testing needs a data scan to find a house NPC that can join, and then a game test through the house dialogue.
+  - Tags: behavior · data-scan, game-test
+- [ ] `src/GUI/UI/UIHouses.cpp:514` (Nik-RE-dev): can use GUIWindow_Transition
+  - Fix: Replace the hand-built house transition dialog with GUIWindow_Transition::createButtons, reconciling the 10 px button offset difference.
+  - Why: The house dungeon-entry path exists only outside MM7, so it cannot be covered by MM7 game tests, and the button positions differ from GUIWindow_Transition.
+  - Tags: behavior · cross-file
+- [ ] `src/GUI/UI/UIHouses.cpp:704` (captainurist): this is a weird access into pTransitionStrings, investigate & add docs
+  - Fix: Work out from the exe and trans.txt what trans.txt is indexed by (MapId vs transition/house id), then fix or document the lookup.
+  - Why: Needs research into trans.txt semantics in vanilla, and the path is MM6/MM8-only house transitions.
+  - Tags: behavior · exe-research, data-scan · group transition-strings
+- [ ] `src/GUI/UI/UIHouses.h:176` (captainurist): move into GUIWindow_House. Which NPC the party talks to is the house window's state.
+  - Fix: Move currentHouseNpc into GUIWindow_House and route the 30-odd users in UIHouses, Shops, MagicGuild, Game.cpp and UIGame through window_SpeakInHouse.
+  - Why: UIDialogue.cpp also sets it for street NPC dialogue with no house window, so the move spans six files and needs a home for that case too.
+  - Tags: none · cross-file
+- [ ] `src/GUI/UI/UIPartyCreation.cpp:345` (captainurist): #unicode this won't work with a Russian localization.
+  - Fix: Add a Unicode-aware uppercase helper (decode to UTF-32, map Latin-1 and Cyrillic, re-encode) and use it instead of the byte-wise toupper loop.
+  - Why: No Unicode case-mapping utility exists yet, so this needs a new shared helper and a decision on how much of Unicode it covers.
+  - Tags: behavior · cross-file · group unicode-toupper
+- [ ] `src/GUI/UI/UIPartyCreation.cpp:449` (captainurist): #unicode this won't work for Russian localization.
+  - Fix: Same helper as the SKILLS header above, applied to the CLASS header.
+  - Why: Same missing Unicode uppercase utility as the previous line.
+  - Tags: behavior · cross-file · group unicode-toupper
+- [ ] `src/GUI/UI/UIPopup.cpp:387` (pskelton): replace identifyOrRepairReactionPlayed with a check that the character is already reacting.
+  - Fix: Expose a "reaction in progress" query on Character and use it instead of the global flag reset in back_to_game().
+  - Why: Character has no such query yet, and the swap changes when the identify/repair speech can replay while the popup stays open.
+  - Tags: behavior · game-test, cross-file
+- [ ] `src/GUI/UI/UIPopup.cpp:643` (captainurist): function-local static, the doll's animation state should live in the popup window.
+  - Fix: Introduce an owner for the monster popup state (popups are drawn immediately from UI_OnMouseRightClick with no window object) and move the doll Actor there.
+  - Why: There is no popup window object to hold the state, so the move needs one created first.
+  - Tags: none · cross-file
+- [ ] `src/GUI/UI/UIPopup.cpp:838` (captainurist): Display ranged attack as "Ranged attack". This currently doesn't fit in the table, we used to just do attackStr + " R" but that's cryptic. Redo properly with dynamic alignment.
+  - Fix: Rework the right-column layout of the monster popup to measure label widths and place the data column dynamically, then add a "Ranged attack" line.
+  - Why: A layout change to the popup that has to be checked visually across monsters and fonts.
+  - Tags: behavior
+- [ ] `src/GUI/UI/UIPopup.cpp:1457` (pskelton): Extract common item picking code
+  - Fix: Extract one shop-item hit test used by ShowPopupShopItem and the two copies in Shops.cpp.
+  - Why: Three copies across two files use slightly different bounds (< vs <=), so a shared function has to pick one and may move hit edges by a pixel.
+  - Tags: behavior · cross-file
+- [ ] `src/GUI/UI/UIPopup.cpp:1708` (captainurist): we need a saner check for baby dragon, comparing pointers here is questionable.
+  - Fix: Name the baby dragon NPC id once (shared with PartyHasDragon) and compare by id from FlatHirelings rather than by pointer, after checking what id MM6/MM8 use if any.
+  - Why: Needs a named NPC id that does not exist yet and a data check that 57 is MM7-only.
+  - Tags: none · data-scan, cross-file
+- [ ] `src/GUI/UI/UIPopup.cpp:1760` (captainurist): use pchestoffsets
+  - Fix: Use mapToInventoryGrid(mousePos, chestTable[chest.chestTypeId].inventoryOffset) like Chest::ChestUI_WritePointedObjectStatusString does.
+  - Why: Chest types 1, 2 and 6 use offset (18, 30) instead of the hardcoded (42, 34), so right-click picks the wrong item there, and a test needs a map chest of such a type (right-click also identifies, which a tape can see).
+  - Tags: behavior · game-test, data-scan
+- [ ] `src/GUI/UI/UISpell.cpp:53` (pskelton): why is position / size different to normal character buttons. These are 72 by 72 circles where the game portraits are 64 by 82 ovals, and their centers sit 18, 16, 16 and 11 pixels right of the portrait's left edge, where the game buttons hold a constant 27 to 28. That offset should be the same for all four.
+  - Fix: Check the vanilla target-character button rects and align them with the regular character buttons if vanilla does.
+  - Why: Changes click areas for spell targeting, needs vanilla confirmation and possibly retraces of tests that click portraits while casting.
+  - Tags: behavior · exe-research, retrace
+- [ ] `src/GUI/UI/UITransition.cpp:39` (Nik-RE-dev): Use location enums here.
+  - Fix: Replace the file-name array with MapId values (MAP_DRAGON_CAVES, MAP_BANDIT_CAVES, MAP_BARROW_VII etc.) and look the name up via pMapTable->GetMapInfo.
+  - Why: The file-name to MapId mapping and order must be checked against MM7 mapstats.txt, and the comment and file list do not obviously line up.
+  - Tags: none · data-scan
+- [ ] `src/GUI/UI/UITransition.cpp:130` (Nik-RE-dev): is this correct?
+  - Fix: Verify in the exe whether the evt transition id indexes trans.txt directly, then give it its own type instead of HouseId.
+  - Why: Needs vanilla and trans.txt research to answer.
+  - Tags: behavior · exe-research, data-scan · group transition-strings
+- [ ] `src/GUI/UI/UITransition.cpp:138` (Nik-RE-dev): if message is special then no video when entering indoor?
+  - Fix: Check in the exe whether vanilla skips the house movie for special transfer messages, then keep or change the branch.
+  - Why: A question about vanilla behavior that needs exe research.
+  - Tags: behavior · exe-research
+- [ ] `src/Io/KeyboardInputHandler.cpp:110` (Nik-RE-dev): why next frame?
+  - Fix: Check whether vanilla defers character cycling by a frame, then either document the reason or switch to addMessageCurrentFrame and retrace.
+  - Why: Changing the frame a message is processed shifts timing in recorded traces, and the answer needs vanilla research.
+  - Tags: behavior · exe-research, retrace · group next-frame-messages
+- [ ] `src/Io/KeyboardInputHandler.cpp:238` (Nik-RE-dev): why next frame?
+  - Fix: Same question for the quick-cast message, document or switch to current frame and retrace.
+  - Why: Same timing change and research as the other next-frame TODOs.
+  - Tags: behavior · exe-research, retrace · group next-frame-messages
+- [ ] `src/Io/KeyboardInputHandler.cpp:269` (Nik-RE-dev): why next frame?
+  - Fix: Same as the paused-action copy, the gameplay character-cycle message.
+  - Why: Same timing change and research as the other next-frame TODOs.
+  - Tags: behavior · exe-research, retrace · group next-frame-messages
+- [ ] `src/Library/Environment/Win/WinEnvironment.cpp:15` (captainurist): revisit this code once I'm on a win machine.
+  - Fix: Rewrite OS_GetAppStringRecursive with std::wstring_view splitting instead of fixed wchar_t buffers and wcsncpy, verified on a Windows runner.
+  - Why: Windows-only code that cannot be built or run in the Linux container, so it needs a Windows CI probe.
+  - Tags: none
+- [ ] `src/Library/FileSystem/Interface/FileSystem.h:25` (captainurist): _ls(vector*) should append, not overwrite.
+  - Fix: Make Sub and Mounting call the base _ls rather than the clearing public ls, and limit Masking's erase_if and Merging's sort/unique to the newly appended range.
+  - Why: Leaf implementations already push_back (NullFileSystem since #3043), but the composite ones still clear or rewrite the whole vector.
+  - Tags: none · cross-file
+- [ ] `src/Library/Json/Tests/Json_ut.cpp:138` (captainurist): nlohmann json just chokes on this! fix upstream & uncomment.
+  - Fix: Uncomment the expectation against the current nlohmann version, and if it still fails, fix it upstream and bump the dependency.
+  - Why: Needs an experiment and possibly an upstream patch plus a deps bump.
+  - Tags: none
+- [ ] `src/Library/LodFormats/LodFormats.cpp:251` (captainurist): just store blob in GrayscaleImage, no need to copy here.
+  - Fix: Give Image a storage that can own a Blob (or adopt its buffer) so decoded LOD pixels are not copied.
+  - Why: Image owns pixels through unique_ptr<T, FreeDeleter>, so this needs a storage change in Library/Image.
+  - Tags: none · cross-file · group image-from-blob
+- [ ] `src/Library/Platform/Interface/PlatformEnums.h:76` (captainurist): this doesn't belong here
+  - Fix: Pass text input through its own path instead of the PlatformKey::KEY_CHAR pseudo-key, touching GameWindowHandler, KeyboardInputHandler and the Lua InputBindings.
+  - Why: Spans Io, Application and the scripting API that exposes KEY_CHAR.
+  - Tags: none · cross-file
+- [ ] `src/Library/Platform/Interface/PlatformEventLoop.h:35` (captainurist): this should be dropped.
+  - Fix: Remove PlatformEventLoop::waitForMessages and replace the inactive-window wait in MessageLoopWithWait with another throttle.
+  - Why: Used by MessageLoopWithWait for the inactive app state, so dropping it changes CPU use while the window is inactive.
+  - Tags: behavior · cross-file
+- [ ] `src/Library/Platform/Interface/PlatformEvents.h:64` (captainurist): PlatformGamepadKey
+  - Fix: Split gamepad buttons out of PlatformKey into PlatformGamepadKey and update the SDL translation and the gamepad key bindings.
+  - Why: Gamepad keys are stored as PlatformKey through the config and keybinding code, so the type change ripples across several files.
+  - Tags: none · cross-file · group gamepad-enums
+- [ ] `src/Library/Platform/Interface/PlatformEvents.h:69` (captainurist): PlatformGamepadAxis
+  - Fix: Same split for axes, a PlatformGamepadAxis enum.
+  - Why: Same ripple as the key split.
+  - Tags: none · cross-file · group gamepad-enums
+- [ ] `src/Library/Platform/Sdl/SdlEventLoop.cpp:192` (captainurist): We're on SDL3 now and this needs to be retested.
+  - Fix: Retest double-click detection on desktop SDL3 builds and adjust the clicks parity logic if SDL3 counts differently.
+  - Why: Needs manual testing on real hardware, which the container cannot do.
+  - Tags: behavior
+- [ ] `src/Library/Platform/Sdl/SdlPlatform.cpp:50` (captainurist): SDL orientation code turned out to be buggy and works only before window creation, hardcode only landscape modes there for now.
+  - Fix: Retest SDL3 orientation hints on Android and support portrait or runtime changes if they now work.
+  - Why: Needs an Android device to verify.
+  - Tags: behavior
+- [ ] `src/Library/Platform/Sdl/SdlPlatformSharedState.cpp:105` (captainurist): The assert below triggers with @pskelton's xbox controller, and it shouldn't trigger. Figure out why it happens and either fix the bug in our logic, or add a comment here describing what's happening.
+  - Fix: Likely SDL sends GAMEPAD_ADDED for gamepads already opened by initializeGamepads(), so return the existing SdlGamepad when the id is present and document it, after confirming in SDL source or on hardware.
+  - Why: The hypothesis needs confirmation in SDL3 source or with a real controller.
+  - Tags: behavior
+- [ ] `src/Library/Snd/SndReader.cpp:83` (captainurist): zlib::uncompress should take a flag to ignore errors or return them, instead of us retrying with uncompressBestEffort in a catch.
+  - Fix: Call a non-throwing zlib::uncompressBestEffort that reports errors and drop the try/catch, which is what open PR #3045 adds.
+  - Why: Depends on the Compression API change in flight in #3045, where the maintainer asked for two functions rather than a flag.
+  - Tags: in flight in PR #3045 · none · cross-file
+- [ ] `src/Media/Audio/AudioPlayer.cpp:258` (pskelton): Vanilla sounds like it does unique id but as exclusives
+  - Fix: Confirm in the exe whether actor sounds stop the previous instance (exclusive) rather than skip, then switch the actor case and update sound tapes.
+  - Why: Needs vanilla research, and changing which sounds play shows up in sound tapes.
+  - Tags: behavior · exe-research, game-test
+- [ ] `src/Media/MediaPlayer.cpp:544` (captainurist): no need to copy here.
+  - Fix: Have the video decoder produce an RgbaImage, or let Image adopt the frame Blob, so frames are not copied before GraphicsImage::Create.
+  - Why: Frames are shared Blobs handed to several consumers, so avoiding the copy needs the same Image storage change as LodFormats.
+  - Tags: none · cross-file · group image-from-blob
+- [ ] `src/Media/MediaPlayer.cpp:690` (captainurist): no need to copy here.
+  - Fix: Same as the other frame copies, in Movie::_renderTexture.
+  - Why: Same Image storage dependency.
+  - Tags: none · cross-file · group image-from-blob
+- [ ] `src/Media/MediaPlayer.cpp:709` (captainurist): movie timing should go through platform->tickCount().
+  - Fix: Replace the system_clock start_time with platform->tickCount() so movie playback follows the deterministic test clock.
+  - Why: Alters movie pacing under the test clock, which affects tests that play movies.
+  - Tags: behavior
+- [ ] `src/Media/MediaPlayer.cpp:775` (captainurist): no need to copy here.
+  - Fix: Same as the other frame copies, in HouseMovieLoop.
+  - Why: Same Image storage dependency.
+  - Tags: none · cross-file · group image-from-blob
+- [ ] `src/Media/MediaPlayer.cpp:853` (captainurist): no need to copy here.
+  - Fix: Same as the other frame copies, in PlayFullscreenMovie.
+  - Why: Same Image storage dependency.
+  - Tags: none · cross-file · group image-from-blob
+- [ ] `src/Utility/Streams/FileInputStream.h:10` (captainurist): just use raw file io, not FILE*
+  - Fix: Reimplement FileInputStream on open/read/lseek (and _wopen on Windows) instead of stdio.
+  - Why: Cross-platform rewrite of the stream layer that needs Windows verification.
+  - Tags: none · cross-file · group streams-raw-io
+- [ ] `src/Utility/Streams/FileOutputStream.h:10` (captainurist): just use raw file io, not FILE*
+  - Fix: Same rewrite for FileOutputStream.
+  - Why: Same cross-platform rewrite.
+  - Tags: none · cross-file · group streams-raw-io
+- [ ] `src/Utility/System/Process.h:16` (captainurist): add WTF-8 support to subprocess.h upstream, it converts arguments with MB_ERR_INVALID_CHARS.
+  - Fix: Send subprocess.h a patch that converts arguments without MB_ERR_INVALID_CHARS (WTF-8), then bump the dependency.
+  - Why: Upstream contribution to a Windows-only path plus a deps bump.
+  - Tags: none
+- [ ] `test/Bin/GameTest/GameTestMain.cpp:45` (captainurist): we need a separate test that testing framework terminates correctly if the engine throws.
+  - Fix: Add an integration test that runs the game test binary with an engine-side throw and checks the exit code and message.
+  - Why: Needs a way to inject an engine exception and run the binary out of process.
+  - Tags: none · cross-file
+- [ ] `test/Bin/GameTest/GameTests_1500.cpp:424` (pskelton): fixing cylinder collisions means we can no longer get into this hole
+  - Fix: Check whether the bed hole in Castle Harmondale dungeon should be enterable, then fix collision or rewrite Issue1665 in code so its assertions run again.
+  - Why: Needs collision investigation, and the trace test currently asserts nothing.
+  - Tags: behavior · game-test, retrace
+- [ ] `test/Testing/Game/TestController.cpp:140` (captainurist): this should really happen somewhere in the main loop. When new game is started, or a save is loaded.
+  - Fix: Clear the message queue in the engine's new-game and load-save paths and drop the clear from TestController.
+  - Why: Moving the clear into the engine changes in-game behavior on load and can desync traces.
+  - Tags: behavior · retrace, cross-file
+
+## hard (30)
+
+- [ ] `src/Application/GameStates/MainMenuState.cpp:79` (Gerark): Remove this GUI_UpdateWindows once we have a proper Retained Mode UI system. Right now we're forced to call this to cause the proper removal of temporary "buttons"
+  - Fix: Remove the call once the UI moves to a retained-mode system that releases buttons itself.
+  - Why: Blocked on a UI system rewrite that doesn't exist yet.
+  - Tags: none
+- [ ] `src/Application/GameTraceHandler.h:6` (captainurist): tbh we just need a hotkey system instead of this monstrosity.
+  - Fix: Build a generic hotkey/event-filter registry and express the Ctrl+Shift+R trace toggle as one binding in it.
+  - Why: Asks for a new input subsystem, the existing class works.
+  - Tags: none · cross-file
+- [ ] `src/Application/GameWindowHandler.cpp:224` (captainurist): `UI_OnMouseRightClick` is a mixed-concern dispatcher — it both draws popups and runs actions (potion mixing, identify/repair, monster-id speech). It should be split into two functions: one for popup rendering (called from `GUI_UpdateWindows`) and one for press-time actions (called from here). When that split happens, this `tryUseItemOnPortrait` call should be folded into the actions function so all "right-click mutates something" paths sit alongside each other in the press handler.
+  - Fix: Split UI_OnMouseRightClick into a popup renderer and a press-time action handler and move tryUseItemOnPortrait into the latter.
+  - Why: Reworks a large popup dispatcher whose actions run per frame, so timing of potion mixing and speech can shift and traces may desync.
+  - Tags: behavior · cross-file, game-test, retrace
+- [ ] `src/Application/GameWindowHandler.cpp:540` (captainurist): That's a very convoluted way to exit the game, redo this properly once we have a unified event loop.
+  - Fix: Once the engine has a single event loop, post a quit request from closeEvent instead of running a control routine.
+  - Why: Blocked on the unified event loop rework.
+  - Tags: none
+- [ ] `src/Application/GameWindowHandler.cpp:570` (captainurist): this is temporary, we need separate axis enum and proper axis handling
+  - Fix: Introduce a PlatformGamepadAxis enum, deliver analog values through the platform layer, and map axes to actions with direction and magnitude instead of folding them into PlatformKey.
+  - Why: Changes the platform event types, serialization and the gamepad input path.
+  - Tags: behavior · cross-file · group gamepad-axis
+- [ ] `src/Bin/OpenEnroth/OpenEnroth.cpp:137`: on android without this it won't close application properly until it finishes music track?! Something is not closing and preventing proper teardown?
+  - Fix: Find what keeps the Android process alive (likely an audio or SDL thread) and shut it down properly so exit(0) can go.
+  - Why: Needs on-device Android debugging of a teardown hang with an unknown cause.
+  - Tags: behavior
+- [ ] `src/Engine/Components/Trace/EngineTraceStateAccessor.cpp:101` (captainurist): drop this call once we have everything in UTF-8.
+  - Fix: Remove the utf8ToEncoded call after all text (including Russian windows-1251 handling in mm7text_ru.cpp) is UTF-8 internally.
+  - Why: Blocked on the UTF-8 migration, mm7text_ru.cpp still converts to windows-1251.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Engine.cpp:751` (captainurist): move to a patched d11.evt.
+  - Fix: Build a mechanism for shipping patched .evt data, encode the pedestal count fix into d11.evt, and remove this hardcoded block.
+  - Why: There is no patched-evt infrastructure in resources/ yet, so this needs one first.
+  - Tags: behavior · maintainer-decision, cross-file, game-test · group patched-evt
+- [ ] `src/Engine/Engine.cpp:1220` (captainurist): #time drop once we move to msecs in duration.
+  - Fix: Remove _roundingDt once Duration has millisecond resolution.
+  - Why: Blocked on the Duration resolution change.
+  - Tags: behavior · retrace · group time
+- [ ] `src/Engine/EngineGlobals.h:19` (captainurist): drop all of these, they are accessible through PlatformApplication
+  - Fix: Replace the platform, window, eventHandler, eventLoop and openGLContext globals (~86 uses) with access through PlatformApplication.
+  - Why: Wide refactor, and how code reaches PlatformApplication once its own global goes (line 26) has to be designed first.
+  - Tags: none · cross-file · group engine-globals
+- [ ] `src/Engine/EngineGlobals.h:26` (captainurist): this global should go, together with this header file.
+  - Fix: Remove ::application and EngineGlobals.h after the other globals are gone and engineFlags and MessageLoopWithWait have new homes.
+  - Why: Depends on the line 19 work plus relocating engineFlags and the message loop macro.
+  - Tags: none · cross-file · group engine-globals
+- [ ] `src/Engine/EngineIocContainer.h:14` (captainurist): this is a legacy class, drop.
+  - Fix: Give DecalBuilder, BloodsplatContainer, SpellFxRenderer, Mouse, ParticleEngine and Vis explicit owners and pass them in, replacing ~60 Resolve calls in 26 files.
+  - Why: Lifetime and ownership redesign, including a static-init-time Resolve in EvtVariables.cpp.
+  - Tags: none · cross-file
+- [ ] `src/Engine/Evt/EvtEnums.cpp:5` (captainurist): tag this as MMExtension's names once serialization functions are told apart by tags.
+  - Fix: Once the serialization library supports tags, mark this table as the MMExtension naming.
+  - Why: Blocked on tagged serialization that doesn't exist in the codebase yet.
+  - Tags: none · cross-file · group evt-mmext-tags
+- [ ] `src/Engine/Evt/EvtEnums.cpp:74` (captainurist): tag this as MMExtension's names once serialization functions are told apart by tags.
+  - Fix: Same tagging as the EvtOpcode table.
+  - Why: Blocked on tagged serialization.
+  - Tags: none · cross-file · group evt-mmext-tags
+- [ ] `src/Engine/Evt/EvtEnums.cpp:390` (captainurist): tag this as MMExtension's names once serialization functions are told apart by tags.
+  - Fix: Same tagging as the EvtOpcode table.
+  - Why: Blocked on tagged serialization.
+  - Tags: none · cross-file · group evt-mmext-tags
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:420` (Nik-RE-dev): this event is not used in MM7. In GrayFace's data it's called "Question" and must have additional arguments that control where events executions must be continued on correct/incorrect input.
+  - Fix: Decode MM8's Question record and implement it as a text input dialogue that jumps on a right or wrong answer.
+  - Why: A new UI-driven command for games OpenEnroth can't load yet, with the layout and semantics only in the executables, and MM6 has a second record size.
+  - Tags: behavior · exe-research, data-scan, cross-file · group input-string
+- [ ] `src/Engine/Graphics/Camera.cpp:59` (pskelton): swap components to match expectation - eg x is depth make it z
+  - Fix: Switch view space to z as depth and update every reader of ViewTransform results, Project, the near and far culls, the OpenGL paths and Vis.
+  - Why: View-space x as depth runs through the whole renderer and the picking code.
+  - Tags: none · cross-file · group camera-conventions
+- [ ] `src/Engine/Graphics/Outdoor.cpp:898` (pskelton): Split function up
+  - Fix: Split ODM_ProcessPartyActions into input handling, vertical movement, collisions, falling damage and footstep sounds, keeping every random call and float operation in the same order.
+  - Why: A roughly 575-line function with many shared locals, where any reordering desyncs traces.
+  - Tags: none · group odm-party-actions
+- [ ] `src/Engine/Objects/Character.h:51` (captainurist): shouldn't be shared, it is only because createSaveData() copies the whole Party to serialize it. Redo serialization.
+  - Fix: Make SaveGame reference the live Party (or serialize it in place) so LloydBeacon can own its image with unique_ptr.
+  - Why: Requires reworking how SaveGame state is assembled and loaded, which is the planned serialization rewrite.
+  - Tags: none · cross-file
+- [ ] `src/Engine/PartyPlacement.cpp:32` (pskelton): fix this with a data mod moving the spawn point onto the ground instead.
+  - Fix: Once OE has a data patch mechanism, move the Harmondale start-point decoration onto the ground and drop the floor snapping for outdoor start points.
+  - Why: OE has no data patch infrastructure yet (several TODOs wait on it), and dropping the snap affects every outdoor start point.
+  - Tags: behavior · maintainer-decision, data-scan, retrace · group data-patch-infra
+- [ ] `src/Engine/Snapshots/CompositeSnapshots.cpp:146` (captainurist): drop such faces instead, ids are referenced from sectors, doors, the bsp tree and saves.
+  - Fix: Remove zero-area faces at load and remap face ids in sectors, doors, BSP nodes and save deltas.
+  - Why: Face ids are referenced from several structures and from saves, so dropping faces is a load-pipeline rework.
+  - Tags: behavior · cross-file, retrace
+- [ ] `src/Engine/Snapshots/TableSerialization.cpp:95` (captainurist): do this as a data patch.
+  - Fix: Once a data patch mechanism exists, express the five sound id fixups as a patch to the sound table and drop the loop.
+  - Why: OE has no data patch infrastructure yet, several TODOs wait on it.
+  - Tags: none · maintainer-decision, cross-file · group data-patch-infra
+- [ ] `src/Engine/mm7text_ru.cpp:815` (captainurist): #2562 auto-decline regular names here. A big table of endings per grammatical case would probably do - names and monster nouns decline regularly enough.
+  - Fix: Implement issue #2562, a Russian declension table by ending and gender applied to regular ^P names per requested case.
+  - Why: A new feature with linguistic rules that must be validated against all Russian names and monster nouns.
+  - Tags: behavior · data-scan · group ru-names
+- [ ] `src/GUI/UI/Houses/MercenaryGuild.cpp:58` (captainurist): #mm6 this is MM6 legacy, and this decompiled code doesn't look sane. Reimplement properly once we get to MM6.
+  - Fix: Reimplement the MM6 mercenary guild skill purchase from MM6.exe as part of MM6 support, replacing the assert(false) block.
+  - Why: Part of MM6 support, the code is unreachable dead decompile and needs a fresh reimplementation.
+  - Tags: behavior · exe-research · group mm6-houses
+- [ ] `src/GUI/UI/UIBranchlessDialogue.cpp:43` (Nik-RE-dev): this code related to text input in MM6/MM8, revisit this functionality when it's time to support it.
+  - Fix: Implement EVENT_InputString text entry for MM6/MM8 branchless dialogues and delete the #if 0 block.
+  - Why: Part of MM6/MM8 support, needs the evt opcode, input handling and status bar input plumbing.
+  - Tags: behavior · exe-research, cross-file
+- [ ] `src/Library/FileSystem/Interface/FileSystem.h:21` (captainurist): internal functions should NOT throw? Honestly, makes a lot of sense. Just throw in FileSystem impl! Is it OK for the underlying functions to throw? I think no. All exceptions should be `FileSystemException`s. Then I'll also be able to drop the exists() -> ls() paired calls that are inherently race-y.
+  - Fix: Change every _xyz implementation to report errors instead of throwing and raise FileSystemException only in the public FileSystem wrappers.
+  - Why: Touches the error contract of every file system implementation and their callers.
+  - Tags: none · cross-file
+- [ ] `src/Library/Logger/LogEnums.h:29` (captainurist): drop this once the serialization lib is constinit-friendly.
+  - Fix: Remove logLevelName once enum serialization tables are constant-initialized.
+  - Why: Blocked on reworking the serialization library.
+  - Tags: none · cross-file
+- [ ] `src/Media/Audio/OpenALAudioDataSource.h:10` (Nik-RE-dev): this middleware class is temporary because Media API is not fully ready to properly support current use cases
+  - Fix: Extend the Media data-source API so OpenAL buffers can be linked without the OpenALAudioDataSource wrapper, then remove it.
+  - Why: Depends on reworking the Media audio API.
+  - Tags: none · cross-file
+- [ ] `src/Media/MediaPlayer.h:29` (Gerark): Remove this method once we move all the Video to be played in the Fsm
+  - Fix: Move the intro, death and evt-triggered movies into FSM states and remove PlayFullscreenMovie.
+  - Why: Evt scripts play movies mid-script, so this needs continuation support in the state machine.
+  - Tags: behavior · cross-file
+- [ ] `src/Utility/String/Tests/Encoding_ut.cpp:586` (captainurist): extend this to all encodings once ztd.text is fixed - decoding a single (odd) byte in the fixed-width UTF-16 / UTF-32 encodings reads out of bounds, and an unmapped byte in some multi-byte encodings may still hang.
+  - Fix: Fix the out-of-bounds read and hang in ztd.text upstream, bump it, then widen the test loop to every encoding.
+  - Why: Blocked on an upstream third-party fix.
+  - Tags: none
+
+## design (141)
+
+- [ ] `distribution/linux/flatpak/dev.io.github.openenroth.openenroth.yml:80` (captainurist): would be cool to run game tests here too!
+  - Fix: Feed the private game data into the flatpak-builder test sandbox (an extra dir source or a CI-mounted path) and add the headless game test binary to test-commands.
+  - Why: flatpak-builder runs tests offline in a sandbox and the game data is private, so how the data gets in is a CI and licensing decision, not a code change.
+  - Tags: none · maintainer-decision, cross-file
+- [ ] `src/Application/Game.cpp:1616` (captainurist): MM8 respawns with full HP and SP, implement that for MM8.
+  - Fix: Once there is a way to tell which game is running, give MM8 full HP and SP on respawn after verifying that in MM8's executable.
+  - Why: OE has no MM6/MM8 game-variant switch yet (the whole respawn block is MM7-only), so this waits on how MM8 support is structured.
+  - Tags: behavior · maintainer-decision, exe-research
+- [ ] `src/Application/GameConfig.h:98` (captainurist): Move to [audio]?
+  - Fix: If wanted, move NoSound into the [audio] section and migrate or accept losing the old [debug] no_sound value in existing ini files.
+  - Why: Moving it changes the ini key users have saved, and the TODO itself is a question.
+  - Tags: behavior · maintainer-decision · group audio-config-section
+- [ ] `src/Application/GameConfig.h:625` (captainurist): move to [audio]?
+  - Fix: If wanted, move the music/sound/voice level entries into [audio] with an ini migration.
+  - Why: Same open question as NoSound, it moves keys users already have saved.
+  - Tags: behavior · maintainer-decision · group audio-config-section
+- [ ] `src/Application/GameConfig.h:640` (captainurist): move to [audio]?
+  - Fix: If wanted, move WalkSound into [audio] with an ini migration.
+  - Why: Same open question as the other [audio] moves.
+  - Tags: behavior · maintainer-decision · group audio-config-section
+- [ ] `src/Application/GameWindowHandler.h:24` (captainurist): this probably doesn't even belong here. Find a place to move to.
+  - Fix: Move UpdateWindowFromConfig/UpdateConfigFromWindow and the two position helpers out of the event filter into a startup or window-config helper used by GameStarter.
+  - Why: The only callers are two lines in GameStarter, but where they should live is a layering choice.
+  - Tags: none · maintainer-decision
+- [ ] `src/Application/Startup/GameStarter.cpp:106` (captainurist): actually move datapath to config?
+  - Fix: If wanted, add a data_path config entry consulted by resolveDataPath before the environment and registry lookups.
+  - Why: An open question about where the data path setting should live.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Core/Serialization/PlatformKeySerialization.cpp:7` (captainurist): these should be localizable?
+  - Fix: If wanted, keep these strings for ini serialization and add a separate localized display-name function for the keybinding UI.
+  - Why: Open question, and these names double as ini values, so localizing them needs a split between storage and display.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Engine/Components/Control/EngineControlComponent.h:17` (captainurist): Engine- in component names kinda doesn't make sense. Drop?
+  - Fix: If agreed, rename the Engine*Component/EngineTrace* classes and files without the prefix across ~38 files.
+  - Why: Naming question first, a mechanical rename after.
+  - Tags: none · maintainer-decision, cross-file
+- [ ] `src/Engine/Data/CMakeLists.txt:6` (captainurist): Game-related enums go to Engine/XYZ/....??? Engine/Model?
+  - Fix: Decide the home for non-table game enums (Engine/Model or Core per the layering plan) and record it in this CMake comment.
+  - Why: A layering decision, not a code fix.
+  - Tags: none · maintainer-decision · group data-objects-dep
+- [ ] `src/Engine/Engine.cpp:321` (captainurist): this math makes no sense
+  - Fix: Decide what the flicker should look like and rewrite the random offset as a symmetric bounded jitter around the last intensity.
+  - Why: torchlight_flicker is an OE option with nothing in vanilla to match, so the right formula is a taste call.
+  - Tags: behavior · maintainer-decision · group torchlight
+- [ ] `src/Engine/Engine.cpp:341`: either add conversion functions, or keep only glm / only Vec3_* classes.
+  - Fix: Either add toVec3f/toGlm helpers next to the camera code or switch Camera3D::vCameraPos (glm::vec3) to Vec3f.
+  - Why: It names two alternatives, and unifying the types touches ~46 glm uses.
+  - Tags: none · maintainer-decision, cross-file
+- [ ] `src/Engine/Engine.cpp:696` (captainurist): need to zero this one out when loading a save, but is this a proper place to do that?
+  - Fix: Keep the clear here (DoPrepareWorld runs for both map transitions and save loads) or move it into a level-reset helper, then drop the question.
+  - Why: It already happens on save load, what's left is a placement opinion.
+  - Tags: none · maintainer-decision
+- [ ] `src/Engine/Engine.cpp:874` (captainurist): try resurrecting the food / gold animations using resource files from MM6?
+  - Fix: Check which MM6 LOD assets hold the glow/food/gold animations and decide whether MM7 builds may depend on MM6 data before restoring the commented block.
+  - Why: Exploratory feature that would pull assets from another game most MM7 users don't have.
+  - Tags: behavior · maintainer-decision, data-scan
+- [ ] `src/Engine/Engine.cpp:1191` (pskelton): do water and lava damage need to be more accurate to dt?
+  - Fix: Probably keep the 128-tick (one real second) interval and drop the TODO, at 100 ms frames the timer is already fine-grained.
+  - Why: An open question, and changing the cadence would shift damage timing in traces.
+  - Tags: behavior · maintainer-decision, retrace
+- [ ] `src/Engine/Engine.cpp:1341`: actually this looks like it never triggers. we get cursed_times, which is a time the character was cursed since the start of the game (a very large number), and compare it with times_triggered, which is a small number
+  - Fix: Settle the curse design in issue #496, then either implement curse-breaks-fly or delete the #if 0 block with its TODOs.
+  - Why: The block is already compiled out, #123 notes vanilla curse never does this, and #496 (open, v0.2) holds the decision.
+  - Tags: behavior · maintainer-decision · group curse-flight
+- [ ] `src/Engine/Engine.cpp:1358`: cursed_times was a pointer before, and we had cursed_times = 0 here, was this meant to cancel the curse?
+  - Fix: Resolved together with the #if 0 curse block above under issue #496.
+  - Why: Inside the same compiled-out block, waiting on the same decision.
+  - Tags: behavior · maintainer-decision · group curse-flight
+- [ ] `src/Engine/Evt/EvtEnums.h:407` (Nik-RE-dev): currently exclusive for MM7, need to be independent from players number
+  - Fix: Decode the evt target byte per game into a game-independent value (a character index or active/all/random), MM7 as 0-3 slots, 4 active, 5 all, 6 random, and MM8 as 0-4 slots, 5 all, 6 random, 7 active.
+  - Why: OpenEnroth has no per-game switch for evt decoding yet, so this waits on how MM8 data gets loaded. The MM8 numbering is noted in the saved evt-who-scan tool as read from mm8.exe, not rechecked here.
+  - Tags: none · exe-research, cross-file, maintainer-decision · group per-game-evt
+- [ ] `src/Engine/Evt/EvtInstruction.cpp:29` (captainurist): tag this as MMExtension's names once serialization functions are told apart by tags.
+  - Fix: Once lexical serialization functions can be told apart by tags, define this table under an MMExtension tag instead of as an anonymous-namespace overload set.
+  - Why: MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS takes no tag and Library/Serialization has no tagged lexical serialization, so this is blocked on a serialization library design that isn't settled.
+  - Tags: none · cross-file, maintainer-decision · group mmext-tags
+- [ ] `src/Engine/Evt/EvtInstruction.cpp:62` (captainurist): tag this as MMExtension's names once serialization functions are told apart by tags.
+  - Fix: Once lexical serialization functions can be told apart by tags, define this table under an MMExtension tag instead of as an anonymous-namespace overload set.
+  - Why: MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS takes no tag and Library/Serialization has no tagged lexical serialization, so this is blocked on a serialization library design that isn't settled.
+  - Tags: none · cross-file, maintainer-decision · group mmext-tags
+- [ ] `src/Engine/Evt/EvtInstruction.cpp:74` (captainurist): tag this as MMExtension's names once serialization functions are told apart by tags.
+  - Fix: Once lexical serialization functions can be told apart by tags, define this table under an MMExtension tag instead of as an anonymous-namespace overload set.
+  - Why: MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS takes no tag and Library/Serialization has no tagged lexical serialization, so this is blocked on a serialization library design that isn't settled.
+  - Tags: none · cross-file, maintainer-decision · group mmext-tags
+- [ ] `src/Engine/Evt/EvtInstruction.cpp:81` (captainurist): tag this as MMExtension's names once serialization functions are told apart by tags.
+  - Fix: Once lexical serialization functions can be told apart by tags, define this table under an MMExtension tag instead of as an anonymous-namespace overload set.
+  - Why: MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS takes no tag and Library/Serialization has no tagged lexical serialization, so this is blocked on a serialization library design that isn't settled.
+  - Tags: none · cross-file, maintainer-decision · group mmext-tags
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:226` (pskelton): Fix #1890 this should be a data mod
+  - Fix: Patch the z of d20.blv event 501's MoveToMap to 3088 in data and drop this check.
+  - Why: OpenEnroth has no way to patch evt data yet (BaseRenderer.cpp:193 says as much), so this waits on how data patches get shipped. Patching the loaded EvtProgram in C++ at load is a possible interim.
+  - Tags: none · cross-file, maintainer-decision · group evt-data-mods
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:235` (pskelton): Fix #2117 this should be a data mod
+  - Fix: Patch d25.blv event 451 step 1's map name to out06.odm in data and drop this check.
+  - Why: OpenEnroth has no way to patch evt data yet (BaseRenderer.cpp:193 says as much), so this waits on how data patches get shipped. Patching the loaded EvtProgram in C++ at load is a possible interim.
+  - Tags: none · cross-file, maintainer-decision · group evt-data-mods
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:239` (pskelton): Fix #2117 this should be a data mod - the RandomGoTo targets fall through into each other, only the first one should run.
+  - Fix: End each RandomGoTo target of d25.blv event 451 with an Exit in patched data and drop the _pendingTransition check.
+  - Why: OpenEnroth has no way to patch evt data yet (BaseRenderer.cpp:193 says as much), so this waits on how data patches get shipped. Patching the loaded EvtProgram in C++ at load is a possible interim.
+  - Tags: none · cross-file, maintainer-decision · group evt-data-mods
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:256` (captainurist): this should be a data mod. The Emerald Island ship sails to Harmondale for a week, and the week passes after the autosave that startMapTransition writes.
+  - Fix: Move the seven-day rest into a patch of global.evt event 33 once patches can express it, keeping it after the transition autosave.
+  - Why: Evt has no rest command, so besides a patching mechanism this needs a patch format richer than evt records, such as the Lua event scripts.
+  - Tags: none · cross-file, maintainer-decision · group evt-data-mods
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:344` (captainurist): move this workaround into patched event data, and add the OnMapReload step from GrayFace's d27.evt that re-applies the empty cage sprite once the quest bit is set. The sprite isn't saved, so after a reload the cage shows Roland until the next click.
+  - Fix: Gate Colony Zod event 376 on QBIT_TALKED_TO_ROLAND in patched d27.evt as GrayFace's patch does, add his OnMapReload step for the empty cage sprite, and drop this check.
+  - Why: Needs an evt patching mechanism that doesn't exist yet, and the OnMapReload step is a visible change that wants a game test.
+  - Tags: behavior · cross-file, maintainer-decision, game-test · group evt-data-mods
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:396` (pskeltonm): Fix #2223 stop tutorial message spam - should be data mod
+  - Fix: Gate Emerald Island events 200-218 in patched data, e.g. on map variables, and drop _OE_transientVariables.
+  - Why: Needs evt data patching, and a data gate would persist in saves where the transient flags reset per session, which is a decision.
+  - Tags: behavior · cross-file, maintainer-decision · group evt-data-mods
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:531` (captainurist): make the state<->event mapping per-game before feeding MM8 data through here, and spell the MM7 store as -380 while at it.
+  - Fix: Make the decorVars state to event mapping per game (MM8 maps states 0-21 to events 268-289 and 23-62 to 531-570) once evt decoding is per game, and write the MM7 store as event_id - 380.
+  - Why: Blocked on a per-game switch that doesn't exist yet. Only the -380 respelling is trivial today, it stores the same byte.
+  - Tags: none · cross-file, maintainer-decision · group per-game-evt
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:562`: enconunter and process
+  - Fix: Decide whether to support SetActorGroup. If so, decode its layout from MMExtension or the executables and implement it from the #if 0 sketch, otherwise fold the case into the not-in-data list.
+  - Why: No MM6, MM7 or MM8 evt record uses this opcode (scanned all three games' evt files by opcode number), and visitEvtFields has no layout for it so EvtInstruction::parse throws and this case can't run. Supporting a mod-only opcode with nothing to test it against is a maintainer call.
+  - Tags: behavior · exe-research, maintainer-decision · group unused-opcodes
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:587`: enconunter and process
+  - Fix: Decide whether to support ChangeGroup. If so, decode its layout and implement it from the #if 0 sketch, otherwise fold the case into the not-in-data list.
+  - Why: No MM6, MM7 or MM8 evt record uses this opcode (scanned all three games' evt files by opcode number), and visitEvtFields has no layout for it so EvtInstruction::parse throws and this case can't run. Supporting a mod-only opcode with nothing to test it against is a maintainer call.
+  - Tags: behavior · exe-research, maintainer-decision · group unused-opcodes
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:598`: enconunter and process
+  - Fix: Decide whether to support ChangeGroupAlly. If so, decode its layout and implement it from the #if 0 sketch, otherwise fold the case into the not-in-data list.
+  - Why: No MM6, MM7 or MM8 evt record uses this opcode (scanned all three games' evt files by opcode number), and visitEvtFields has no layout for it so EvtInstruction::parse throws and this case can't run. Supporting a mod-only opcode with nothing to test it against is a maintainer call.
+  - Tags: behavior · exe-research, maintainer-decision · group unused-opcodes
+- [ ] `src/Engine/Evt/EvtInterpreter.cpp:678`: enconunter and process
+  - Fix: Either enable the #if 0 block, whose layout visitEvtFields already decodes, or drop the case.
+  - Why: Scanned: no MM6, MM7 or MM8 record uses opcode 52, so nothing can test it and supporting a mod-only opcode is a maintainer call.
+  - Tags: behavior · maintainer-decision · group unused-opcodes
+- [ ] `src/Engine/Evt/Processor.cpp:125` (Nik-RE-dev): using time of last visit will help timers only slightly because each map leaving resets it. To support fair timers they need to be saved directly.
+  - Fix: Save each map's timer alarm times with the map state so they survive leaving and reloading the map.
+  - Why: Needs a save format extension beyond vanilla's MM7 layout, which is a maintainer call.
+  - Tags: behavior · cross-file, maintainer-decision
+- [ ] `src/Engine/Graphics/Camera.cpp:31` (pskelton): do we want to be overriding the config value here?
+  - Fix: Decide whether Wromthrax's Cave keeps a fixed 25000 far clip, takes the larger of it and the config value, or gets it from per-map data.
+  - Why: A policy question about overriding config, with no single right fix.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Engine/Graphics/Camera.cpp:121` (pskelton): fov calcs only need recalculating on level change or if we add config option
+  - Fix: Either delete the TODO or cache the FOV terms and recompute them on level load and in updateRenderDimensions.
+  - Why: The projection depends on pViewport, which updateRenderDimensions now rebuilds from config and window size, so level change alone isn't enough, and the saving is two trig calls a frame.
+  - Tags: none · maintainer-decision
+- [ ] `src/Engine/Graphics/Collisions.cpp:439` (pskelton): Modify game data face attribs to ethereal eventually - hack so that secret tunnel under prison bed can be accessed
+  - Fix: Once a data patch mechanism exists, mark Castle Harmondale faces 385, 405, 4602 and 4606 FACE_ETHEREAL in the data instead of skipping them by id in CollideIndoorWithGeometry.
+  - Why: There is no data patch mechanism yet, and ethereal also affects floor and LOS checks, so it waits on a decision about how data gets patched.
+  - Tags: behavior · maintainer-decision, retrace · group data-patch
+- [ ] `src/Engine/Graphics/Collisions.cpp:960` (pskelton): Better way to do this? Maybe add a climbable attribute
+  - Fix: Replace the per-map face id special cases with a climbable marker set on those faces, as a new attribute bit or a load-time data fix.
+  - Why: Where the climbable flag lives, a new attribute or a data patch, is a maintainer decision that has to come before the code.
+  - Tags: behavior · maintainer-decision, data-scan · group steep-face-exclusions
+- [ ] `src/Engine/Graphics/FaceEnums.h:69` (captainurist): most closed doors are in DOOR_OPEN, and most open doors are in DOOR_CLOSED. Rename states?
+  - Fix: Confirm the claim with a scan of door states in MM6, MM7 and MM8 DLVs, then rename the four states to neutral names such as DOOR_INITIAL and DOOR_MOVED and update DoorAction docs to match.
+  - Why: Choosing new names for the states and keeping DoorAction readable is a naming decision for the maintainer.
+  - Tags: none · maintainer-decision, data-scan
+- [ ] `src/Engine/Graphics/Indoor.cpp:278` (captainurist): this should be a data patch.
+  - Fix: Move the Temple of Baa face 406 retexture into a data patch once OpenEnroth has a data patch mechanism.
+  - Why: There is no data patch mechanism in the codebase, so this waits on designing one.
+  - Tags: none · maintainer-decision, cross-file · group data-patch
+- [ ] `src/Engine/Graphics/Indoor.cpp:1369` (captainurist): #time think about a better way to write this formula.
+  - Fix: Add one helper that turns the frame Duration and the degrees-per-second yaw speed into TrigLUT units with the same integer rounding, and use it in both BLV_ProcessPartyActions and ODM_ProcessPartyActions.
+  - Why: It belongs to the open #time cleanup, any rounding change desyncs turning traces, and "a better way" has no single obvious shape.
+  - Tags: none · maintainer-decision, cross-file · group yaw-rotation-formula
+- [ ] `src/Engine/Graphics/Indoor.cpp:1712` (pskelton): configurable thresholds for treasure
+  - Fix: Expose the 20 and 60 random treasure thresholds as gameplay config options, if the maintainer wants them configurable at all.
+  - Why: Adding config options is a product decision, there is no defect here.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Engine/Graphics/Lighting.cpp:18` (pskelton): this needs reworking if we want lights to be outlined
+  - Fix: Either delete the empty DrawLightsDebugOutlines stub and its call in Engine::draw_debug_outlines, or reimplement it with debug lines like drawDebugCylinder.
+  - Why: Whether light outlines are wanted at all is the maintainer's call, both options are small.
+  - Tags: none · maintainer-decision
+- [ ] `src/Engine/Graphics/Outdoor.cpp:770` (pskelton): drop tint color anyway?
+  - Fix: Decide whether monster tint colors from the monster list stay behind graphics.Tinting or go, and delete the assignment if they go.
+  - Why: It is a question about intended visuals, not a defect.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Engine/Graphics/Outdoor.cpp:899` (pskelton): Pass party as param
+  - Fix: Give ODM_ProcessPartyActions a Party parameter and replace pParty inside it, if the maintainer wants that while its callees still read the global.
+  - Why: The edit is mechanical but partial, since every callee still uses pParty, so whether it is worth doing is a style call.
+  - Tags: none · maintainer-decision · group odm-party-actions
+- [ ] `src/Engine/Graphics/Outdoor.cpp:977` (captainurist): #time think about a better way to write this formula.
+  - Fix: Add one helper that turns the frame Duration and the degrees-per-second yaw speed into TrigLUT units with the same integer rounding, and use it in both BLV_ProcessPartyActions and ODM_ProcessPartyActions.
+  - Why: It belongs to the open #time cleanup, any rounding change desyncs turning traces, and "a better way" has no single obvious shape.
+  - Tags: none · maintainer-decision, cross-file · group yaw-rotation-formula
+- [ ] `src/Engine/Graphics/OutdoorTerrain.cpp:54` (captainurist): this function had some code that would push the party -60 units down when on a water tile AND not water-walking, but this isn't enabled in the game. I tried it, and it actually looks good, as if the party is actually a bit submerged and swimming. The only problem is that party would be jerked up upon coming ashore, and this just looks ugly. Find a way to reimplement this properly.
+  - Fix: Reintroduce the -60 water submersion in heightByPos with a smooth transition on reaching shore, if the maintainer wants this non-vanilla look.
+  - Why: A visual feature with no settled design, and changing terrain height desyncs traces.
+  - Tags: behavior · maintainer-decision, game-test, retrace
+- [ ] `src/Engine/Graphics/Renderer/BaseRenderer.cpp:193` (pskelton): data patch. OpenEnroth do not support mods and data patches right now, so the changes are in C++ code. But it better be placed in lua scripts or binary data patches.
+  - Fix: Move the AddMoreLights decoration list into a data patch or Lua script once OpenEnroth has one.
+  - Why: Blocked on a data patch or mod mechanism that does not exist yet.
+  - Tags: none · maintainer-decision · group data-patch
+- [ ] `src/Engine/Graphics/Renderer/BaseRenderer.cpp:439` (pskelton): could draw in 3d rather than convert to billboard for ogl
+  - Fix: Render the fireball and implosion sphere as a 3D mesh in OpenGLRenderer instead of flattening it into a billboard.
+  - Why: An optional rendering rework with no defect behind it.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:399` (pskelton): do these need batching?
+  - Fix: Either drop the TODO, since lightning bolts are rare and each sets its own additive blend and depth state, or queue projectiles and flush them once after the billboards.
+  - Why: A performance question with no measured problem behind it, whether batching is worth the state juggling is the maintainer's call.
+  - Tags: none · maintainer-decision
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:753` (pskelton): should this call drawworld instead??
+  - Fix: Have callers run engine->drawWorld() and reduce MakeViewportScreenshot to reading and scaling viewport pixels (keeping the LEVEL_NULL guard, drawWorld asserts on it), which also puts blood splats and saturated faces into thumbnails.
+  - Why: The body duplicates Engine::drawWorld minus decals, PauseGameDrawing and the movie check, and whether the renderer may call into Engine or callers draw first is a layering decision.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:1160`: OpenGL ES doesn't provide wireframe functionality so enable it only for classic OpenGL for now
+  - Fix: Either keep the GLES skip and turn the six copies into plain comments, or implement the debug wireframe for GLES with a barycentric-coordinate shader path.
+  - Why: Debug-only feature (config->debug.Terrain), whether GLES wireframe is worth a shader path is the maintainer's call.
+  - Tags: none · maintainer-decision · group gles-wireframe
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:1281`: OpenGL ES doesn't provide wireframe functionality so enable it only for classic OpenGL for now
+  - Fix: Either keep the GLES skip and turn the six copies into plain comments, or implement the debug wireframe for GLES with a barycentric-coordinate shader path.
+  - Why: Debug-only feature (config->debug.Terrain), whether GLES wireframe is worth a shader path is the maintainer's call.
+  - Tags: none · maintainer-decision · group gles-wireframe
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:2549`: OpenGL ES doesn't provide wireframe functionality so enable it only for classic OpenGL for now
+  - Fix: Either keep the GLES skip and turn the six copies into plain comments, or implement the debug wireframe for GLES with a barycentric-coordinate shader path.
+  - Why: Debug-only feature (config->debug.Terrain), whether GLES wireframe is worth a shader path is the maintainer's call.
+  - Tags: none · maintainer-decision · group gles-wireframe
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:2663`: OpenGL ES doesn't provide wireframe functionality so enable it only for classic OpenGL for now
+  - Fix: Either keep the GLES skip and turn the six copies into plain comments, or implement the debug wireframe for GLES with a barycentric-coordinate shader path.
+  - Why: Debug-only feature (config->debug.Terrain), whether GLES wireframe is worth a shader path is the maintainer's call.
+  - Tags: none · maintainer-decision · group gles-wireframe
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:3032`: OpenGL ES doesn't provide wireframe functionality so enable it only for classic OpenGL for now
+  - Fix: Either keep the GLES skip and turn the six copies into plain comments, or implement the debug wireframe for GLES with a barycentric-coordinate shader path.
+  - Why: Debug-only feature (config->debug.Terrain), whether GLES wireframe is worth a shader path is the maintainer's call.
+  - Tags: none · maintainer-decision · group gles-wireframe
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:3207`: OpenGL ES doesn't provide wireframe functionality so enable it only for classic OpenGL for now
+  - Fix: Either keep the GLES skip and turn the six copies into plain comments, or implement the debug wireframe for GLES with a barycentric-coordinate shader path.
+  - Why: Debug-only feature (config->debug.Terrain), whether GLES wireframe is worth a shader path is the maintainer's call.
+  - Tags: none · maintainer-decision · group gles-wireframe
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:3453` (pskelton): Needs testings on other platforms
+  - Fix: Decide whether the ReloadTex option, a workaround for #199 that the comment says no longer reproduces on Windows, is still needed, then remove it or keep it without the TODO.
+  - Why: Needs manual testing on platforms the agent can't run, or a decision to retire the workaround.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Engine/Graphics/Renderer/Renderer.h:173` (captainurist): this is not properly cleared if BeginScene3D is not called, resulting in dangling textures in pBillboardRenderListD3D.
+  - Fix: Either make billboards own their images or reset uNumBillboardsToDraw everywhere textures are released, the level-change reset in Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows being the only one so far.
+  - Why: Mouse picking reads the previous frame's billboards between frames, so the list has to outlive a frame, and owning images costs an atomic increment per billboard, a trade-off the maintainer wants to discuss first.
+  - Tags: none · maintainer-decision
+- [ ] `src/Engine/Interaction.cpp:32` (captainurist): #mm6 remnant. MM6 sets bits 184 and 185 when the party picks up the Devil Plans (506) and the Dragon Claw (455), the seer's quest items. Vanilla MM7 kept the code with MM7's items 506 and 455, while its scripts use these bits for the Harmondale raid.
+  - Fix: Decide whether MM7 keeps the vanilla quirk where picking up the Splitter or the Remove Fear spellbook sets the Harmondale raid bits, then delete the two checks or gate them to MM6, with a game test that picks the item up and tapes both quest bits.
+  - Why: It is vanilla MM7 behavior, so removing it is a deliberate divergence that the maintainer has to approve.
+  - Tags: behavior · maintainer-decision, game-test
+- [ ] `src/Engine/Localization.cpp:59` (captainurist): should be moved to localization files eventually
+  - Fix: Pick a format and home for OpenEnroth's own strings (a per-language file shipped with OE) and load these hand-written LSTR entries from it instead of hardcoding English.
+  - Why: No such file or loader exists, so format and packaging need a decision before any code.
+  - Tags: none · maintainer-decision, cross-file
+- [ ] `src/Engine/Objects/Actor.cpp:1380` (pskelton): Consider adding potshots if no LOS
+  - Fix: Decide whether monsters without line of sight should fire blind, and if so add a pot-shot branch in AI_MissileAttack2 instead of always pursuing.
+  - Why: A new AI behavior that vanilla lacks, so it is a gameplay call rather than a fix.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Engine/Objects/Actor.cpp:1526` (captainurist): yaw/pitch angles are actually initialized to 0 despite the name!
+  - Fix: Either rename the variable to say it is a zero direction, or give AI_Stand a real facing (current yaw or a random one) so random-moving monsters stop snapping to yaw 0.
+  - Why: Renaming is trivial but leaves monsters turning to face yaw 0, and any real facing changes actor state and possibly RNG, so the maintainer must pick.
+  - Tags: behavior · maintainer-decision, retrace
+- [ ] `src/Engine/Objects/Actor.cpp:1730` (pskelton): vanilla behaviour but does it make sense to drop all carried treasure
+  - Fix: Decide whether Reanimate should keep the monster's treasure, and if so stop zeroing the treasure fields in Actor::resurrect.
+  - Why: The code matches vanilla on purpose, changing it is a gameplay decision.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Engine/Objects/Actor.cpp:3557` (pskelton): Only cure below half health?
+  - Fix: Decide whether monsters should cast Power Cure only below half health and change _427102_IsOkToCastSpell to compare against monsterInfo.hp / 2 if so.
+  - Why: A gameplay tweak to monster AI whose vanilla threshold must be confirmed before diverging.
+  - Tags: behavior · maintainer-decision, exe-research
+- [ ] `src/Engine/Objects/Actor.cpp:4320` (pskelton): with above position should we either retry or fallback to spawn pos Cant just remove actors as they appear killed see #2074
+  - Fix: Decide between retrying the random offset and falling back to the spawn point when the offset lands off the floor, then implement it together with the newPos fix above.
+  - Why: Depends on the unresolved 4292 question and needs a choice between two behaviors.
+  - Tags: behavior · maintainer-decision, retrace · group spawn-offset
+- [ ] `src/Engine/Objects/ActorEnums.h:31` (captainurist): medusas should stone other actors?
+  - Fix: Decide whether monster special attacks should apply ACTOR_BUFF_STONED to other monsters, then add it to ActorDamageFromMonster.
+  - Why: A new gameplay mechanic that vanilla MM7 never had.
+  - Tags: behavior · maintainer-decision, exe-research
+- [ ] `src/Engine/Objects/Character.cpp:1293` (captainurist): returns not used - should luck attribute affect?
+  - Fix: Make StealFromActor return void and drop StealResult (the only caller ignores it), and decide separately whether luck should enter the steal roll.
+  - Why: The return cleanup is trivial but the luck question is a gameplay change vanilla does not have.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Engine/Objects/Character.cpp:1479` (captainurist): can't break wands b/c they are not regular items. Makes little in-game sense IMO.
+  - Fix: Decide whether Break Any should consider wands, and if so widen the candidate filter beyond isRegular.
+  - Why: Diverges from vanilla and changes randomSample candidates, so it is a gameplay call.
+  - Tags: behavior · maintainer-decision, retrace · group break-items
+- [ ] `src/Engine/Objects/Character.cpp:1494` (captainurist): This can break a wetsuit, and this looks like vanilla behavior. But the code in SPECIAL_ATTACK_BREAK_ANY can't break a wetsuit. Huh.
+  - Fix: Decide whether the wetsuit should be breakable and make Break Armor and Break Any agree.
+  - Why: Two vanilla behaviors disagree, and picking one is a gameplay decision.
+  - Tags: behavior · maintainer-decision · group break-items
+- [ ] `src/Engine/Objects/Character.cpp:1509` (captainurist): why doesn't this affect wands?
+  - Fix: Decide whether Break Weapon should include equipped wands and add ITEM_TYPE_WAND to the filter if so.
+  - Why: Vanilla excludes wands, so including them is a design change.
+  - Tags: behavior · maintainer-decision, exe-research · group break-items
+- [ ] `src/Engine/Objects/Character.cpp:1744` (captainurist): I don't like this logic. We first take the weapon with larger recovery time, then apply recovery bonuses. Should be the other way around.
+  - Fix: Compute each hand's recovery after its skill bonuses and then take the larger, if the maintainer wants to diverge from vanilla.
+  - Why: Changes dual-wield recovery times away from vanilla, which also desyncs traces.
+  - Tags: behavior · maintainer-decision, retrace
+- [ ] `src/Engine/Objects/Character.cpp:2643` (_): move the individual implementations to attribute classes once possible ?? check
+  - Fix: Decide whether per-attribute classes are wanted at all, and if not delete the comment.
+  - Why: No attribute classes exist or are planned in the code, so it is a speculative architecture idea.
+  - Tags: none · maintainer-decision
+- [ ] `src/Engine/Objects/Character.cpp:3169` (Nik-RE-dev): no CanAct check?
+  - Fix: Decide which conditions should block drinking (dead, stoned), keeping unconscious allowed so healing potions still revive.
+  - Why: A blanket CanAct check would stop potions from reviving unconscious characters, so the rule needs a decision.
+  - Tags: behavior · maintainer-decision, exe-research
+- [ ] `src/Engine/Objects/Character.cpp:3704` (captainurist): adding only a mastery to a skill at level 0 builds mastery without a level, and the constructor asserts. No MM6, MM7 or MM8 script adds to a skill, so only mods get here.
+  - Fix: Pick a rule for mastery-only adds to an unknown skill (grant level 1, or ignore) and apply it before building the CombinedSkillValue.
+  - Why: Vanilla Add on skills is itself garbled (swapped branches), so there is no reference to copy and only mods are affected.
+  - Tags: behavior · maintainer-decision · group skill-by-event
+- [ ] `src/Engine/Objects/Character.cpp:3955` (captainurist): should this include other projectile attacks? Vanilla only checks arrows.
+  - Fix: Decide whether GM Unarmed evasion should cover all monster projectiles and widen the sprite check if so.
+  - Why: Diverges from vanilla on purpose or not, a gameplay call.
+  - Tags: behavior · maintainer-decision · group gm-unarmed-evade
+- [ ] `src/Engine/Objects/Character.cpp:3956` (captainurist): should we check that the character is actually unarmed? Vanilla doesn't check, apparently.
+  - Fix: Decide whether GM Unarmed evasion requires IsUnarmed() and add the check if so, for melee too.
+  - Why: Vanilla behavior is known and changing it is a gameplay decision.
+  - Tags: behavior · maintainer-decision · group gm-unarmed-evade
+- [ ] `src/Engine/Objects/Character.h:55` (pskelton): maybe expand so we can handle different strength enchantments
+  - Fix: Decide whether regeneration enchantments should have strengths, and if so read the strength into RegenData.
+  - Why: Speculative feature, MM7 regeneration enchantments have no strength.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Engine/Objects/Item.h:140` (captainurist): introduce ATTRIBUTE_NULL?
+  - Fix: Decide between std::optional<Attribute> and an ATTRIBUTE_NULL sentinel, ATTRIBUTE_MIGHT is 0 so a sentinel needs a new value and snapshot mapping.
+  - Why: Both representations work, choosing is a style decision.
+  - Tags: none · maintainer-decision, cross-file
+- [ ] `src/Engine/Objects/ItemEnchantment.h:5` (captainurist): This was an attempt at refactoring the various enchantments we had, and it wasn't finished. Enchantment unification makes sense, so finish this!
+  - Fix: Design one enchantment representation covering standard, special and artifact bonuses, then replace CEnchantment and the two bonus maps in Item.cpp.
+  - Why: Open-ended refactor with no agreed target shape.
+  - Tags: none · maintainer-decision, cross-file
+- [ ] `src/Engine/Objects/ItemEnums.h:995` (captainurist): ITEM_POTION_BOTTLE equip type is ITEM_TYPE_POTION, but we don't have an empty bottle in the range below. Not good.
+  - Fix: Decide whether the empty bottle belongs in the potion range or should stop being typed as a potion, then fix the callers that special-case ITEM_POTION_BOTTLE.
+  - Why: isPotion() by type and by id range disagree on the bottle, and either fix ripples through alchemy and snapshots.
+  - Tags: behavior · maintainer-decision, cross-file
+- [ ] `src/Engine/Objects/MonsterEnumFunctions.cpp:19` (captainurist): a bit weird that all the monsters belong to RACE_HUMAN.
+  - Fix: Decide whether non-peasant monster types get a real race or a RACE_NONE-style value, then update dataByMonsterType and the two readers (NPCStats::InitializeAdditionalNPCs portrait ranges, Actor::ArePeasantsOfSameFaction).
+  - Why: The Race enum only has the four playable races, so there is no obvious right value for an angel or a dragon, and race feeds NPC portrait generation.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Engine/Objects/MonsterEnumFunctions.cpp:158` (captainurist): Tbh the table still makes little sense. Why are Angels bounty-huntable in Celeste?
+  - Fix: Decide on a rule for which monsters each town hall may pick (for example the monsters placed in that region's maps) and regenerate bountyHuntableMaskByMonsterType from it.
+  - Why: The table is edited vanilla-derived data with no stated rule, so changing it is a gameplay decision, not a bug fix.
+  - Tags: behavior · maintainer-decision, data-scan, game-test
+- [ ] `src/Engine/Objects/MonsterEnumFunctions.cpp:305` (captainurist): This needs some reworking it seems. Water elemental supertype is about water walking, treant supertype is about being a tree that can't move. The rest are about "of X slaying".
+  - Fix: Split MONSTER_SUPERTYPE_WATER_ELEMENTAL and MONSTER_SUPERTYPE_TREANT out into separate predicates (e.g. canWalkOnWater, isImmobile) and update the readers in Outdoor.cpp and Actor.cpp, leaving supertype for slaying enchantments.
+  - Why: The shape of the replacement API is a maintainer call, and the readers span Outdoor.cpp, Actor.cpp and Character.cpp.
+  - Tags: none · maintainer-decision, cross-file
+- [ ] `src/Engine/Objects/Monsters.cpp:253` (captainurist): move to MonsterTable?
+  - Fix: If wanted, move MonsterStats and MonsterList with their parsers into src/Engine/Tables/MonsterTable.{h,cpp} next to the other tables and fix includes.
+  - Why: It is phrased as a question about file layout and touches every includer of Monsters.h.
+  - Tags: none · maintainer-decision, cross-file
+- [ ] `src/Engine/Resources/ResourceManager.cpp:118` (captainurist): on exception: Error(localization->str(LSTR_MIGHT_AND_MAGIC_VII_IS_HAVING_TROUBLE), localization->str(LSTR_REINSTALL_NECESSARY)); but we can't use localization object here cause it's not yet initialized.
+  - Fix: Decide whether a corrupt or unreadable LOD should get a non-localized message box like GameStarter::failOnInvalidPath, then catch around ResourceManager::open.
+  - Why: GameStarter already reports missing files before this point, so what remains is a policy call on user-facing errors without localization.
+  - Tags: behavior · maintainer-decision · group lod-open-error-dialog
+- [ ] `src/Engine/Resources/ResourceManager.h:84` (captainurist): maybe return the generated tile data and let the caller add it to the table?
+  - Fix: If preferred, have addGeneratedTiles return the generated TileData list and let the TileTable loader insert it.
+  - Why: An API taste question with no functional problem behind it.
+  - Tags: none · maintainer-decision
+- [ ] `src/Engine/SaveLoad.cpp:55` (captainurist): remained from Party::Reset, doesn't really belong here (or in Party::Reset).
+  - Fix: Pick a home for the cancel-spell, reset-character-screen and end-turn-based block (e.g. a shared game-state reset used by load and new game) and move it there.
+  - Why: Where game-session reset logic should live is an architectural choice.
+  - Tags: none · maintainer-decision
+- [ ] `src/Engine/SaveLoad.cpp:139`: disable flashing for all books until we save state to savegame file
+  - Fix: Decide whether to persist the book flash flags (vanilla save layout permitting) or keep clearing them on load and drop the TODO.
+  - Why: Adding state to the MM7-compatible save format is a maintainer decision.
+  - Tags: behavior · maintainer-decision, exe-research
+- [ ] `src/Engine/Snapshots/CompositeSnapshots.cpp:337` (captainurist): vanilla MM7 only allocated memory for 500 actors, 1000 sprite objects, and 20 chests at runtime. We should either cap these or fail gracefully on save to maintain compatibility.
+  - Fix: Choose between capping actors, sprite objects and chests at the vanilla limits or refusing the save with a message, then apply it in both delta snapshots.
+  - Why: The comment itself offers two policies, so it needs a maintainer decision.
+  - Tags: behavior · maintainer-decision · group vanilla-save-caps
+- [ ] `src/Engine/Snapshots/CompositeSnapshots.cpp:664` (captainurist): vanilla MM7 only allocated memory for 500 actors, 1000 sprite objects, and 20 chests at runtime. We should either cap these or fail gracefully on save to maintain compatibility.
+  - Fix: Same policy as the indoor delta, applied to the outdoor delta.
+  - Why: Same decision as the indoor copy.
+  - Tags: behavior · maintainer-decision · group vanilla-save-caps
+- [ ] `src/Engine/Snapshots/EntitySnapshots.cpp:175` (captainurist): do we need to check for overflows here?
+  - Fix: Pick one policy for narrowing coordinates into the MM7 int16/int32 fields (assert, clamp or throw) and apply it in a shared helper for all five snapshot overloads.
+  - Why: Out-of-range float to int conversion is UB, but whether to clamp, assert or fail the save is a policy choice.
+  - Tags: behavior · maintainer-decision · group snapshot-overflow
+- [ ] `src/Engine/Snapshots/EntitySnapshots.cpp:188` (captainurist): do we need to check for overflows here?
+  - Fix: Pick one policy for narrowing coordinates into the MM7 int16/int32 fields (assert, clamp or throw) and apply it in a shared helper for all five snapshot overloads.
+  - Why: Out-of-range float to int conversion is UB, but whether to clamp, assert or fail the save is a policy choice.
+  - Tags: behavior · maintainer-decision · group snapshot-overflow
+- [ ] `src/Engine/Snapshots/EntitySnapshots.cpp:201` (captainurist): do we need to check for overflows here?
+  - Fix: Pick one policy for narrowing coordinates into the MM7 int16/int32 fields (assert, clamp or throw) and apply it in a shared helper for all five snapshot overloads.
+  - Why: Out-of-range float to int conversion is UB, but whether to clamp, assert or fail the save is a policy choice.
+  - Tags: behavior · maintainer-decision · group snapshot-overflow
+- [ ] `src/Engine/Snapshots/EntitySnapshots.cpp:214` (captainurist): do we need to check for overflows here?
+  - Fix: Pick one policy for narrowing coordinates into the MM7 int16/int32 fields (assert, clamp or throw) and apply it in a shared helper for all five snapshot overloads.
+  - Why: Out-of-range float to int conversion is UB, but whether to clamp, assert or fail the save is a policy choice.
+  - Tags: behavior · maintainer-decision · group snapshot-overflow
+- [ ] `src/Engine/Snapshots/EntitySnapshots.cpp:233` (captainurist): do we need to check for overflows here?
+  - Fix: Pick one policy for narrowing coordinates into the MM7 int16/int32 fields (assert, clamp or throw) and apply it in a shared helper for all five snapshot overloads.
+  - Why: Out-of-range float to int conversion is UB, but whether to clamp, assert or fail the save is a policy choice.
+  - Tags: behavior · maintainer-decision · group snapshot-overflow
+- [ ] `src/Engine/Spells/Spells.cpp:521` (captainurist): move these flag patches into the patched data tables instead of hardcoding them here.
+  - Fix: Once a data patch mechanism exists, express the shift-click flag fixes for #1494/#1495/#1496 as a spells.txt patch and delete the hardcoded loops.
+  - Why: OpenEnroth has no data patch mechanism yet, so the fix waits on the maintainer designing one.
+  - Tags: none · maintainer-decision · group data-patch
+- [ ] `src/Engine/Spells/Spells.cpp:537` (captainurist): these strings are translatable; move this fix into the patched data files.
+  - Fix: Once a data patch mechanism exists, patch the Control Undead description per localization and delete the English-only replaceAll.
+  - Why: OpenEnroth has no data patch mechanism yet, so the fix waits on the maintainer designing one. Per-localization text patches add another dimension to that design.
+  - Tags: none · maintainer-decision · group data-patch
+- [ ] `src/Engine/Tables/HouseTable.cpp:84` (captainurist): We don't check if int is in range. A better way would be to deal away with enums entirely, and just use typed ids. Do this once we iron out the details of how #mm6 enums will be handled by the engine. Also apply to other table parsers.
+  - Fix: Once the #mm6 enum plan is settled, replace raw static_cast id parsing in table loaders with range-checked typed ids.
+  - Why: The TODO itself defers this to an undecided #mm6 enum design and spans every table parser.
+  - Tags: none · maintainer-decision, cross-file · group mm6-enums
+- [ ] `src/Engine/Tables/NPCTable.cpp:154` (captainurist): MM7 says Hunter increases the identify monster skill "by four", but vanilla MM7 and OE give +6. Fix the text as a data patch.
+  - Fix: Once a data patch mechanism exists, patch the Hunter benefit text in npcprof.txt to say six.
+  - Why: OpenEnroth has no data patch mechanism yet, so the fix waits on the maintainer designing one.
+  - Tags: behavior · maintainer-decision · group data-patch
+- [ ] `src/Engine/Tables/NPCTable.h:21` (Nik-RE-dev): It seems that two greet flags are used purely because it's modification is performed before greeting string is constructed. It is also ensures that NPC in multi-NPC houses always greet you with first line until you leave the house. Ideally there should be only one flag.
+  - Fix: Decide whether to keep the vanilla two-flag state machine (it is part of the MM7 save format) or collapse it into one flag with the multi-NPC-house behavior moved into UIHouses.cpp.
+  - Why: The flags are stored in saves and drive greetings in UIDialogue.cpp, UIHouses.cpp and EvtInterpreter.cpp, so there is no single obvious fix.
+  - Tags: behavior · maintainer-decision, cross-file
+- [ ] `src/Engine/Timer.cpp:19` (captainurist): This is needed because we roll back time in tests. We're dancing around with 32_ticks to maintain trace compatibility. Think how to do this better.
+  - Fix: Give tests an explicit timer reset when they roll back platform time, and drop the 32-tick fudge in Timer::tick together with a retrace.
+  - Why: Open-ended ("think how to do this better") and any change to the first-frame dt desyncs recorded traces.
+  - Tags: behavior · maintainer-decision, retrace
+- [ ] `src/Engine/Timer.h:21` (captainurist): isTurnBased is just a synonym for 'really-totally-paused'. Doesn't belong here, move out.
+  - Fix: Move the turn-based flag out of Timer to the turn engine or party and have the owner pause gameTimer, keeping the Timer_MM7 snapshot fields mapped.
+  - Why: Where the flag should live is undecided, and it is serialized in Timer_MM7 and used at 17 sites.
+  - Tags: none · maintainer-decision, cross-file
+- [ ] `src/GUI/GUIFont.cpp:43` (pskelton): Save built atlas so it doesnt get recalcualted on reload?
+  - Fix: Either keep the RgbaImage atlas in GUIFont and recreate only the GraphicsImage on renderer reload, or drop the TODO since building a 16x16-glyph atlas is cheap.
+  - Why: A speculative optimization of a cheap operation, whether it is worth doing is the maintainer's call.
+  - Tags: none · maintainer-decision
+- [ ] `src/GUI/GUIWindow.cpp:202` (pskelton): Derived Messagebox types for different kinds of popup boxes
+  - Fix: Introduce popup classes (item info, monster info, spell info, hint) that own their layout instead of static DrawMessageBox calls.
+  - Why: A UI architecture change with no single obvious shape.
+  - Tags: none · maintainer-decision, cross-file · group message-box
+- [ ] `src/GUI/GUIWindow.cpp:413` (pskelton): check tickcount usage here
+  - Fix: Decide project-wide whether UI animations read platform->tickCount() or animTimer->time(), then switch this call accordingly.
+  - Why: UIGame.cpp, UIStatusBar.cpp and OpenGLRenderer.cpp use the same tickCount pattern, so this is part of the #time cleanup and needs a maintainer decision, not a local fix.
+  - Tags: behavior · maintainer-decision · group time-tickcount
+- [ ] `src/GUI/GUIWindow.cpp:978` (captainurist): Unload() un-pauses the game timer, which is not always the right thing to do. So we hack. Find a better way.
+  - Fix: Make MediaPlayer stop touching gameTimer and have the code that paused for the movie restore the previous pause state.
+  - Why: Who owns pausing during house movies is a design question spanning MediaPlayer and the house UI.
+  - Tags: behavior · maintainer-decision, cross-file
+- [ ] `src/GUI/UI/Houses/TownHall.cpp:183` (captainurist): what do we do with exceptions inside fmt?
+  - Fix: Decide a policy for data-driven format strings, e.g. a sprintf wrapper that catches fmt::format_error, logs it and returns the raw template, then apply it at every fmt::sprintf on game text.
+  - Why: Same open question in Localization.h, TownHall, NPCTopics, UICharacter and UIPopup, and the handling policy is the maintainer's call.
+  - Tags: behavior · maintainer-decision, cross-file · group fmt-throws
+- [ ] `src/GUI/UI/NPCTopics.cpp:363` (captainurist): what if fmt throws?
+  - Fix: Decide a policy for data-driven format strings, e.g. a sprintf wrapper that catches fmt::format_error, logs it and returns the raw template, then apply it at every fmt::sprintf on game text.
+  - Why: Same open question in Localization.h, TownHall, NPCTopics, UICharacter and UIPopup, and the handling policy is the maintainer's call.
+  - Tags: behavior · maintainer-decision, cross-file · group fmt-throws
+- [ ] `src/GUI/UI/UICharacter.cpp:838` (captainurist): fmt can throw
+  - Fix: Decide a policy for data-driven format strings, e.g. a sprintf wrapper that catches fmt::format_error, logs it and returns the raw template, then apply it at every fmt::sprintf on game text.
+  - Why: Same open question in Localization.h, TownHall, NPCTopics, UICharacter and UIPopup, and the handling policy is the maintainer's call.
+  - Tags: behavior · maintainer-decision, cross-file · group fmt-throws
+- [ ] `src/GUI/UI/UICharacter.cpp:1281` (captainurist): doesn't belong here, and doesn't belong in Item.
+  - Fix: Move the enchant aura animation state (timer and target item) out of Item and the draw code into a UI-side animation owner that resets it on expiry.
+  - Why: Where the animation state should live is an architecture question, and it is ticked from draw code today.
+  - Tags: behavior · maintainer-decision, cross-file
+- [ ] `src/GUI/UI/UICharacter.cpp:1285` (pskelton): #time check tickcount usage here
+  - Fix: Decide project-wide whether UI animations read platform->tickCount() or animTimer->time(), then switch this call accordingly.
+  - Why: UIGame.cpp, UIStatusBar.cpp and OpenGLRenderer.cpp use the same tickCount pattern, so this is part of the #time cleanup and needs a maintainer decision, not a local fix.
+  - Tags: behavior · maintainer-decision · group time-tickcount
+- [ ] `src/GUI/UI/UIGame.cpp:1005` (_): fix these and move them up before the window check loop.
+  - Fix: Either implement shop-item hover status for SCREEN_HOUSE before the window loop or delete the dead commented-out decompile block along with the TODO.
+  - Why: The surrounding comment says vanilla never reaches this code and it displays nothing, so adding the feature or dropping the dead code is a maintainer call.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/GUI/UI/UIHouses.cpp:806` (Nik-RE-dev): maybe need to unify selectColor for all dialogue
+  - Fix: Decide whether every house dialogue uses one highlight color or keeps the per-house PaleCanary/Sunflower split, after checking what vanilla uses.
+  - Why: A "maybe" about visuals that likely match vanilla per house type, unifying them would be a deliberate divergence.
+  - Tags: behavior · exe-research, maintainer-decision
+- [ ] `src/GUI/UI/UIPopup.cpp:574` (captainurist): check how other durations are formatted, this is not the only place that creates a CivilDuration. Unify the code?
+  - Fix: Compare the item enchant duration format with GUIWindow.cpp, LloydsBook and the condition popup, then decide on one shared formatter or keep the per-site formats.
+  - Why: Each site formats differently and likely mirrors vanilla text, so unifying is a call on fidelity vs consistency.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/GUI/UI/UIPopup.cpp:1194` (captainurist): write it out in game seconds?
+  - Fix: Decide whether the OE-added recovery time line shows raw ticks, comparable to the weapon recovery values players know, or converted game seconds.
+  - Why: A UI presentation choice with no single right answer.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/GUI/UI/UIStatusBar.h:40` (captainurist): this only shows in some cases. Clicking the sky, terrain, a far away face or a building wall is silent, and so is Space with nothing in reach. Make it consistent.
+  - Fix: Decide which interactions should report "Nothing here", check what vanilla does for each, and route them all through nothingHere().
+  - Why: Vanilla is likely inconsistent too, so making it consistent is a deliberate divergence the maintainer has to choose.
+  - Tags: behavior · exe-research, maintainer-decision, game-test
+- [ ] `src/Io/InputEnumFunctions.cpp:9` (captainurist): these should be localizable.
+  - Fix: Split display names from the config serialization names and route them through localization (new LSTR ids or a data file).
+  - Why: Hand-written LSTR ids are English-only today, so localizing needs a decision on where translated strings come from.
+  - Tags: behavior · maintainer-decision, cross-file
+- [ ] `src/Io/KeyboardActionMapping.cpp:36` (captainurist): maybe we need to split InputActions to sets by WindowType so guarantee of only one InputAction per key is restored.
+  - Fix: Partition InputActions by window context so each key maps to one action per context.
+  - Why: An input architecture choice with a "maybe" attached.
+  - Tags: behavior · maintainer-decision, cross-file
+- [ ] `src/Io/Mouse.cpp:123` (pskelton): consider this in future - hide cursor when holding item
+  - Fix: Decide whether to hide the OS cursor while an item is held, and enable setCursorShown(false) if so.
+  - Why: A UX preference, not a defect.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Library/Binary/CommonSerialization.h:142` (captainurist): can we do this better?
+  - Fix: Replace the one-byte-per-record bound with a per-type minimum serialized size, if the serialization layer can expose one.
+  - Why: An open question about the serialization design, no concrete target.
+  - Tags: none · maintainer-decision
+- [ ] `src/Library/FileSystem/Interface/FileSystem.h:17` (captainurist): I still think most of FSs should inherit from ProxyFS.
+  - Fix: Decide which file systems become ProxyFileSystem subclasses and restructure them.
+  - Why: An opinion about class hierarchy, not an actionable defect.
+  - Tags: none · maintainer-decision, cross-file
+- [ ] `src/Library/FileSystem/Interface/FileSystem.h:19` (captainurist): Masking is for the portable mode. Mask out non-relevant parts from the corresponding FSs.
+  - Fix: Wire MaskingFileSystem into the --portable setup so the data and user file systems hide each other's folders.
+  - Why: MaskingFileSystem exists but portable mode does not use it, and what to mask needs a decision.
+  - Tags: behavior · maintainer-decision, cross-file
+- [ ] `src/Library/FileSystem/Merging/MergingFileSystem.cpp:74` (captainurist): This is not ideal, we might want to know ALL merged paths, e.g. see ScriptingSystem::_initPackageTable. But the API that we have here doesn't allow that.
+  - Fix: Add an API that returns every underlying display path for a merged entry and use it in ScriptingSystem::_initPackageTable.
+  - Why: Needs a new FileSystem API shape, which is an interface decision.
+  - Tags: none · maintainer-decision · group fs-display-path
+- [ ] `src/Library/FileSystem/Merging/MergingFileSystem.h:55` (captainurist): think about smth like a displayPriority for _displayPath? Basically a FS that you want to forward displayPath calls to if there are conflicts (no files exist / multiple files exist).
+  - Fix: Add an optional preferred base for displayPath when the path exists in none or several bases.
+  - Why: A "think about" API idea.
+  - Tags: none · maintainer-decision · group fs-display-path
+- [ ] `src/Library/FileSystem/Mounting/MountingFileSystem.cpp:128` (captainurist): this is not symmetric with that's done in read / openForReading / openForWriting.
+  - Fix: Either forward displayPath to the mounted FS like read does, or relabel blobs and streams with the mount's own name, picking one convention.
+  - Why: Changes paths shown in logs and errors, and either direction is defensible.
+  - Tags: behavior · maintainer-decision · group fs-display-path
+- [ ] `src/Library/Platform/Interface/PlatformGamepad.h:10` (captainurist): add rumble methods here!
+  - Fix: Add rumble methods to PlatformGamepad with SDL and null implementations, once there is a game feature to drive them.
+  - Why: A feature with no consumer yet.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Library/Platform/Sdl/SdlEventLoop.cpp:171` (pskelton): mouse events are floats in SDL3
+  - Fix: Decide whether to carry float positions and relative motion (Pointf) through PlatformMouseEvent, or keep truncation and say why.
+  - Why: Changing the platform event type ripples into mouse look and UI code, and truncation may be acceptable.
+  - Tags: behavior · maintainer-decision, cross-file
+- [ ] `src/Media/Audio/AudioPlayer.cpp:181` (pskelton): do we need to reinstate this optimisation? dropped to allow better sound tracing
+  - Fix: Decide whether to skip playSound at zero volume again, which would drop sounds from test tapes recorded at that setting.
+  - Why: A trade-off between a minor optimization and sound tapes.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Scripting/GameBindings.cpp:35` (Gerark): exposing the info/stats of a character this way might suggest we should expose the Character class directly to lua. The idea is to wait till we'll talk about serious modding/scripting and not taking a direction upfront
+  - Fix: Decide whether Lua gets a Character usertype instead of the query table.
+  - Why: Explicitly deferred until a scripting direction is chosen.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Scripting/GameBindings.cpp:37` (Gerark): This check is also a hack to avoid initializing the static characterInfoTable. multiple times, Needs to be moved to another place where the ScriptingSystem is providing binding helpers
+  - Fix: Add a binding-helper facility in ScriptingSystem and build the character query table there.
+  - Why: Needs a new scripting facility that does not exist yet.
+  - Tags: none · maintainer-decision · group lua-character-query-static
+- [ ] `src/Scripting/GameBindings.cpp:63` (Gerark): We shouldn't have a misc table but it will disappear soon
+  - Fix: Move goToScreen and canClassLearn into proper tables and update skills_command.lua and def_common.lua.
+  - Why: Changes the Lua API, and where the functions go is a design choice.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Scripting/GameBindings.cpp:145` (captainurist): #enum need proper toDisplayString.
+  - Fix: Add a display-string facility for enums (or a public Mastery name table) and use it in the error message.
+  - Why: Mastery names live in an anonymous namespace in EvtInstruction.cpp with MMExtension spellings, so a shared display-string mechanism is an infrastructure decision.
+  - Tags: behavior · maintainer-decision, cross-file · group enum-display-string
+- [ ] `src/Scripting/GameBindings.cpp:242` (captainurist): Use serialization tables to automate this.
+  - Fix: Generate the Lua enum tables from enum serialization tables.
+  - Why: The Lua names differ from serialization names ("Petriefied", "Item_ID"), so automating renames the Lua API.
+  - Tags: behavior · maintainer-decision
+- [ ] `src/Utility/Streams/FileInputStream.cpp:97` (captainurist): !canThrow => log OR attach
+  - Fix: Decide how close errors surface when throwing is not allowed, logging (Utility has no logger) or attaching to an in-flight exception.
+  - Why: Utility sits below the Logger library, so either option needs a layering decision.
+  - Tags: behavior · maintainer-decision · group stream-close-errors
+- [ ] `src/Utility/Streams/FileOutputStream.cpp:75` (captainurist): !canThrow => log OR attach
+  - Fix: Same decision as FileInputStream::_close.
+  - Why: Same layering question.
+  - Tags: behavior · maintainer-decision · group stream-close-errors
+- [ ] `src/Utility/String/Encoding.h:6` (captainurist): #cpp26 can we just use std::text_encoding?
+  - Fix: Once on C++26, check whether std::text_encoding can replace the TextEncoding enum (it identifies encodings but does not convert).
+  - Why: Blocked on adopting C++26, and the fit is uncertain.
+  - Tags: none · maintainer-decision · group cpp26
+- [ ] `src/Utility/String/Tests/Encoding_ut.cpp:527` (captainurist): it kinda sucks we can't just do toDebugString for enums via magic enum in Utility. Fix this?
+  - Fix: Add an enum-to-debug-string facility usable from Utility and print encoding names in these test messages.
+  - Why: Utility cannot depend on the serialization library, so this is a layering decision.
+  - Tags: none · maintainer-decision, cross-file · group enum-display-string
+- [ ] `src/Utility/String/TransparentFunctors.h:8` (captainurist): #cpp26 This is not needed in C++26 as we'll have transparent operator[].
+  - Fix: Drop TransparentString once the project builds as C++26.
+  - Why: Blocked on the C++26 switch.
+  - Tags: none · maintainer-decision · group cpp26
+- [ ] `test/Bin/RetraceTest/RetraceTest.cpp:28` (captainurist): #cpp26 use std::sat_sub
+  - Fix: Use std::sub_sat (the C++26 name) here once the project builds as C++26.
+  - Why: Blocked on the C++26 switch.
+  - Tags: none · maintainer-decision · group cpp26
+- [ ] `test/Testing/Game/CommonTapeRecorder.h:119` (pskelton): Tape will be spammy as it is recording everything.
+  - Fix: Add a filtered variant (by window or substring) or leave allGUIWindowsText as is and delete the note.
+  - Why: A note about a test helper with no defect to fix.
+  - Tags: none · maintainer-decision
+
+## unclear (2)
+
+- [ ] `src/Engine/Engine.cpp:334` (pskelton): move this
+  - Fix: Probably an early return at the top of StackPartyTorchLight for outdoor daytime, but the TODO doesn't say where to.
+  - Why: No destination is given, and moving it changes what TorchLightLastIntensity holds at dusk.
+  - Tags: behavior · group torchlight
+- [ ] `src/Engine/Graphics/Renderer/OpenGLRenderer.cpp:1675` (pskelton): move ?
+  - Fix: Ask the author where SetFogParametersGL should go (BaseRenderer, or fog parameters computed by the weather code) before moving it.
+  - Why: The TODO names no destination and the function fills the GL renderer's own fog uniform member, so the intent can't be read from the code.
+  - Tags: none
