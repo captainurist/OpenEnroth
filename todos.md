@@ -72,7 +72,7 @@ finding comes from reading OpenEnroth's code alone, nobody has looked at vanilla
 - [ ] `src/Core/Time/Time.h:80` (captainurist): #time This is something to look at, we have comparisons with GameTime() in the code, they are not the same as Valid().
   - Fix: Delete the TODO.
   - Why: A grep of src and test at ac4bddfa949 finds no comparison against Time(), Time{} or fromTicks(0) and no ticks() compared with 0, the remaining checks all go through isValid() or operator bool.
-  - Tags: none · group time
+  - Tags: in flight in PR #3066 · none · group time
 - [ ] `src/Engine/Evt/EvtInstruction.h:54` (yoctozepto): only a byte is read in
   - Fix: Delete the comment.
   - Why: visitEvtFields now spells every jump target as fld(u8, ...), and every other one-byte field in the union is held in an int as well, so the wire width is documented where it's read.
