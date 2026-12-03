@@ -68,7 +68,7 @@ finding comes from reading OpenEnroth's code alone, nobody has looked at vanilla
 - [ ] `src/Application/Startup/PathResolver.cpp:99` (captainurist): need a mechanism to show user-visible errors. Commenting out for now.
   - Fix: Delete the TODO and the commented-out Android message box.
   - Why: resolvePaths always pushes fs::cwd() first so `result.empty()` can't be true, and GameStarter::failOnInvalidPath already shows a platform message box when no data is found.
-  - Tags: none · group user-facing-errors
+  - Tags: in flight in PR #3064 · none · group user-facing-errors
 - [ ] `src/Core/Time/Time.h:80` (captainurist): #time This is something to look at, we have comparisons with GameTime() in the code, they are not the same as Valid().
   - Fix: Delete the TODO.
   - Why: A grep of src and test at ac4bddfa949 finds no comparison against Time(), Time{} or fromTicks(0) and no ticks() compared with 0, the remaining checks all go through isValid() or operator bool.
