@@ -904,14 +904,7 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     engineFlags &= ~ENGINE_LOADING_SAVEGAME;
 
     if (indoor_was_respawned) {
-        for (unsigned i = 0; i < pIndoor->pSpawnPoints.size(); ++i) {
-            auto spawn = &pIndoor->pSpawnPoints[i];
-            if (spawn->type == OBJECT_Actor) {
-                SpawnEncounter(mapData, spawn, 0, 0, 0);
-            } else {
-                SpawnRandomTreasure(mapData, spawn);
-            }
-        }
+        spawnAtSpawnPoints(mapData, pIndoor->pSpawnPoints);
         RespawnGlobalDecorations();
     }
 
