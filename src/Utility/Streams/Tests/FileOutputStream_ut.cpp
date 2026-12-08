@@ -1,5 +1,6 @@
 #include <cstdlib>
 #include <string>
+#include <filesystem>
 
 #include "Testing/Unit/UnitTest.h"
 
@@ -153,7 +154,129 @@ UNIT_TEST(FileOutputStream, FailedClose) {
     EXPECT_THROW(out.close(), Exception);
     EXPECT_FALSE(out.isOpen());
 }
+
+UNIT_TEST(FileOutputStream, PositionAfterFailedWrite) {
+    // A failed flush should leave the position where it was, and later writes should keep counting from there.
+    FileOutputStream out(Path("/dev/full"), 64);
+    out.write(std::string(63, 'a'));
+    EXPECT_EQ(out.position(), 63u);
+    EXPECT_THROW(out.flush(), Exception);
+    EXPECT_EQ(out.position(), 63u);
+    out.write("XYZ");
+    EXPECT_EQ(out.position(), 66u);
+    EXPECT_NO_THROW(out.close());
+}
+
+UNIT_TEST(FileOutputStream, FailedFlushNotRetriedOnClose) {
+    // A buffer that failed to flush should not be written again by close.
+    FileOutputStream out(Path("/dev/full"), 64);
+    out.write("hello");
+    EXPECT_THROW(out.flush(), Exception);
+    EXPECT_NO_THROW(out.close());
+}
+
+UNIT_TEST(FileOutputStream, FailedLargeWriteNotRetried) {
+    // A large write that failed should not be written again by close.
+    FileOutputStream out(Path("/dev/full"), 64);
+    EXPECT_THROW(out.write(std::string(200, 'a')), Exception);
+    EXPECT_NO_THROW(out.close());
+}
+
+UNIT_TEST(FileOutputStream, FailedWriteInDestructor) {
+    // A destructor that fails to write the buffer out should not throw.
+    EXPECT_NO_THROW({
+        FileOutputStream out(Path("/dev/full"), 64);
+        out.write("hello");
+    });
+}
 #endif
+
+UNIT_TEST(FileOutputStream, WriteAcrossBuffers) {
+    // Writes that straddle the buffer end, fill it exactly, or come in many small pieces should all land in order.
+    Path tmpfile = Path("tmp_write_across_buffers_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+
+    std::string expected;
+    FileOutputStream out(tmpfile, 64);
+    for (size_t size : {50, 30, 64, 10, 64, 63, 1, 65}) {
+        std::string chunk(size, static_cast<char>('a' + expected.size() % 26));
+        out.write(chunk);
+        expected += chunk;
+    }
+    for (int i = 0; i < 500; i++) {
+        std::string chunk(7, static_cast<char>('a' + (i % 26)));
+        out.write(chunk);
+        expected += chunk;
+    }
+    EXPECT_EQ(out.position(), expected.size());
+    out.close();
+
+    EXPECT_EQ(FileInputStream(tmpfile).readAll(), expected);
+}
+
+UNIT_TEST(FileOutputStream, TruncatesExistingFile) {
+    // Opening an existing file should truncate it.
+    Path tmpfile = Path("tmp_truncate_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream(tmpfile).write(std::string(100, 'x'));
+    EXPECT_EQ(fs::stat(tmpfile).size, 100);
+
+    FileOutputStream(tmpfile).write("ab");
+    EXPECT_EQ(fs::stat(tmpfile).size, 2);
+}
+
+UNIT_TEST(FileOutputStream, CreatesEmptyFile) {
+    // Opening a file for writing should create it even if nothing gets written.
+    Path tmpfile = Path("tmp_creates_empty_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream out(tmpfile);
+    EXPECT_EQ(fs::stat(tmpfile), FileStat(FILE_REGULAR, 0));
+}
+
+UNIT_TEST(FileOutputStream, FlushWritesEverything) {
+    // After a flush the file should hold exactly what was written, and a second flush should change nothing.
+    Path tmpfile = Path("tmp_flush_everything_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+
+    FileOutputStream out(tmpfile, 64);
+    out.write(std::string(200, 'a'));
+    out.flush();
+    EXPECT_EQ(fs::stat(tmpfile).size, 200);
+    out.write(std::string(10, 'b'));
+    out.flush();
+    out.flush();
+    EXPECT_EQ(fs::stat(tmpfile).size, 210);
+    out.close();
+
+    EXPECT_EQ(FileInputStream(tmpfile).readAll(), std::string(200, 'a') + std::string(10, 'b'));
+}
+
+UNIT_TEST(FileOutputStream, DestructorFlushesAfterLargeWrite) {
+    // The destructor should write out what's buffered after a write that went past the buffer.
+    Path tmpfile = Path("tmp_dtor_large_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+
+    std::string large(500, 'x');
+    std::string tail(10, 'y');
+    {
+        FileOutputStream out(tmpfile, 64);
+        out.write(large);
+        out.write(tail);
+    }
+
+    EXPECT_EQ(FileInputStream(tmpfile).readAll(), large + tail);
+}
+
+UNIT_TEST(FileOutputStream, UnicodePath) {
+    // A file with a non-ASCII name should be created under that name.
+    std::u8string u8path = u8"файл_output.txt";
+    Path tmpfile = Path(reinterpret_cast<const char *>(u8path.c_str()));
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream(tmpfile).write(std::string(300, 'w'));
+
+    EXPECT_TRUE(std::filesystem::exists(u8path));
+    EXPECT_EQ(std::filesystem::file_size(u8path), 300u);
+}
 
 UNIT_TEST(FileOutputStream, PositionStartsAtZero) {
     Path tmpfile = Path("tmp_pos_start_test.txt");

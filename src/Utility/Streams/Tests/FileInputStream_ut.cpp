@@ -1,8 +1,10 @@
 #include <cstdlib>
 #include <string>
+#include <filesystem>
 
 #include "Testing/Unit/UnitTest.h"
 
+#include "Utility/Exception.h"
 #include "Utility/Streams/FileOutputStream.h"
 #include "Utility/Streams/FileInputStream.h"
 #include "Utility/Streams/Tests/InPlaceTests.h"
@@ -378,4 +380,144 @@ UNIT_TEST(FileInputStream, ReadInPlace) {
     FileInputStream input(tmpfile, 64);
     testInPlaceMixed(&input, data);
 }
+
+static std::string alphabetData(size_t size) {
+    std::string result(size, '\0');
+    for (size_t i = 0; i < size; i++)
+        result[i] = static_cast<char>('a' + (i % 26));
+    return result;
+}
+
+UNIT_TEST(FileInputStream, LargeSkipSeeks) {
+    // A skip larger than the buffer should land where it says, with nothing buffered and after a buffered read.
+    Path tmpfile = Path("tmp_large_skip_seeks_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    std::string data = alphabetData(2000);
+    FileOutputStream(tmpfile).write(data);
+
+    FileInputStream in1(tmpfile, 128);
+    EXPECT_EQ(in1.skip(500), 500u);
+    EXPECT_EQ(in1.position(), 500u);
+    EXPECT_EQ(in1.readAll(), data.substr(500));
+
+    FileInputStream in2(tmpfile, 128);
+    char buf[10];
+    in2.readOrFail(buf, 10);
+    EXPECT_EQ(in2.skip(500), 500u);
+    EXPECT_EQ(in2.position(), 510u);
+    EXPECT_EQ(in2.readAll(), data.substr(510));
+}
+
+UNIT_TEST(FileInputStream, ReadAtBufferSizeBoundary) {
+    // Reads just under, at and just over the buffer size should all read the same bytes.
+    Path tmpfile = Path("tmp_read_boundary_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    std::string data = alphabetData(4096);
+    FileOutputStream(tmpfile).write(data);
+
+    for (size_t readSize : {1023, 1024, 1025}) {
+        FileInputStream in(tmpfile, 1024);
+        std::string buffer(readSize, '\0');
+        EXPECT_EQ(in.read(buffer.data(), readSize), readSize);
+        EXPECT_EQ(buffer, data.substr(0, readSize));
+        EXPECT_EQ(in.position(), readSize);
+        EXPECT_EQ(in.readAll(), data.substr(readSize));
+    }
+}
+
+UNIT_TEST(FileInputStream, BinaryData) {
+    // Every byte value should read back as written.
+    Path tmpfile = Path("tmp_binary_test.bin");
+    ScopedTestFileSlot tmp(tmpfile);
+    std::string data;
+    for (int i = 0; i < 8; i++)
+        for (int c = 0; c < 256; c++)
+            data += static_cast<char>(c);
+    data += "a\r\nb\x1A" "c";
+    FileOutputStream(tmpfile).write(data);
+
+    EXPECT_EQ(fs::stat(tmpfile).size, static_cast<int64_t>(data.size()));
+    FileInputStream in(tmpfile);
+    EXPECT_EQ(in.size(), data.size());
+    EXPECT_EQ(in.readAll(), data);
+}
+
+UNIT_TEST(FileInputStream, EmptyFile) {
+    // Every read and skip on an empty file should come back empty.
+    Path tmpfile = Path("tmp_empty_file_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream(tmpfile).close();
+
+    FileInputStream in(tmpfile, 4);
+    EXPECT_EQ(in.size(), 0u);
+    EXPECT_EQ(in.skip(1000), 0u);
+    char buf[10] = {};
+    EXPECT_EQ(in.read(buf, sizeof(buf)), 0u);
+    EXPECT_EQ(in.read(buf, sizeof(buf)), 0u);
+    EXPECT_EQ(in.readUntil('\n'), "");
+    EXPECT_EQ(in.position(), 0u);
+}
+
+UNIT_TEST(FileInputStream, TwoReaders) {
+    // Two streams should be able to read the same file at once, and a reader should open a file that's being written.
+    Path tmpfile = Path("tmp_two_readers_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+
+    FileOutputStream out(tmpfile);
+    out.write("hello world");
+    out.flush();
+
+    FileInputStream in1(tmpfile);
+    FileInputStream in2(tmpfile);
+    EXPECT_EQ(in1.readAll(), "hello world");
+    EXPECT_EQ(in2.readAll(), "hello world");
+}
+
+UNIT_TEST(FileInputStream, OpenDirectory) {
+    // Opening a directory should fail.
+    EXPECT_THROW(FileInputStream in(Path(".")), Exception);
+}
+
+UNIT_TEST(FileInputStream, UnicodePath) {
+    // A file with a non-ASCII name should open, and a missing one should be named in the error.
+    std::u8string u8path = u8"файл_input.txt";
+    Path tmpfile = Path(reinterpret_cast<const char *>(u8path.c_str()));
+    ScopedTestFileSlot tmp(tmpfile);
+    std::string data(300, 'u');
+    FileOutputStream(tmpfile).write(data);
+
+    EXPECT_TRUE(std::filesystem::exists(u8path));
+    FileInputStream in(tmpfile);
+    EXPECT_EQ(in.size(), data.size());
+    EXPECT_EQ(in.readAll(), data);
+
+    std::u8string u8missing = u8"файл_missing_zzz.txt";
+    const char *missing = reinterpret_cast<const char *>(u8missing.c_str());
+    EXPECT_FALSE(fs::exists(missing));
+    EXPECT_THROW_MESSAGE(FileInputStream in2(missing), missing);
+}
+
+#ifndef _WINDOWS
+UNIT_TEST(FileInputStream, DevNull) {
+    // /dev/null has no size, so the stream should be unsized, and it should read as empty.
+    FileInputStream in(Path("/dev/null"));
+    EXPECT_EQ(in.size(), static_cast<size_t>(-1));
+    char buf[10] = {};
+    EXPECT_EQ(in.read(buf, sizeof(buf)), 0u);
+    EXPECT_EQ(in.readAll(), "");
+    EXPECT_EQ(in.skip(1000), 0u);
+    EXPECT_EQ(in.position(), 0u);
+}
+
+UNIT_TEST(FileInputStream, DevZero) {
+    // /dev/zero has no size and never ends, so the stream should be unsized and skips should read through it.
+    FileInputStream in(Path("/dev/zero"), 64);
+    EXPECT_EQ(in.size(), static_cast<size_t>(-1));
+    char buf[10] = {1};
+    EXPECT_EQ(in.read(buf, sizeof(buf)), 10u);
+    EXPECT_EQ(std::string_view(buf, 10), std::string(10, '\0'));
+    EXPECT_EQ(in.skip(5000), 5000u);
+    EXPECT_EQ(in.position(), 5010u);
+}
+#endif
 

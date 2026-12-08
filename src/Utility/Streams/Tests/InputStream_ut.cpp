@@ -10,6 +10,60 @@
 #include "Utility/Streams/Tests/InPlaceTests.h"
 #include "Utility/Streams/Tests/UnsizedInputStream.h"
 
+/**
+ * Input stream over a block of memory that reports a size of its own choosing, like a file that changed size after
+ * it was opened.
+ */
+class MisreportedSizeInputStream : public InputStream {
+ public:
+    MisreportedSizeInputStream(const void *data, size_t size, size_t reportedSize) :
+        _data(static_cast<const char *>(data)), _dataSize(size) {
+        open({}, reportedSize, {});
+    }
+
+ protected:
+    virtual size_t _underflow(void *data, size_t size, Buffer *buffer) override {
+        buffer->reset(nullptr, nullptr, nullptr);
+        size_t bytesRead = std::min(size, _dataSize - _pos);
+        if (data)
+            memcpy(data, _data + _pos, bytesRead);
+        _pos += bytesRead;
+        return bytesRead;
+    }
+
+ private:
+    const char *_data;
+    size_t _dataSize;
+    size_t _pos = 0;
+};
+
+UNIT_TEST(InputStream, PositionAfterReadUntilAtEnd) {
+    // A readUntil that runs out of data should leave the position at the end of the stream.
+    MemoryInputStream in("hello", 5);
+    EXPECT_EQ(in.readUntil('\0'), "hello");
+    EXPECT_EQ(in.position(), 5u);
+}
+
+UNIT_TEST(InputStream, ReadAllPastReportedSize) {
+    // readAll on a stream that has already been read past its reported size should read what's left.
+    std::string data(100, 'a');
+    MisreportedSizeInputStream in(data.data(), data.size(), 5);
+
+    char buf[50];
+    EXPECT_EQ(in.read(buf, sizeof(buf)), 50u);
+    EXPECT_EQ(in.readAll(), std::string(50, 'a'));
+}
+
+UNIT_TEST(InputStream, ReadAllShorterThanReportedSize) {
+    // readAll on a stream that ends before its reported size should return only the bytes it read.
+    std::string data(10, 'a');
+    MisreportedSizeInputStream in(data.data(), data.size(), 100);
+
+    std::string result;
+    EXPECT_EQ(in.readAll(&result), 10u);
+    EXPECT_EQ(result, data);
+}
+
 UNIT_TEST(InputStream, ReadAll) {
     std::string largeString(10000, 'a');
     MemoryInputStream input(largeString.data(), largeString.size());
