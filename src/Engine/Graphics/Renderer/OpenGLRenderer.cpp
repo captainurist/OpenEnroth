@@ -1934,13 +1934,17 @@ void OpenGLRenderer::SetBillboardBlendOptions(RenderBillboardD3D::OpacityType a1
 }
 
 void OpenGLRenderer::SetUIClipRect(const Recti &rect) {
-    this->clipRect = Recti(rect.topLeft() + _uiOffset, rect.size());
-    Recti pixels = _uiTransform.toPixels(rect);
-    glScissor(pixels.x, outputPresent.h - pixels.y - pixels.h, pixels.w, pixels.h);  // invert glscissor co-ords 0,0 is BL
+    setClipRect(Recti(rect.topLeft() + _uiOffset, rect.size()));
 }
 
 void OpenGLRenderer::ResetUIClipRect() {
-    this->SetUIClipRect(Recti(-_uiOffset, _uiTransform.size));
+    setClipRect(Recti(Pointi(0, 0), _uiTransform.size));
+}
+
+void OpenGLRenderer::setClipRect(const Recti &rect) {
+    this->clipRect = rect;
+    Recti pixels = _uiTransform.toPixels(rect);
+    glScissor(pixels.x, outputPresent.h - pixels.y - pixels.h, pixels.w, pixels.h);  // invert glscissor co-ords 0,0 is BL
 }
 
 void OpenGLRenderer::BeginScene2D() {
@@ -3817,7 +3821,7 @@ void OpenGLRenderer::DrawTwodVerts() {
     _twodBuffer.unbind();
 
     _twodVertices.clear();
-    render->SetUIClipRect(savedClipRect);
+    setClipRect(savedClipRect);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 }
