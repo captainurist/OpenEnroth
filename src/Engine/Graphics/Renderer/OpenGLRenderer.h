@@ -122,6 +122,7 @@ class OpenGLRenderer : public BaseRenderer {
     void _set_3d_projection_matrix();
     void _set_3d_modelview_matrix();
     void _set_ortho_projection(bool gameviewport = false);
+    void clearWindow();
     void _set_ortho_modelview();
 
     Recti clipRect;
