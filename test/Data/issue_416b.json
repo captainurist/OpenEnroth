@@ -119,7 +119,7 @@
                         "Blaster",
                         "Wetsuit"
                     ],
-                    "hp": 747,
+                    "hp": 745,
                     "intelligence": 19,
                     "luck": 75,
                     "might": 15,
@@ -224,7 +224,7 @@
                         "Blaster",
                         "Wetsuit"
                     ],
-                    "hp": 128,
+                    "hp": 176,
                     "intelligence": 114,
                     "luck": 23,
                     "might": 19,
@@ -601,72 +601,72 @@
             "type": "paint"
         },
         {
-            "randomState": 103,
+            "randomState": 105,
             "tickCount": 1500,
             "type": "paint"
         },
         {
-            "randomState": 122,
+            "randomState": 107,
             "tickCount": 1550,
             "type": "paint"
         },
         {
-            "randomState": 138,
+            "randomState": 143,
             "tickCount": 1600,
             "type": "paint"
         },
         {
-            "randomState": 138,
+            "randomState": 145,
             "tickCount": 1650,
             "type": "paint"
         },
         {
-            "randomState": 138,
+            "randomState": 147,
             "tickCount": 1700,
             "type": "paint"
         },
         {
-            "randomState": 146,
+            "randomState": 157,
             "tickCount": 1750,
             "type": "paint"
         },
         {
-            "randomState": 150,
+            "randomState": 159,
             "tickCount": 1800,
             "type": "paint"
         },
         {
-            "randomState": 150,
+            "randomState": 161,
             "tickCount": 1850,
             "type": "paint"
         },
         {
-            "randomState": 150,
+            "randomState": 163,
             "tickCount": 1900,
             "type": "paint"
         },
         {
-            "randomState": 150,
+            "randomState": 165,
             "tickCount": 1950,
             "type": "paint"
         },
         {
-            "randomState": 161,
+            "randomState": 178,
             "tickCount": 2000,
             "type": "paint"
         },
         {
-            "randomState": 166,
+            "randomState": 178,
             "tickCount": 2050,
             "type": "paint"
         },
         {
-            "randomState": 171,
+            "randomState": 178,
             "tickCount": 2100,
             "type": "paint"
         },
         {
-            "randomState": 171,
+            "randomState": 178,
             "tickCount": 2150,
             "type": "paint"
         }

@@ -142,7 +142,6 @@ void Party::Zero() {
     uFine = 0;
     TorchLightLastIntensity = 0.0f;
 
-    _roundingDt = 0_ticks;
 
     // Characters
     for (Character &player : this->pCharacters)

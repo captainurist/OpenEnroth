@@ -102,7 +102,7 @@ void GUIWindow_Rest::Update() {
         if (hourglassLoopTimer >= Duration::fromRealtimeSeconds(4))
             hourglassLoopTimer = 0_ticks;
 
-        int hourglass_icon_idx = (int)floorf(((double)hourglassLoopTimer.ticks() / 512.0 * 120.0) + 0.5f) % 256 + 1;
+        int hourglass_icon_idx = (int)floorf((hourglassLoopTimer.ticksFloat() / 512.0 * 120.0) + 0.5f) % 256 + 1;
         if (hourglass_icon_idx >= 120)
             hourglass_icon_idx = 1;
 

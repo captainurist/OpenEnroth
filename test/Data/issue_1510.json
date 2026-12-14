@@ -98,7 +98,7 @@
                         "Eyeball Amulet of Monsters [+8]",
                         "Sapphire Ring of Mana"
                     ],
-                    "hp": 281,
+                    "hp": 320,
                     "intelligence": 75,
                     "luck": 29,
                     "might": 90,
@@ -597,7 +597,7 @@
             "type": "mouseMove"
         },
         {
-            "randomState": 182310,
+            "randomState": 687318,
             "tickCount": 1200,
             "type": "paint"
         },
@@ -752,7 +752,7 @@
             "type": "paint"
         },
         {
-            "randomState": 124778,
+            "randomState": 675242,
             "tickCount": 1850,
             "type": "paint"
         },
@@ -767,22 +767,22 @@
             "type": "mouseMove"
         },
         {
-            "randomState": 601625,
+            "randomState": 1006364,
             "tickCount": 1900,
             "type": "paint"
         },
         {
-            "randomState": 601625,
+            "randomState": 1006364,
             "tickCount": 1950,
             "type": "paint"
         },
         {
-            "randomState": 356920,
+            "randomState": 601625,
             "tickCount": 2000,
             "type": "paint"
         },
         {
-            "randomState": 356920,
+            "randomState": 601625,
             "tickCount": 2050,
             "type": "paint"
         },
@@ -847,7 +847,7 @@
             "type": "mouseMove"
         },
         {
-            "randomState": 165735,
+            "randomState": 573797,
             "tickCount": 2500,
             "type": "paint"
         },
@@ -862,7 +862,7 @@
             "type": "mouseMove"
         },
         {
-            "randomState": 156546,
+            "randomState": 798733,
             "tickCount": 2550,
             "type": "paint"
         },
@@ -922,22 +922,22 @@
             "type": "paint"
         },
         {
-            "randomState": 1035426,
+            "randomState": 368741,
             "tickCount": 2950,
             "type": "paint"
         },
         {
-            "randomState": 368741,
+            "randomState": 70878,
             "tickCount": 3000,
             "type": "paint"
         },
         {
-            "randomState": 871186,
+            "randomState": 832147,
             "tickCount": 3050,
             "type": "paint"
         },
         {
-            "randomState": 871186,
+            "randomState": 832147,
             "tickCount": 3100,
             "type": "paint"
         },
@@ -947,22 +947,22 @@
             "type": "paint"
         },
         {
-            "randomState": 576426,
+            "randomState": 623382,
             "tickCount": 3200,
             "type": "paint"
         },
         {
-            "randomState": 961747,
+            "randomState": 768395,
             "tickCount": 3250,
             "type": "paint"
         },
         {
-            "randomState": 729004,
+            "randomState": 961747,
             "tickCount": 3300,
             "type": "paint"
         },
         {
-            "randomState": 218175,
+            "randomState": 398926,
             "tickCount": 3350,
             "type": "paint"
         },
@@ -987,22 +987,22 @@
             "type": "paint"
         },
         {
-            "randomState": 369898,
+            "randomState": 556581,
             "tickCount": 3600,
             "type": "paint"
         },
         {
-            "randomState": 369898,
+            "randomState": 556581,
             "tickCount": 3650,
             "type": "paint"
         },
         {
-            "randomState": 369898,
+            "randomState": 556581,
             "tickCount": 3700,
             "type": "paint"
         },
         {
-            "randomState": 136216,
+            "randomState": 161940,
             "tickCount": 3750,
             "type": "paint"
         },
@@ -1017,12 +1017,12 @@
             "type": "paint"
         },
         {
-            "randomState": 173695,
+            "randomState": 125354,
             "tickCount": 3900,
             "type": "paint"
         },
         {
-            "randomState": 173695,
+            "randomState": 125354,
             "tickCount": 3950,
             "type": "paint"
         },
@@ -1037,17 +1037,17 @@
             "type": "paint"
         },
         {
-            "randomState": 555579,
+            "randomState": 685851,
             "tickCount": 4100,
             "type": "paint"
         },
         {
-            "randomState": 750886,
+            "randomState": 722693,
             "tickCount": 4150,
             "type": "paint"
         },
         {
-            "randomState": 750886,
+            "randomState": 722693,
             "tickCount": 4200,
             "type": "paint"
         },
@@ -1072,7 +1072,7 @@
             "type": "paint"
         },
         {
-            "randomState": 159779,
+            "randomState": 585387,
             "tickCount": 4450,
             "type": "paint"
         },
@@ -1087,62 +1087,62 @@
             "type": "paint"
         },
         {
-            "randomState": 464181,
+            "randomState": 81972,
             "tickCount": 4600,
             "type": "paint"
         },
         {
-            "randomState": 111833,
+            "randomState": 464181,
             "tickCount": 4650,
             "type": "paint"
         },
         {
-            "randomState": 522761,
+            "randomState": 633582,
             "tickCount": 4700,
             "type": "paint"
         },
         {
-            "randomState": 522761,
+            "randomState": 633582,
             "tickCount": 4750,
             "type": "paint"
         },
         {
-            "randomState": 522761,
+            "randomState": 633582,
             "tickCount": 4800,
             "type": "paint"
         },
         {
-            "randomState": 1024460,
+            "randomState": 35984,
             "tickCount": 4850,
             "type": "paint"
         },
         {
-            "randomState": 380828,
+            "randomState": 1024460,
             "tickCount": 4900,
             "type": "paint"
         },
         {
-            "randomState": 712528,
+            "randomState": 857004,
             "tickCount": 4950,
             "type": "paint"
         },
         {
-            "randomState": 363052,
+            "randomState": 712528,
             "tickCount": 5000,
             "type": "paint"
         },
         {
-            "randomState": 47248,
+            "randomState": 419202,
             "tickCount": 5050,
             "type": "paint"
         },
         {
-            "randomState": 838932,
+            "randomState": 272493,
             "tickCount": 5100,
             "type": "paint"
         },
         {
-            "randomState": 838932,
+            "randomState": 47248,
             "tickCount": 5150,
             "type": "paint"
         },
@@ -1152,182 +1152,182 @@
             "type": "paint"
         },
         {
-            "randomState": 452370,
+            "randomState": 692185,
             "tickCount": 5250,
             "type": "paint"
         },
         {
-            "randomState": 786370,
+            "randomState": 1030079,
             "tickCount": 5300,
             "type": "paint"
         },
         {
-            "randomState": 276617,
+            "randomState": 142678,
             "tickCount": 5350,
             "type": "paint"
         },
         {
-            "randomState": 841074,
+            "randomState": 607864,
             "tickCount": 5400,
             "type": "paint"
         },
         {
-            "randomState": 144704,
+            "randomState": 576570,
             "tickCount": 5450,
             "type": "paint"
         },
         {
-            "randomState": 400905,
+            "randomState": 42437,
             "tickCount": 5500,
             "type": "paint"
         },
         {
-            "randomState": 79656,
+            "randomState": 129309,
             "tickCount": 5550,
             "type": "paint"
         },
         {
-            "randomState": 799456,
+            "randomState": 192841,
             "tickCount": 5600,
             "type": "paint"
         },
         {
-            "randomState": 799456,
+            "randomState": 192841,
             "tickCount": 5650,
             "type": "paint"
         },
         {
-            "randomState": 799456,
+            "randomState": 529290,
             "tickCount": 5700,
             "type": "paint"
         },
         {
-            "randomState": 265243,
+            "randomState": 437536,
             "tickCount": 5750,
             "type": "paint"
         },
         {
-            "randomState": 251608,
+            "randomState": 52066,
             "tickCount": 5800,
             "type": "paint"
         },
         {
-            "randomState": 259887,
+            "randomState": 354124,
             "tickCount": 5850,
             "type": "paint"
         },
         {
-            "randomState": 943774,
+            "randomState": 34884,
             "tickCount": 5900,
             "type": "paint"
         },
         {
-            "randomState": 943774,
+            "randomState": 170783,
             "tickCount": 5950,
             "type": "paint"
         },
         {
-            "randomState": 360541,
+            "randomState": 170783,
             "tickCount": 6000,
             "type": "paint"
         },
         {
-            "randomState": 360541,
+            "randomState": 170783,
             "tickCount": 6050,
             "type": "paint"
         },
         {
-            "randomState": 170783,
+            "randomState": 253431,
             "tickCount": 6100,
             "type": "paint"
         },
         {
-            "randomState": 170783,
+            "randomState": 253431,
             "tickCount": 6150,
             "type": "paint"
         },
         {
-            "randomState": 170783,
+            "randomState": 253431,
             "tickCount": 6200,
             "type": "paint"
         },
         {
-            "randomState": 170783,
+            "randomState": 286002,
             "tickCount": 6250,
             "type": "paint"
         },
         {
-            "randomState": 818153,
+            "randomState": 516362,
             "tickCount": 6300,
             "type": "paint"
         },
         {
-            "randomState": 253431,
+            "randomState": 1001330,
             "tickCount": 6350,
             "type": "paint"
         },
         {
-            "randomState": 516362,
+            "randomState": 603149,
             "tickCount": 6400,
             "type": "paint"
         },
         {
-            "randomState": 514118,
+            "randomState": 794300,
             "tickCount": 6450,
             "type": "paint"
         },
         {
-            "randomState": 987811,
+            "randomState": 794300,
             "tickCount": 6500,
             "type": "paint"
         },
         {
-            "randomState": 1001330,
+            "randomState": 62683,
             "tickCount": 6550,
             "type": "paint"
         },
         {
-            "randomState": 1002579,
+            "randomState": 456388,
             "tickCount": 6600,
             "type": "paint"
         },
         {
-            "randomState": 603149,
+            "randomState": 246184,
             "tickCount": 6650,
             "type": "paint"
         },
         {
-            "randomState": 456388,
+            "randomState": 579737,
             "tickCount": 6700,
             "type": "paint"
         },
         {
-            "randomState": 246184,
+            "randomState": 370313,
             "tickCount": 6750,
             "type": "paint"
         },
         {
-            "randomState": 246184,
+            "randomState": 370313,
             "tickCount": 6800,
             "type": "paint"
         },
         {
-            "randomState": 338177,
+            "randomState": 16151,
             "tickCount": 6850,
             "type": "paint"
         },
         {
-            "randomState": 45113,
+            "randomState": 177198,
             "tickCount": 6900,
             "type": "paint"
         },
         {
-            "randomState": 952561,
+            "randomState": 177198,
             "tickCount": 6950,
             "type": "paint"
         },
         {
-            "randomState": 177198,
+            "randomState": 848441,
             "tickCount": 7000,
             "type": "paint"
         },
@@ -1337,12 +1337,12 @@
             "type": "paint"
         },
         {
-            "randomState": 767266,
+            "randomState": 136153,
             "tickCount": 7100,
             "type": "paint"
         },
         {
-            "randomState": 767266,
+            "randomState": 679210,
             "tickCount": 7150,
             "type": "paint"
         },
@@ -1357,72 +1357,72 @@
             "type": "mouseMove"
         },
         {
-            "randomState": 136153,
+            "randomState": 472827,
             "tickCount": 7200,
             "type": "paint"
         },
         {
-            "randomState": 396886,
+            "randomState": 472827,
             "tickCount": 7250,
             "type": "paint"
         },
         {
-            "randomState": 753370,
+            "randomState": 472827,
             "tickCount": 7300,
             "type": "paint"
         },
         {
-            "randomState": 653719,
+            "randomState": 301785,
             "tickCount": 7350,
             "type": "paint"
         },
         {
-            "randomState": 192425,
+            "randomState": 198133,
             "tickCount": 7400,
             "type": "paint"
         },
         {
-            "randomState": 404446,
+            "randomState": 198133,
             "tickCount": 7450,
             "type": "paint"
         },
         {
-            "randomState": 656008,
+            "randomState": 198133,
             "tickCount": 7500,
             "type": "paint"
         },
         {
-            "randomState": 701796,
+            "randomState": 851311,
             "tickCount": 7550,
             "type": "paint"
         },
         {
-            "randomState": 318362,
+            "randomState": 656008,
             "tickCount": 7600,
             "type": "paint"
         },
         {
-            "randomState": 318362,
+            "randomState": 656008,
             "tickCount": 7650,
             "type": "paint"
         },
         {
-            "randomState": 510438,
+            "randomState": 974531,
             "tickCount": 7700,
             "type": "paint"
         },
         {
-            "randomState": 510438,
+            "randomState": 480768,
             "tickCount": 7750,
             "type": "paint"
         },
         {
-            "randomState": 457030,
+            "randomState": 813393,
             "tickCount": 7800,
             "type": "paint"
         },
         {
-            "randomState": 857344,
+            "randomState": 113311,
             "tickCount": 7850,
             "type": "paint"
         },
@@ -1437,12 +1437,12 @@
             "type": "mouseMove"
         },
         {
-            "randomState": 675616,
+            "randomState": 378389,
             "tickCount": 7900,
             "type": "paint"
         },
         {
-            "randomState": 570221,
+            "randomState": 961667,
             "tickCount": 7950,
             "type": "paint"
         },
@@ -1457,27 +1457,27 @@
             "type": "mouseMove"
         },
         {
-            "randomState": 570221,
+            "randomState": 961667,
             "tickCount": 8000,
             "type": "paint"
         },
         {
-            "randomState": 570221,
+            "randomState": 961667,
             "tickCount": 8050,
             "type": "paint"
         },
         {
-            "randomState": 397000,
+            "randomState": 851003,
             "tickCount": 8100,
             "type": "paint"
         },
         {
-            "randomState": 397000,
+            "randomState": 851003,
             "tickCount": 8150,
             "type": "paint"
         },
         {
-            "randomState": 146951,
+            "randomState": 851003,
             "tickCount": 8200,
             "type": "paint"
         },
@@ -1487,172 +1487,172 @@
             "type": "paint"
         },
         {
-            "randomState": 251737,
+            "randomState": 499791,
             "tickCount": 8300,
             "type": "paint"
         },
         {
-            "randomState": 407492,
+            "randomState": 885321,
             "tickCount": 8350,
             "type": "paint"
         },
         {
-            "randomState": 315879,
+            "randomState": 462656,
             "tickCount": 8400,
             "type": "paint"
         },
         {
-            "randomState": 493798,
+            "randomState": 236896,
             "tickCount": 8450,
             "type": "paint"
         },
         {
-            "randomState": 203943,
+            "randomState": 155009,
             "tickCount": 8500,
             "type": "paint"
         },
         {
-            "randomState": 885321,
+            "randomState": 179000,
             "tickCount": 8550,
             "type": "paint"
         },
         {
-            "randomState": 929036,
+            "randomState": 238723,
             "tickCount": 8600,
             "type": "paint"
         },
         {
-            "randomState": 204225,
+            "randomState": 838497,
             "tickCount": 8650,
             "type": "paint"
         },
         {
-            "randomState": 462656,
+            "randomState": 495992,
             "tickCount": 8700,
             "type": "paint"
         },
         {
-            "randomState": 155009,
+            "randomState": 326214,
             "tickCount": 8750,
             "type": "paint"
         },
         {
-            "randomState": 155009,
+            "randomState": 326214,
             "tickCount": 8800,
             "type": "paint"
         },
         {
-            "randomState": 456863,
+            "randomState": 451105,
             "tickCount": 8850,
             "type": "paint"
         },
         {
-            "randomState": 495992,
+            "randomState": 761952,
             "tickCount": 8900,
             "type": "paint"
         },
         {
-            "randomState": 94186,
+            "randomState": 1027340,
             "tickCount": 8950,
             "type": "paint"
         },
         {
-            "randomState": 94186,
+            "randomState": 460188,
             "tickCount": 9000,
             "type": "paint"
         },
         {
-            "randomState": 968233,
+            "randomState": 713458,
             "tickCount": 9050,
             "type": "paint"
         },
         {
-            "randomState": 451105,
+            "randomState": 116516,
             "tickCount": 9100,
             "type": "paint"
         },
         {
-            "randomState": 193793,
+            "randomState": 170213,
             "tickCount": 9150,
             "type": "paint"
         },
         {
-            "randomState": 193793,
+            "randomState": 428573,
             "tickCount": 9200,
             "type": "paint"
         },
         {
-            "randomState": 713458,
+            "randomState": 428573,
             "tickCount": 9250,
             "type": "paint"
         },
         {
-            "randomState": 116516,
+            "randomState": 428573,
             "tickCount": 9300,
             "type": "paint"
         },
         {
-            "randomState": 170213,
+            "randomState": 44096,
             "tickCount": 9350,
             "type": "paint"
         },
         {
-            "randomState": 440601,
+            "randomState": 175694,
             "tickCount": 9400,
             "type": "paint"
         },
         {
-            "randomState": 444771,
+            "randomState": 175694,
             "tickCount": 9450,
             "type": "paint"
         },
         {
-            "randomState": 89669,
+            "randomState": 232518,
             "tickCount": 9500,
             "type": "paint"
         },
         {
-            "randomState": 89669,
+            "randomState": 123121,
             "tickCount": 9550,
             "type": "paint"
         },
         {
-            "randomState": 89669,
+            "randomState": 440601,
             "tickCount": 9600,
             "type": "paint"
         },
         {
-            "randomState": 89669,
+            "randomState": 444771,
             "tickCount": 9650,
             "type": "paint"
         },
         {
-            "randomState": 1041796,
+            "randomState": 89669,
             "tickCount": 9700,
             "type": "paint"
         },
         {
-            "randomState": 1041796,
+            "randomState": 89669,
             "tickCount": 9750,
             "type": "paint"
         },
         {
-            "randomState": 190393,
+            "randomState": 275232,
             "tickCount": 9800,
             "type": "paint"
         },
         {
-            "randomState": 765807,
+            "randomState": 255997,
             "tickCount": 9850,
             "type": "paint"
         },
         {
-            "randomState": 512343,
+            "randomState": 606627,
             "tickCount": 9900,
             "type": "paint"
         },
         {
-            "randomState": 295307,
+            "randomState": 248809,
             "tickCount": 9950,
             "type": "paint"
         },
@@ -1667,32 +1667,32 @@
             "type": "mouseMove"
         },
         {
-            "randomState": 295307,
+            "randomState": 1015693,
             "tickCount": 10000,
             "type": "paint"
         },
         {
-            "randomState": 295307,
+            "randomState": 1015693,
             "tickCount": 10050,
             "type": "paint"
         },
         {
-            "randomState": 248809,
+            "randomState": 635361,
             "tickCount": 10100,
             "type": "paint"
         },
         {
-            "randomState": 248809,
+            "randomState": 635361,
             "tickCount": 10150,
             "type": "paint"
         },
         {
-            "randomState": 1015693,
+            "randomState": 573367,
             "tickCount": 10200,
             "type": "paint"
         },
         {
-            "randomState": 224156,
+            "randomState": 237556,
             "tickCount": 10250,
             "type": "paint"
         },
@@ -1702,12 +1702,12 @@
             "type": "paint"
         },
         {
-            "randomState": 433366,
+            "randomState": 712125,
             "tickCount": 10350,
             "type": "paint"
         },
         {
-            "randomState": 712125,
+            "randomState": 414727,
             "tickCount": 10400,
             "type": "paint"
         },
@@ -1717,27 +1717,27 @@
             "type": "paint"
         },
         {
-            "randomState": 158937,
+            "randomState": 667385,
             "tickCount": 10500,
             "type": "paint"
         },
         {
-            "randomState": 806609,
+            "randomState": 385285,
             "tickCount": 10550,
             "type": "paint"
         },
         {
-            "randomState": 806609,
+            "randomState": 1035974,
             "tickCount": 10600,
             "type": "paint"
         },
         {
-            "randomState": 806609,
+            "randomState": 39572,
             "tickCount": 10650,
             "type": "paint"
         },
         {
-            "randomState": 926908,
+            "randomState": 928165,
             "tickCount": 10700,
             "type": "paint"
         },
@@ -1758,7 +1758,7 @@
             "type": "paint"
         },
         {
-            "randomState": 804104,
+            "randomState": 103507,
             "tickCount": 10850,
             "type": "paint"
         },
@@ -1774,42 +1774,42 @@
             "type": "paint"
         },
         {
-            "randomState": 135335,
+            "randomState": 343720,
             "tickCount": 10950,
             "type": "paint"
         },
         {
-            "randomState": 135335,
+            "randomState": 351647,
             "tickCount": 11000,
             "type": "paint"
         },
         {
-            "randomState": 712746,
+            "randomState": 135335,
             "tickCount": 11050,
             "type": "paint"
         },
         {
-            "randomState": 143186,
+            "randomState": 712746,
             "tickCount": 11100,
             "type": "paint"
         },
         {
-            "randomState": 526358,
+            "randomState": 143186,
             "tickCount": 11150,
             "type": "paint"
         },
         {
-            "randomState": 685514,
+            "randomState": 241974,
             "tickCount": 11200,
             "type": "paint"
         },
         {
-            "randomState": 300507,
+            "randomState": 241974,
             "tickCount": 11250,
             "type": "paint"
         },
         {
-            "randomState": 300507,
+            "randomState": 241974,
             "tickCount": 11300,
             "type": "paint"
         }

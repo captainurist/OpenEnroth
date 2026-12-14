@@ -1276,14 +1276,9 @@ void _494035_timed_effects__water_walking_damage__etc(Duration dt) {
 
     RegeneratePartyHealthMana();
 
-    // TODO(captainurist): #time drop once we move to msecs in duration.
     Duration recoveryTimeDt = dt;
-    recoveryTimeDt += pParty->_roundingDt;
-    pParty->_roundingDt = 0_ticks;
-    if (pParty->uFlags2 & PARTY_FLAGS_2_RUNNING && recoveryTimeDt > 0_ticks) {  // half recovery speed if party is running
-        pParty->_roundingDt = recoveryTimeDt % 2_ticks;
+    if (pParty->uFlags2 & PARTY_FLAGS_2_RUNNING)  // half recovery speed if party is running
         recoveryTimeDt /= 2;
-    }
 
     unsigned numPlayersCouldAct = pParty->pCharacters.size();
     for (Character &character : pParty->pCharacters) {

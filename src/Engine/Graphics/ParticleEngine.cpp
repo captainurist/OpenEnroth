@@ -148,24 +148,24 @@ void ParticleEngine::UpdateParticles() {
 
         // Dropping particles drop downward with acceleration
         if (p->type & ParticleType_Dropping)
-            p->shift_z -= time.ticks() * 5.0;
+            p->shift_z -= time.ticksFloat() * 5.0;
 
         // Ascending particles slowly float upward
         if (p->type & ParticleType_Ascending) {
-            p->x += (vrng->random(5) - 2) * time.ticks() / 16.0;
-            p->y += (vrng->random(5) - 2) * time.ticks() / 16.0;
-            p->z += (vrng->random(5) + 4) * time.ticks() / 16.0;
+            p->x += (vrng->random(5) - 2) * time.ticksFloat() / 16.0;
+            p->y += (vrng->random(5) - 2) * time.ticksFloat() / 16.0;
+            p->z += (vrng->random(5) + 4) * time.ticksFloat() / 16.0;
         }
 
         // v9 = (signed int)(time * p->rotation_speed) / 16;
 
         // Particle shift with time
-        double shift = time.ticks() / 128.0f;
+        double shift = time.ticksFloat() / 128.0f;
         p->x += shift * p->shift_x;
         p->y += shift * p->shift_y;
         p->z += shift * p->shift_z;
 
-        p->angle += time.ticks() * p->rotation_speed / 16;
+        p->angle += time.ticksFloat() * p->rotation_speed / 16;
 
         // Particle billboards use additive blending, so fading to black fades them out without touching alpha.
         int dissipate_value = 2 * p->timeToLive.ticks();

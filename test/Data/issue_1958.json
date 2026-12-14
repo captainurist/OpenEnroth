@@ -520,7 +520,7 @@
             "type": "paint"
         },
         {
-            "randomState": 36119,
+            "randomState": 132012,
             "tickCount": 6400,
             "type": "paint"
         },
@@ -537,12 +537,12 @@
             "type": "keyPress"
         },
         {
-            "randomState": 811510,
+            "randomState": 356920,
             "tickCount": 6600,
             "type": "paint"
         },
         {
-            "randomState": 1006364,
+            "randomState": 919346,
             "tickCount": 6800,
             "type": "paint"
         },
@@ -553,7 +553,7 @@
             "type": "keyRelease"
         },
         {
-            "randomState": 860713,
+            "randomState": 411377,
             "tickCount": 7000,
             "type": "paint"
         }

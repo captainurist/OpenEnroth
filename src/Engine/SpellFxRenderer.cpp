@@ -411,7 +411,7 @@ void SpellFxRenderer::_4A75CC_single_spell_collision_particle(
 }
 
 void SpellFxRenderer::_4A7688_fireball_collision_particle(SpriteObject *a2) {
-    double v3 = (double)a2->timeSinceCreated.ticks() / (double)a2->GetLifetime().ticks();
+    double v3 = (double)a2->timeSinceCreated.milliticks() / (double)a2->GetLifetime().milliticks();
     double v4;
     if (v3 >= 0.75) {
         v4 = (1.0 - v3) * 4.0;
@@ -442,7 +442,7 @@ void SpellFxRenderer::_4A7688_fireball_collision_particle(SpriteObject *a2) {
 }
 
 void SpellFxRenderer::_4A77FD_implosion_particle_d3d(SpriteObject *a1) {
-    double v4 = (double)a1->timeSinceCreated.ticks() / (double)a1->GetLifetime().ticks();
+    double v4 = (double)a1->timeSinceCreated.milliticks() / (double)a1->GetLifetime().milliticks();
     double v5;
     if (v4 >= 0.75) {
         v5 = v4 * 4.0;
@@ -1277,7 +1277,7 @@ void SpellFxRenderer::RenderSpecialEffects() {
 
     field_204 = 0;
     if (uFadeTime > 0_ticks) {
-        fadeProgress = (double)uFadeTime.ticks() / (double)uFadeLength.ticks();
+        fadeProgress = (double)uFadeTime.milliticks() / (double)uFadeLength.milliticks();
         fadeAmount = 1.0 - fadeProgress * fadeProgress;
         if (fadeAmount > 0.9) fadeAmount = 1.0 - (fadeAmount - 0.9) * 10.0;
         fadeAlpha = fadeAmount;

@@ -351,7 +351,6 @@ struct Party {
     int uFine = 0;
     float TorchLightLastIntensity = 0.0f;
 
-    Duration _roundingDt;  // keeps track of rounding remainder for recovery
 
     Duration _delayedReactionTimer;
     SpeechId _delayedReactionSpeech = SPEECH_NONE;

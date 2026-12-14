@@ -951,7 +951,7 @@
             "type": "paint"
         },
         {
-            "randomState": 9,
+            "randomState": 16,
             "tickCount": 1650,
             "type": "paint"
         },
@@ -1073,7 +1073,7 @@
             "type": "mouseMove"
         },
         {
-            "randomState": 16,
+            "randomState": 21,
             "tickCount": 2150,
             "type": "paint"
         },

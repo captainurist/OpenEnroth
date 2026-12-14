@@ -847,7 +847,7 @@ void BLV_UpdateActors() {
 
         // TODO(pskelton): why 8? doesnt match party
         if (!isFlying)
-            actor.velocity.z += -8 * gameTimer->dt().ticks() * GetGravityStrength();
+            actor.velocity.z += -8 * gameTimer->dt().ticksFloat() * GetGravityStrength();
 
         if (actor.velocity.xy().lengthSqr() < 400) {
             actor.velocity.x = 0;
@@ -1379,7 +1379,7 @@ void BLV_ProcessPartyActions() {  // could this be combined with odm process act
     // Calculate rotation in ticks (1024 ticks per 180 degree).
     // TODO(captainurist): #time think about a better way to write this formula.
     int rotation =
-        gameTimer->dt().ticks() * pParty->_yawRotationSpeed * TrigLUT.uIntegerPi / 180 / Duration::TICKS_PER_REALTIME_SECOND;
+        gameTimer->dt().ticksFloat() * pParty->_yawRotationSpeed * TrigLUT.uIntegerPi / 180 / Duration::TICKS_PER_REALTIME_SECOND;
 
     pParty->velocity = Vec3f(0, 0, pParty->velocity.z);
 
@@ -1483,7 +1483,7 @@ void BLV_ProcessPartyActions() {  // could this be combined with odm process act
         }
     }
 
-    pParty->velocity.z += -2.0f * gameTimer->dt().ticks() * GetGravityStrength();
+    pParty->velocity.z += -2.0f * gameTimer->dt().ticksFloat() * GetGravityStrength();
 
     if (isAboveGround) {
         if (pParty->velocity.z < -500 && !bFeatherFall && pParty->pos.z - floorZ > 1000) {

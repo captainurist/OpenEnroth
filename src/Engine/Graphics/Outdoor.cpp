@@ -727,8 +727,8 @@ void OutdoorLocation::PrepareActorsDrawList() {
             } else {
                 v49 = 1;
                 spell_fx_renderer->_4A7F74(pActors[i].pos.x, pActors[i].pos.y, posMod.z);
-                v4 = (1.0 - (double)pActors[i].currentActionTime.ticks() /
-                            (double)pActors[i].currentActionLength.ticks()) *
+                v4 = (1.0 - (double)pActors[i].currentActionTime.milliticks() /
+                            (double)pActors[i].currentActionLength.milliticks()) *
                      (double)(2 * pActors[i].height);
                 posMod.z -= floorf(v4 + 0.5f);
                 if (posMod.z > pActors[i].pos.z) posMod.z = pActors[i].pos.z;
@@ -977,7 +977,7 @@ void ODM_ProcessPartyActions() {
     bool flyDown = false;
 
     // TODO(captainurist): #time think about a better way to write this formula.
-    int64_t dturn = gameTimer->dt().ticks() * pParty->_yawRotationSpeed * TrigLUT.uIntegerPi / 180 / Duration::TICKS_PER_REALTIME_SECOND;
+    int64_t dturn = gameTimer->dt().ticksFloat() * pParty->_yawRotationSpeed * TrigLUT.uIntegerPi / 180 / Duration::TICKS_PER_REALTIME_SECOND;
     while (pPartyActionQueue->uNumActions) {
         switch (pPartyActionQueue->Next()) {
             case PARTY_FlyUp:
@@ -1242,7 +1242,7 @@ void ODM_ProcessPartyActions() {
     //------------------------------------------
 
     if (partyNotTouchingFloor && !pParty->bFlying) {  // add gravity
-        partyInputSpeed.z += -2.0f * gameTimer->dt().ticks() * GetGravityStrength();
+        partyInputSpeed.z += -2.0f * gameTimer->dt().ticksFloat() * GetGravityStrength();
     } else if (!partyNotTouchingFloor) {
         if (floorFaceId == -1) {
             // rolling down the hill
@@ -1252,7 +1252,7 @@ void ODM_ProcessPartyActions() {
             partyNewPos.z = currentGroundLevel;
             if (partyAtHighSlope) {
                 Vec3f v98 = pOutdoor->pTerrain.normalByPos(partyNewPos);
-                partyInputSpeed.z += (8 * -(gameTimer->dt().ticks() * (int)GetGravityStrength()));
+                partyInputSpeed.z += (8 * -(gameTimer->dt().ticksFloat() * (int)GetGravityStrength()));
                 float dotp = std::abs(dot(partyInputSpeed, v98));
                 partyInputSpeed += dotp * v98;
             }
@@ -1625,7 +1625,7 @@ void UpdateActors_ODM() {
                 Vec3f Terrain_Norm = pOutdoor->pTerrain.normalByPos(actor.pos);
                 int Gravity = GetGravityStrength();
 
-                actor.velocity.z += -16 * gameTimer->dt().ticks() * Gravity; //TODO(pskelton): common gravity code extract
+                actor.velocity.z += -16 * gameTimer->dt().ticksFloat() * Gravity; //TODO(pskelton): common gravity code extract
                 float v73 = std::abs(dot(Terrain_Norm, actor.velocity)) * 2.0f;
 
                 actor.velocity.x += v73 * Terrain_Norm.x;
@@ -1634,7 +1634,7 @@ void UpdateActors_ODM() {
                 // actor.vVelocity.z += fixpoint_mul(v73, Terrain_Norm.z);
             }
         } else {
-            actor.velocity.z -= gameTimer->dt().ticks() * GetGravityStrength();
+            actor.velocity.z -= gameTimer->dt().ticksFloat() * GetGravityStrength();
         }
 
         // ARMAGEDDON PANIC

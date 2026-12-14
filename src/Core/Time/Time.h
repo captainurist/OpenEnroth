@@ -24,23 +24,24 @@ class Time {
     Time() = default;
 
     Time(int seconds, int minutes, int hours = 0, int days = 0, int weeks = 0, int months = 0, int years = 0) {
-        _ticks = seconds + 60ll * minutes + 3600ll * hours + 86400ll * days + 604800ll * weeks + 2419200ll * months + 29030400ll * years;
-        _ticks = _ticks * Duration::TICKS_PER_REALTIME_SECOND / Duration::GAME_SECONDS_IN_REALTIME_SECOND;
+        _milliticks = Duration(seconds, minutes, hours, days, weeks, months, years).milliticks();
     }
 
     Duration toDurationSinceSilence() const {
-        return Duration::fromYears(gameStartingYear) + Duration::fromTicks(_ticks);
+        return Duration::fromYears(gameStartingYear) + Duration::fromMilliticks(_milliticks);
     }
 
     static Time fromDurationSinceSilence(Duration duration) {
-        return Time::fromTicks((duration - Duration::fromYears(gameStartingYear)).ticks());
+        return Time::fromMilliticks((duration - Duration::fromYears(gameStartingYear)).milliticks());
     }
 
-    static Time fromTicks(int64_t ticks) {
+    static Time fromMilliticks(int64_t milliticks) {
         Time result;
-        result._ticks = ticks;
+        result._milliticks = milliticks;
         return result;
     }
+
+    static Time fromTicks(int64_t ticks) { return fromMilliticks(ticks * Duration::MILLITICKS_PER_TICK); }
 
     static Time fromSeconds(int seconds) { return Time(seconds, 0, 0, 0, 0, 0, 0); }
     static Time fromMinutes(int minutes) { return Time(0, minutes, 0, 0, 0, 0, 0); }
@@ -49,8 +50,9 @@ class Time {
     static Time fromMonths(int months) { return Time(0, 0, 0, 0, 0, months, 0); }
     static Time fromYears(int years) { return Time(0, 0, 0, 0, 0, 0, years); }
 
-    int64_t ticks() const { return _ticks; }
-    int64_t toSeconds() const { return _ticks * Duration::GAME_SECONDS_IN_REALTIME_SECOND / Duration::TICKS_PER_REALTIME_SECOND; }
+    int64_t milliticks() const { return _milliticks; }
+    int64_t ticks() const { return _milliticks / Duration::MILLITICKS_PER_TICK; }
+    int64_t toSeconds() const { return _milliticks * Duration::GAME_SECONDS_IN_REALTIME_SECOND / Duration::MILLITICKS_PER_REALTIME_SECOND; }
     int64_t toMinutes() const { return toSeconds() / 60; }
     int64_t toHours() const { return toMinutes() / 60; }
     int toDays() const { return toHours() / 24; }
@@ -73,15 +75,15 @@ class Time {
         return result;
     }
 
-    bool isValid() const { return _ticks > 0; }
+    bool isValid() const { return _milliticks > 0; }
 
     Time &operator+=(Duration rhs) {
-        _ticks += rhs.ticks();
+        _milliticks += rhs.milliticks();
         return *this;
     }
 
     Time &operator-=(Duration rhs) {
-        _ticks -= rhs.ticks();
+        _milliticks -= rhs.milliticks();
         return *this;
     }
 
@@ -93,21 +95,21 @@ class Time {
     }
 
  private:
-    int64_t _ticks = 0;
+    int64_t _milliticks = 0;
 };
 
 inline Time operator+(Time l, Duration r) {
-    return Time::fromTicks(l.ticks() + r.ticks());
+    return Time::fromMilliticks(l.milliticks() + r.milliticks());
 }
 
 // We don't provide operator+(Duration, Time)
 
 inline Time operator-(Time l, Duration r) {
-    return Time::fromTicks(l.ticks() - r.ticks());
+    return Time::fromMilliticks(l.milliticks() - r.milliticks());
 }
 
 inline Duration operator-(Time l, Time r) {
-    return Duration::fromTicks(l.ticks() - r.ticks());
+    return Duration::fromMilliticks(l.milliticks() - r.milliticks());
 }
 
 const inline Time gameStartingTime = Time(0, 0, 9); // Game starts at 9am.

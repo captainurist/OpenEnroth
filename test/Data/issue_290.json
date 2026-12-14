@@ -1,6 +1,6 @@
 {
     "header": {
-        "afterLoadRandomState": 41,
+        "afterLoadRandomState": 40,
         "config": [
             {
                 "key": "all_magic",
@@ -1018,17 +1018,17 @@
             "type": "paint"
         },
         {
-            "randomState": 26,
+            "randomState": 28,
             "tickCount": 8200,
             "type": "paint"
         },
         {
-            "randomState": 28,
+            "randomState": 30,
             "tickCount": 8300,
             "type": "paint"
         },
         {
-            "randomState": 36,
+            "randomState": 38,
             "tickCount": 8400,
             "type": "paint"
         },
@@ -1045,27 +1045,27 @@
             "type": "keyPress"
         },
         {
-            "randomState": 40,
+            "randomState": 42,
             "tickCount": 8500,
             "type": "paint"
         },
         {
-            "randomState": 48,
+            "randomState": 50,
             "tickCount": 8600,
             "type": "paint"
         },
         {
-            "randomState": 52,
+            "randomState": 56,
             "tickCount": 8700,
             "type": "paint"
         },
         {
-            "randomState": 56,
+            "randomState": 60,
             "tickCount": 8800,
             "type": "paint"
         },
         {
-            "randomState": 60,
+            "randomState": 64,
             "tickCount": 8900,
             "type": "paint"
         }

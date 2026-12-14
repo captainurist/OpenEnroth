@@ -167,11 +167,11 @@ void SpriteObject::updateObjectODM(unsigned int uLayingItemID) {
 
     if (!(object->uFlags & OBJECT_DESC_NO_GRAVITY)) {
         if (isAboveGround) {
-            pSpriteObjects[uLayingItemID].vVelocity.z -= gameTimer->dt().ticks() * GetGravityStrength();
+            pSpriteObjects[uLayingItemID].vVelocity.z -= gameTimer->dt().ticksFloat() * GetGravityStrength();
         } else if (isHighSlope) {
             Vec3f normf = pOutdoor->pTerrain.normalByPos(pSpriteObjects[uLayingItemID].vPosition);
             pSpriteObjects[uLayingItemID].vPosition.z = level + 1;
-            pSpriteObjects[uLayingItemID].vVelocity.z -= (gameTimer->dt().ticks() * GetGravityStrength());
+            pSpriteObjects[uLayingItemID].vVelocity.z -= (gameTimer->dt().ticksFloat() * GetGravityStrength());
 
             float dotp = std::abs(dot(normf, pSpriteObjects[uLayingItemID].vVelocity));
             pSpriteObjects[uLayingItemID].vVelocity += dotp * normf;
@@ -349,7 +349,7 @@ void SpriteObject::updateObjectBLV(unsigned int uLayingItemID) {
 
     // flying objects / projectiles
     if (floor_lvl <= pSpriteObject->vPosition.z - 3) {
-        pSpriteObject->vVelocity.z -= gameTimer->dt().ticks() * GetGravityStrength();
+        pSpriteObject->vVelocity.z -= gameTimer->dt().ticksFloat() * GetGravityStrength();
         // TODO(Nik-RE-dev): get rid of goto here
         // TODO(pskelton): move to Collisions
 LABEL_25:
@@ -469,7 +469,7 @@ LABEL_25:
         if (pIndoor->faces[uFaceID].polygonType == POLYGON_Floor) {
             pSpriteObject->vVelocity.z = 0;
         } else if (pIndoor->faces[uFaceID].facePlane.normal.z < 0.68664550781f) { // was 45000 fixpoint
-            pSpriteObject->vVelocity.z -= gameTimer->dt().ticks() * GetGravityStrength();
+            pSpriteObject->vVelocity.z -= gameTimer->dt().ticksFloat() * GetGravityStrength();
         }
         pSpriteObject->vVelocity *= 0.89263916f; // was 58500 fp
         if (pSpriteObject->vVelocity.xy().lengthSqr() < 400) {
