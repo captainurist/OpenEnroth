@@ -106,3 +106,13 @@ add_subdirectory(lambda2)
 # ztd.text
 set(ZTD_IDK_EXCLUDE_FROM_ALL ON)
 add_subdirectory(ztd_text EXCLUDE_FROM_ALL)
+
+# freetype
+# Reads BDF fonts for the font library.
+#
+# zlib and png stay enabled, we already depend on both. FT_DISABLE_ZLIB wouldn't drop gzip support, it would make
+# freetype bundle a second copy of zlib. bzip2, brotli and harfbuzz are off, we have no dependency for them.
+set(FT_DISABLE_BZIP2 ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_HARFBUZZ ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_BROTLI ON CACHE BOOL "" FORCE)
+add_subdirectory(freetype EXCLUDE_FROM_ALL)
