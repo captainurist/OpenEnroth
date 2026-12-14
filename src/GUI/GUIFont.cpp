@@ -8,12 +8,10 @@
 #include <string>
 #include <utility>
 
-#include "Engine/Resources/EngineFileSystem.h"
+#include "Engine/Engine.h"
+#include "Engine/Resources/ResourceManager.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
-
-#include "Library/FileSystem/Interface/FileSystem.h"
-#include "Library/Font/Bdf.h"
 
 #include "Utility/Exception.h"
 #include "Utility/String/Encoding.h"
@@ -50,9 +48,9 @@ GUIFont::~GUIFont() {
     ReleaseFontTex();
 }
 
-std::unique_ptr<GUIFont> GUIFont::LoadFont(std::string_view pFontFile, ShadowMode shadow) {
+std::unique_ptr<GUIFont> GUIFont::LoadFont(std::string_view pFontFile) {
     std::unique_ptr<GUIFont> result = std::make_unique<GUIFont>();
-    result->_font = reshadow(bdf::decode(dfs->read(fmt::format("fonts/{}", pFontFile))), shadow);
+    result->_font = Font::fromLodFont(engine->resources()->font(pFontFile), engine->resources()->encoding());
     if (!result->_font.supports(U'?'))
         throw Exception("Font '{}' has no '?' glyph to draw unsupported characters with", pFontFile);
 

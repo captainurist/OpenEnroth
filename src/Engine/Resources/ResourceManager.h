@@ -13,6 +13,7 @@
 #include "Library/Image/Image.h"
 #include "Library/Image/Palette.h"
 #include "Library/Lod/LodReader.h"
+#include "Library/LodFormats/LodFont.h"
 #include "Library/LodFormats/LodImage.h"
 
 class TileGenerator;
@@ -110,6 +111,13 @@ class ResourceManager {
      *                                  image if there is no such bitmap.
      */
     LodImage rawBitmap(std::string_view filename);
+
+    /**
+     * @param filename                  Name of a font in `icons.lod`, case-insensitive.
+     * @return                          The font.
+     * @throws Exception                If there is no such font.
+     */
+    LodFont font(std::string_view filename);
 
     /**
      * @param paletteId                 Palette id, the `NNN` in the `palNNN` image in `bitmaps.lod`.

@@ -15,8 +15,8 @@
 constexpr Recti creditsRect(389, 19, 250, 440);
 
 GUICredits::GUICredits() : GUIWindow(WINDOW_CREDITS, {0, 0}, render->GetRenderDimensions()) {
-    _fontQuick = GUIFont::LoadFont("quick.bdf", SHADOW_OUTLINE);
-    _fontCChar = GUIFont::LoadFont("cchar.bdf", SHADOW_DROP);
+    _fontQuick = GUIFont::LoadFont("quick.fnt");
+    _fontCChar = GUIFont::LoadFont("cchar.fnt");
 
     _mm6TitleTexture = assets->getIcon("mm6title.pcx");
 

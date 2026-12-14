@@ -2,18 +2,6 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(RESOURCE_SOURCES
         data/resource_mask_table.json
-        fonts/arrus.bdf
-        fonts/autonote.bdf
-        fonts/book.bdf
-        fonts/book2.bdf
-        fonts/cchar.bdf
-        fonts/comic.bdf
-        fonts/create.bdf
-        fonts/endgame.bdf
-        fonts/lucida.bdf
-        fonts/quick.bdf
-        fonts/smallnum.bdf
-        fonts/spell.bdf
         images/OpenEnroth.png
         scripts/_definitions/bindings/audio.lua
         scripts/_definitions/bindings/config.lua

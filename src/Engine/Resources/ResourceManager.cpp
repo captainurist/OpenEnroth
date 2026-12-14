@@ -266,6 +266,10 @@ LodImage ResourceManager::rawBitmap(std::string_view filename) {
     return lod::decodeImage(_bitmapsLodReader.read(name));
 }
 
+LodFont ResourceManager::font(std::string_view filename) {
+    return lod::decodeFont(lod::decodeMaybeCompressed(_iconsLodReader.read(filename)));
+}
+
 Palette ResourceManager::palette(int paletteId) {
     std::string name = fmt::format("pal{:03}", paletteId);
     if (!_bitmapsLodReader.exists(name))

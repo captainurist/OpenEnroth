@@ -32,13 +32,13 @@ void GUIWindow_Book::initializeFonts() {
     ui_book_map_frame = assets->getIcon("mapbordr");
 
     if (!assets->pFontBookCalendar)
-        assets->pFontBookCalendar = GUIFont::LoadFont("book.bdf", SHADOW_OUTLINE);
+        assets->pFontBookCalendar = GUIFont::LoadFont("book.fnt");
     if (!assets->pFontBookTitle)
-        assets->pFontBookTitle = GUIFont::LoadFont("book2.bdf", SHADOW_OUTLINE);
+        assets->pFontBookTitle = GUIFont::LoadFont("book2.fnt");
     if (!assets->pFontBookOnlyShadow)
-        assets->pFontBookOnlyShadow = GUIFont::LoadFont("autonote.bdf", SHADOW_ONLY);
+        assets->pFontBookOnlyShadow = GUIFont::LoadFont("autonote.fnt");
     if (!assets->pFontBookLloyds)
-        assets->pFontBookLloyds = GUIFont::LoadFont("spell.bdf", SHADOW_NONE);
+        assets->pFontBookLloyds = GUIFont::LoadFont("spell.fnt");
 }
 
 void GUIWindow_Book::bookButtonClicked(BookButtonAction action) {

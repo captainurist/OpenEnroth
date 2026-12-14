@@ -7,7 +7,6 @@
 
 #include "Library/Color/Color.h"
 #include "Library/Font/Font.h"
-#include "Library/Font/Shadow.h"
 #include "Library/Geometry/Point.h"
 
 class GraphicsImage;
@@ -30,11 +29,11 @@ class GUIFont {
     ~GUIFont();
 
     /**
-     * @param pFontFile                 Name of a BDF font in the `fonts` resource folder.
-     * @param shadow                    Shadow to draw around the font's text.
+     * @param pFontFile                 Name of a font in `icons.lod`. Its glyphs are taken to be in the game data's
+     *                                  encoding.
      * @return                          Loaded font.
      */
-    static std::unique_ptr<GUIFont> LoadFont(std::string_view pFontFile, ShadowMode shadow);
+    static std::unique_ptr<GUIFont> LoadFont(std::string_view pFontFile);
 
     void CreateFontTex();
     void ReleaseFontTex();
