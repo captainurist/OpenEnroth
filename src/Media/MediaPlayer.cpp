@@ -43,6 +43,7 @@ extern "C" {
 #include "Utility/Memory/FreeDeleter.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UiPresentation.h"
 
 using namespace std::chrono_literals; // NOLINT
 
@@ -545,6 +546,7 @@ class Movie : public IMovie {
                     RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(video.last_frame.data()), pMovie_Track->GetWidth(), pMovie_Track->GetHeight());
                     tex = GraphicsImage::Create(std::move(frameImage));
 
+                    updateFullScreenUiPresentation();
                     render->DrawImage(tex, calculateVideoRectangle(*pMovie_Track));
                     render->Present();
                 }
@@ -690,6 +692,7 @@ class Movie : public IMovie {
         RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(buffer.data()), GetWidth(), GetHeight());
         _texture = GraphicsImage::Create(std::move(frameImage));
 
+        updateFullScreenUiPresentation();
         render->DrawImage(_texture, calculateVideoRectangle(*this));
     }
 
@@ -858,6 +861,7 @@ void MPlayer::PlayFullscreenMovie(std::string_view pFilename) {
                 RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(buffer.data()), pMovie_Track->GetWidth(), pMovie_Track->GetHeight());
                 tex = GraphicsImage::Create(std::move(frameImage));
 
+                updateFullScreenUiPresentation();
                 render->DrawImage(tex, calculateVideoRectangle(*pMovie_Track));
             }
 
