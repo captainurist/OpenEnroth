@@ -10,7 +10,9 @@ set(GAME_TEST_MAIN_SOURCES
         GameTests_1500.cpp
         GameTests_2000.cpp
         GameTests_2500.cpp
-        GameTests_3000.cpp)
+        GameTests_3000.cpp
+        GameTests_Monkey.cpp
+        GameTests_Crash.cpp)
 set(GAME_TEST_MAIN_HEADERS
         GameTestCommon.h
         GameTestOptions.h)
