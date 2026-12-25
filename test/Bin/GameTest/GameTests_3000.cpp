@@ -900,3 +900,20 @@ GAME_TEST(Issues, Issue3265b) {
         EXPECT_EQ(tableTape, tape("Basic Wall", "", result));
     }
 }
+
+GAME_TEST(Issues, Issue3266) {
+    // While an Arcomage card was on its way to the table, the last card of the hand wasn't highlighted under the mouse.
+    auto hoveredCardTape = tapes.custom([] { return current_card_slot_index; });
+    game.startNewGame();
+    startArcomage(game);
+    am_Players[0].cards_at_hand[0] = arcomageCardId("Lucky Cache"); // Lets the player play again.
+    game.moveMouse(57, 391); // The leftmost of six cards.
+    game.tick();
+    test.startTaping();
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick(); // The card leaves the hand, and the next one is under the mouse now.
+    game.moveMouse(600, 391); // The rightmost card.
+    game.tick(20); // The card flies to the table.
+
+    EXPECT_EQ(hoveredCardTape, tape(1, 5)); // The sixth card is the last one.
+}
