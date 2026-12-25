@@ -729,6 +729,6 @@ GAME_TEST(Issues, Issue3275b) {
 
         game.pressGuiButton("NpcDialogue_Option2"); // Cook.
         game.tick();
-        EXPECT_FALSE(std::ranges::contains(textTape.back(), explanation));
+        EXPECT_MISSES(textTape.back(), explanation);
     }
 }
