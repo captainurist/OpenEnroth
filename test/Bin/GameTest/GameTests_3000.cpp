@@ -725,7 +725,7 @@ GAME_TEST(Issues, Issue3286a) {
 
 GAME_TEST(Issues, Issue3286b) {
     // A quick load of a damaged save, or of a save from a mod's map, ended the program in the main menu too. The error
-    // sound should play, and the main menu should come back.
+    // sound should play, and the main menu should stay.
     for (bool damaged : {true, false}) {
         SCOPED_TRACE(fmt::format("damaged={}", damaged));
         test.prepareForNextTest();
@@ -740,7 +740,7 @@ GAME_TEST(Issues, Issue3286b) {
         game.pressAndReleaseKey(PlatformKey::KEY_F9);
         game.tick(5);
 
-        EXPECT_EQ(menuTape, tape(MENU_LoadingProcInMainMenu, MENU_MAIN));
+        EXPECT_EQ(menuTape, tape(MENU_MAIN));
         EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
     }
 }
