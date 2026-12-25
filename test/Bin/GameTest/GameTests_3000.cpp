@@ -681,3 +681,16 @@ GAME_TEST(Issues, Issue3256) {
     EXPECT_EQ(mapTape, tape(MAP_HIDDEN_TOMB));
     EXPECT_EQ(loadingTape, tape(false));
 }
+
+GAME_TEST(Issues, Issue3289) {
+    // Mouse look was off after a start of the game, although the config said it was on.
+    auto lookTape = tapes.custom([] { return mouse->_mouseLook; });
+    engine->config->settings.MouseLookEnabled.setValue(true);
+    mouse->Initialize(); // As the start of the game does.
+    test.startTaping();
+    game.startNewGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_F10);
+    game.tick();
+
+    EXPECT_EQ(lookTape, tape(Io::Mouse::Suspended, Io::Mouse::Enabled, Io::Mouse::Disabled));
+}
