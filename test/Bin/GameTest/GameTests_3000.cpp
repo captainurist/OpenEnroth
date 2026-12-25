@@ -681,3 +681,27 @@ GAME_TEST(Issues, Issue3256) {
     EXPECT_EQ(mapTape, tape(MAP_HIDDEN_TOMB));
     EXPECT_EQ(loadingTape, tape(false));
 }
+
+GAME_TEST(Issues, Issue3319) {
+    // Enter picked the hidden topic for healing in a temple and opened an empty page. The arrow keys should skip it.
+    auto dialogueTape = tapes.dialogueType();
+    auto goldTape = tapes.gold();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_DEYJA, Vec3f(-18770, 15616, 0), 180); // In front of the Temple of Dark.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(3);
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
+
+    game.pressAndReleaseKey(PlatformKey::KEY_UP); // Learn Skills.
+    game.pressAndReleaseKey(PlatformKey::KEY_UP); // Donate.
+    game.pressAndReleaseKey(PlatformKey::KEY_UP); // Learn Skills.
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Donate.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(3);
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_TEMPLE_DONATE, DIALOGUE_MAIN));
+    EXPECT_LT(goldTape.back(), goldTape.front());
+}
