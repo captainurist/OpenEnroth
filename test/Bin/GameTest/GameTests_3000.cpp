@@ -8542,8 +8542,8 @@ GAME_TEST(Prs, Pr3326a) {
 }
 
 GAME_TEST(Prs, Pr3326b) {
-    // While the right button is held over an item on the ground, a digit key should let another character identify it and
-    // comment on it.
+    // While the right button is held over an item on the ground, a digit key should let another character identify it
+    // and comment on it.
     auto findSword = [] {
         return std::ranges::find(pSpriteObjects, ITEM_CRUDE_LONGSWORD, [](const SpriteObject &sprite) { return sprite.containing_item.itemId; });
     };
@@ -8904,8 +8904,8 @@ GAME_TEST(Issues, Issue3354e) {
 }
 
 GAME_TEST(Issues, Issue3354f) {
-    // The inventory opens for a character who can't act. When the attack key is pressed in the same frame, that character
-    // shouldn't shoot.
+    // The inventory opens for a character who can't act. When the attack key is pressed in the same frame, that
+    // character shouldn't shoot.
     for (bool isTurnBased : {false, true}) {
         SCOPED_TRACE(isTurnBased ? "the goblin's turn" : "everyone is recovering");
         test.prepareForNextTest();
@@ -8933,8 +8933,8 @@ GAME_TEST(Issues, Issue3354f) {
 }
 
 GAME_TEST(Issues, Issue3354g) {
-    // The Temple in a Bottle works from the inventory of a character who is still recovering. Everyone still is when the
-    // party arrives on the new map, so nobody should be active there.
+    // The Temple in a Bottle works from the inventory of a character who is still recovering. Everyone still is when
+    // the party arrives on the new map, so nobody should be active there.
     auto mapTape = tapes.custom([] { return std::tuple(engine->_currentLoadedMapId, currentScreenType(), activeCharacterIndexOrNone()); });
     game.startNewGame();
     pParty->pCharacters[0].inventory.clear();
