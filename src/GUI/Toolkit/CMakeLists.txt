@@ -52,7 +52,7 @@ set(GUI_TOOLKIT_HEADERS
 add_library(gui_toolkit STATIC ${GUI_TOOLKIT_SOURCES} ${GUI_TOOLKIT_HEADERS})
 target_check_style(gui_toolkit)
 
-target_link_libraries(gui_toolkit PUBLIC library_layout library_image library_signals engine utility)
+target_link_libraries(gui_toolkit PUBLIC library_layout library_image library_serialization library_signals engine utility)
 
 if(OE_BUILD_TESTS)
     set(TEST_GUI_TOOLKIT_SOURCES

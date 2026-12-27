@@ -1,13 +1,14 @@
 #include "Label.h"
 
 #include <algorithm>
-#include <cstdlib>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
 #include "GUI/GUIFont.h"
+
+#include "Library/Serialization/Serialization.h"
 
 #include "Utility/String/Split.h"
 
@@ -94,7 +95,8 @@ void Label::paint(Renderer *renderer) {
             color = _font->drawLine(piece, art.translated({x, y}), color, _color, _shadowColor);
             if (code == std::string_view::npos || code + 4 > rest.size())
                 break;
-            int offset = std::strtol(std::string(rest.substr(code + 1, 3)).c_str(), nullptr, 10);
+            int offset = 0;
+            (void) tryDeserialize(rest.substr(code + 1, 3), &offset); // A code without a number counts as 0.
             char kind = rest[code];
             rest = rest.substr(code + 4);
             if (kind == '\t') { // Move to a cell, offset from the left edge.
