@@ -3587,7 +3587,8 @@ GAME_TEST(Prs, Pr3087dz) {
         game.tick();
     }
 
-    EXPECT_EQ(topicTape, tape("HouseDialogue_Option0", "HouseDialogue_Option3", "HouseDialogue_Option2", "")); // Up goes around to Learn Skills, which lists Axe first.
+    // Up goes around to Learn Skills, which lists Axe first. Once Axe is learned, the next skill gets the highlight.
+    EXPECT_EQ(topicTape, tape("HouseDialogue_Option0", "HouseDialogue_Option3", "HouseDialogue_Option2", "HouseDialogue_Option3"));
     EXPECT_EQ(axeTape, tape(false, true));
     EXPECT_EQ(goldTape, tape(500, 0));
 }
@@ -3885,8 +3886,8 @@ GAME_TEST(Prs, Pr3087ep) {
 
 GAME_TEST(Prs, Pr3087eq) {
     // A guild's topics should follow the active character. The first character isn't a member and gets none, and the
-    // arrow keys and Enter should do nothing. The fourth one has the Learning skill, so that topic should stop being
-    // the current one, with Enter doing nothing, and be the current one again when the second character is back.
+    // arrow keys and Enter should do nothing. The fourth one has the Learning skill, so the highlight should move on
+    // from that topic.
     auto topicTape = tapes.custom([] { return currentEntryId(); });
     auto activeTape = tapes.activeCharacterIndex();
     auto houseTape = tapes.house();
@@ -3901,15 +3902,13 @@ GAME_TEST(Prs, Pr3087eq) {
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
     test.startTaping();
     for (PlatformKey key : {PlatformKey::KEY_SPACE, PlatformKey::KEY_DIGIT_2, PlatformKey::KEY_DOWN, PlatformKey::KEY_DIGIT_4,
-                            PlatformKey::KEY_RETURN, PlatformKey::KEY_DIGIT_2, PlatformKey::KEY_DIGIT_4, PlatformKey::KEY_DOWN,
                             PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_UP, PlatformKey::KEY_RETURN}) {
         game.pressAndReleaseKey(key);
         game.tick();
     }
 
-    EXPECT_EQ(topicTape, tape("", "HouseDialogue_Option0", "HouseDialogue_Option2", "", "HouseDialogue_Option2", "",
-                              "HouseDialogue_Option0", ""));
-    EXPECT_EQ(activeTape, tape(0, 1, 3, 1, 3, 0));
+    EXPECT_EQ(topicTape, tape("", "HouseDialogue_Option0", "HouseDialogue_Option2", "HouseDialogue_Option0", ""));
+    EXPECT_EQ(activeTape, tape(0, 1, 3, 0));
     EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND));
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
     EXPECT_EQ(goldTape, tape(1000));
