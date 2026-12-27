@@ -97,7 +97,7 @@ struct Party {
 
     /**
      * Picks the active character for the next action. Keeps the current one if it can act and has recovered,
-     * otherwise picks the next character that has, or no one if none has.
+     * otherwise picks the next character that has, or no one if none has. Picks no one in the monsters' turn.
      */
     void switchToNextActiveCharacter();
 
@@ -386,13 +386,13 @@ struct Party {
 
     /**
      * Has the party look at an item, for its popup. The active character identifies and repairs it if their skills are
-     * up to it, and the status bar says so when they aren't. An item that needs no skill is identified by anyone.
-     * With an active character, a temporary enchantment that has run out is removed too.
+     * up to it, and comments on how that went. The status bar says so when their skills aren't up to it. An item that
+     * needs no skill is identified even when nobody is active. With an active character, a temporary enchantment that
+     * has run out is removed too.
      *
      * @param item                      The item.
-     * @return                          What the active character says to that, or `SPEECH_NONE`.
      */
-    [[nodiscard]] SpeechId inspectItem(Item *item);
+    void inspectItem(Item *item);
 
  private:
     int _activeCharacterIndex = -1;

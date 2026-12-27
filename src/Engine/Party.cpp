@@ -215,6 +215,11 @@ void Party::setActiveToFirstCanAct() {  // added to fix some nzi problems enteri
 
 //----- (0049370F) --------------------------------------------------------
 void Party::switchToNextActiveCharacter() {
+    if (pTurnEngine->isMonstersTurn()) {
+        _activeCharacterIndex = -1;
+        return;
+    }
+
     // avoid switching away from char that can act
     if (hasActiveCharacter() && this->pCharacters[_activeCharacterIndex].CanAct() &&
         this->pCharacters[_activeCharacterIndex].timeToRecovery <= 0_ticks)
@@ -222,8 +227,7 @@ void Party::switchToNextActiveCharacter() {
 
     if (pParty->bTurnBasedModeOn) {
         // The queue is not re-sorted until the turn ticks, so its head can be a character that just went down.
-        if (pTurnEngine->turn_stage != TE_ATTACK || pTurnEngine->pQueue[0].uPackedID.type() != OBJECT_Character ||
-            !pCharacters[pTurnEngine->pQueue[0].uPackedID.id()].CanAct()) {
+        if (pTurnEngine->turn_stage != TE_ATTACK || !pCharacters[pTurnEngine->pQueue[0].uPackedID.id()].CanAct()) {
             _activeCharacterIndex = -1;
         } else {
             _activeCharacterIndex = pTurnEngine->pQueue[0].uPackedID.id();
@@ -1018,21 +1022,21 @@ void Party::giveFallDamage(int distance) {
     }
 }
 
-SpeechId Party::inspectItem(Item *item) {
+void Party::inspectItem(Item *item) {
     if (!pItemTable->items[item->itemId].identifyAndRepairDifficulty)
         item->SetIdentified();
     if (!hasActiveCharacter())
-        return SPEECH_NONE;
+        return;
 
-    const Character &character = activeCharacter();
-    SpeechId result = SPEECH_NONE;
+    Character &character = activeCharacter();
+    SpeechId speech = SPEECH_NONE;
     if (!item->IsIdentified()) {
         if (character.CanIdentify(*item)) {
             item->SetIdentified();
-            result = item->GetValue() < 100 * (character.uLevel + 5) ? SPEECH_ID_ITEM_WEAK : SPEECH_ID_ITEM_STRONG;
+            speech = item->GetValue() < 100 * (character.uLevel + 5) ? SPEECH_ID_ITEM_WEAK : SPEECH_ID_ITEM_STRONG;
         } else {
             engine->_statusBar->setEvent(LSTR_IDENTIFY_FAILED);
-            result = SPEECH_ID_ITEM_FAIL;
+            speech = SPEECH_ID_ITEM_FAIL;
         }
     }
 
@@ -1040,12 +1044,13 @@ SpeechId Party::inspectItem(Item *item) {
     if (item->IsBroken()) {
         if (character.CanRepair(*item)) {
             item->SetRepaired();
-            result = SPEECH_REPAIR_SUCCESS; // The character comments on the repair, not on having identified the item.
+            speech = SPEECH_REPAIR_SUCCESS; // Outranks what's said about identifying it. A failure doesn't.
         } else {
             engine->_statusBar->setEvent(LSTR_REPAIR_FAILED);
-            if (result == SPEECH_NONE)
-                result = SPEECH_REPAIR_FAIL;
+            if (speech == SPEECH_NONE)
+                speech = SPEECH_REPAIR_FAIL;
         }
     }
-    return result;
+    if (speech != SPEECH_NONE)
+        character.playReaction(speech);
 }

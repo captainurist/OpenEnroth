@@ -1002,7 +1002,7 @@ GAME_TEST(Issues, Issue2279) {
         game.pressAndReleaseKey(attackFirst ? PlatformKey::KEY_I : PlatformKey::KEY_A);
         game.tick();
         EXPECT_EQ(screenCharTape, tape(std::pair(SCREEN_GAME, 1), std::pair(SCREEN_GAME, 2), std::pair(SCREEN_GAME, 3),
-                                       attackFirst ? std::pair(SCREEN_GAME, -1) : std::pair(SCREEN_CHARACTERS, 3))); // The inventory doesn't open once nobody is active, and nobody attacks from it.
+                                       std::pair(SCREEN_CHARACTERS, attackFirst ? 0 : 3))); // Once nobody is ready, the inventory is the first character's.
     }
 }
 

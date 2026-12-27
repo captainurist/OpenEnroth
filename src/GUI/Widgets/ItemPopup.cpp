@@ -20,7 +20,6 @@
 #include "Library/Color/ColorTable.h"
 
 #include "MessagePopup.h"
-#include "PopupFilter.h"
 
 static constexpr int WIDTH = 384;
 static constexpr int PICTURE_CELL = 88; // Smallest width and height of the cell that the picture is centered in.
@@ -162,8 +161,9 @@ void ItemPopup::addDetails(const Item &item) {
 std::optional<PopupSubject> itemSubject(Item *item) {
     if (item->itemId == ITEM_NULL)
         return std::nullopt;
-    return PopupSubject{fmt::format("{}", fmt::ptr(item)), [item] {
-        popupFilter()->react(pParty->inspectItem(item));
+    int characterId = pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1; // Another character inspects the item too.
+    return PopupSubject{fmt::format("{} for character {}", fmt::ptr(item), characterId), [item] {
+        pParty->inspectItem(item);
         return std::make_unique<ItemPopup>(*item);
     }};
 }
@@ -171,7 +171,7 @@ std::optional<PopupSubject> itemSubject(Item *item) {
 std::optional<PopupSubject> inventoryItemSubject(Item *item) {
     if (item->itemId == ITEM_NULL || !pParty->hasActiveCharacter() || pParty->activeCharacter().CanAct())
         return itemSubject(item);
-    return PopupSubject{fmt::format("{} unidentified", fmt::ptr(item)), [] {
+    return PopupSubject{fmt::format("{} unidentified by character {}", fmt::ptr(item), pParty->activeCharacterIndex()), [] {
         auto popup = std::make_unique<MessagePopup>(POPUP_BESIDE_MOUSE);
         popup->setText(localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, pParty->activeCharacter().name, localization->str(LSTR_IDENTIFY_ITEMS)), WIDTH);
         return popup;

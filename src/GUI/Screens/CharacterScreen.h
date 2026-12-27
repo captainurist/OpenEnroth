@@ -189,7 +189,7 @@ class CharacterScreen : public InGameScreen {
 void setCharacterScreenPage(CharacterPage page);
 
 /**
- * Opens the active character's inventory. Does nothing without an active character.
+ * Opens the active character's inventory, or the first character's when nobody is active.
  */
 void openInventory();
 

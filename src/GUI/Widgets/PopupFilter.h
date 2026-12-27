@@ -61,7 +61,8 @@ class PopupFilter : public PlatformEventFilter, public SignalEndpoint {
 
     /**
      * Lets the active character say something about the subject of the popup that opens. A character does that once,
-     * however many popups open before the button goes up.
+     * however many popups open before the button goes up. Popups of items don't use this, a character comments on each
+     * of them, see `Party::inspectItem()`.
      *
      * @param speech                    What to say, or `SPEECH_NONE`.
      */

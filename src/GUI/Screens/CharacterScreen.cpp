@@ -87,7 +87,16 @@ static void setUpLabel(Label *label, GUIFont *font, LabelAlignment alignment, Si
     label->setFixedSize(size);
 }
 
+/**
+ * Makes the first character active if nobody is, like when everyone is recovering.
+ */
+static void ensureActiveCharacter() {
+    if (!pParty->hasActiveCharacter())
+        pParty->setActiveCharacterIndex(0);
+}
+
 CharacterScreen::CharacterScreen(ScreenType screen, std::optional<CharacterPage> page) {
+    ensureActiveCharacter();
     gameTimer->setPaused(true);
     CharacterUI_LoadPaperdollTextures();
     setScreenType(screen);
@@ -172,15 +181,12 @@ void setCharacterScreenPage(CharacterPage page) {
 }
 
 void openInventory() {
-    if (pParty->hasActiveCharacter()) {
-        pGUIWindow_CurrentMenu = std::make_unique<CharacterScreen>(SCREEN_CHARACTERS);
-        characterScreen()->showPage(CHARACTER_PAGE_INVENTORY);
-    }
+    pGUIWindow_CurrentMenu = std::make_unique<CharacterScreen>(SCREEN_CHARACTERS);
+    characterScreen()->showPage(CHARACTER_PAGE_INVENTORY);
 }
 
 void CharacterScreen::updateWidgets() {
-    if (!pParty->hasActiveCharacter())
-        return;
+    ensureActiveCharacter(); // The last ready character can cast a quick spell in the frame in which the screen opens.
     Character *player = &pParty->activeCharacter();
 
     switch (_page) {

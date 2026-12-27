@@ -1555,4 +1555,5 @@ void TeleportToNWCDungeon() {
     pGameLoadingUI_ProgressBar->Initialize(GUIProgressBar::TYPE_Fullscreen);
     startMapTransition(MapDestination(pMapTable->GetMapInfo("nwc.blv"), MAP_START_POINT_PARTY));
     pGUIWindow_CurrentMenu = nullptr;
+    pParty->switchToNextActiveCharacter(); // The inventory can be open for a character who is still recovering.
 }
