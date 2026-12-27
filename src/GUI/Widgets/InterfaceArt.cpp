@@ -106,7 +106,6 @@ void loadInterfaceFonts() {
         assets->pFontComic = GUIFont::LoadFont("comic.fnt");
 }
 
-//----- (004226EF) --------------------------------------------------------
 void loadInterfaceArt(PartyAlignment alignment) {
     if (!parchment)
         parchment = assets->getIcon("parchment");

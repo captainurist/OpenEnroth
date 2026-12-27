@@ -159,9 +159,8 @@ class Widget : public SignalEndpoint {
     [[nodiscard]] ArtScale art() const;
 
     /**
-     * @return                          Size in art pixels that `rect()` shows. It's the smallest one that covers the
-     *                                  rectangle, or for a widget of a fixed size just that, when rounding made the
-     *                                  rectangle a pixel larger or smaller.
+     * @return                          Size of `rect()` in art pixels, rounded up. For a widget of a fixed size it's
+     *                                  exactly that size.
      */
     [[nodiscard]] Sizei artSize() const;
 
@@ -202,8 +201,8 @@ class Widget : public SignalEndpoint {
     }
 
     /**
-     * Makes the widget the focus widget, see `Gui::focusWidget()`. While it isn't live, the widget that had the focus
-     * before it and is live has it instead. The widget has to be in the tree of a `Gui`.
+     * Makes the widget the focus widget, see `Gui::focusWidget()`. While it isn't live, the focus goes back to the last
+     * live widget that had it. The widget has to be in the tree of a `Gui`.
      */
     void setFocus();
 
@@ -258,12 +257,9 @@ class Widget : public SignalEndpoint {
 
     /**
      * @param point                     Point in window pixels.
-     * @return                          The widget that takes the mouse at the point: the topmost of the children that
-     *                                  does, see `children()`, then this one, see `hitTest()`, or null when nothing
-     *                                  there takes the mouse. A widget that isn't live or that the last layout
-     *                                  didn't place doesn't, and one transparent for mouse events doesn't, and
-     *                                  neither do the widgets in it. The children take the mouse only inside
-     *                                  `rect()`.
+     * @return                          Topmost widget that takes the mouse there, see `hitTest()`, or null. A widget
+     *                                  that isn't live, wasn't placed by the last layout or is transparent for mouse
+     *                                  events is skipped with everything in it. Children count only inside `rect()`.
      */
     [[nodiscard]] Widget *widgetAt(Pointi point);
 

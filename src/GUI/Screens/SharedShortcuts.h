@@ -12,8 +12,7 @@ class Widget;
 /**
  * The keys of the game screen's buttons that open a book, the spellbook and the quick reference, for a screen that
  * makes way for them. The buttons and their keys don't act under a screen, see `InGameScreen`. The key of the
- * screen shown closes it. A key that the screen uses itself goes to the screen. On the character screen C shows the
- * stats and doesn't open the spellbook.
+ * screen shown closes it. A key that the screen uses itself goes to the screen.
  */
 class SharedShortcuts : public SignalEndpoint {
  public:

@@ -308,7 +308,7 @@ bool GameWindowHandler::mousePressEvent(const PlatformMouseEvent *event) {
     mouse->setPosition(event->pos);
     PlatformMouseEvent press = atCursor(event);
     if (event->button == BUTTON_LEFT && (popupFilter()->popup() || (popupFilter()->isHeld() && currentScreenType() == SCREEN_GAME)))
-        return false; // A click does nothing on a popup, and nothing in the world while a held right button stops the time.
+        return false; // A click does nothing while a popup is open, and nothing on the game screen while a held right button stops the time.
     if (!gui()->event(&press))
         sendToPopups(&press);
     return false;

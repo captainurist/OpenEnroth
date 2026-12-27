@@ -53,9 +53,8 @@ class ListWidget : public GridWidget {
     void setEntryEnabled(int index, bool enabled);
 
     /**
-     * @return                          Index of the current entry, or -1 when the list has none. A current entry that
-     *                                  gets disabled is the current one again once it's enabled, unless another one
-     *                                  became the current one, and the arrow keys start from it.
+     * @return                          Index of the current entry, or -1. It's -1 while that entry is disabled, and the
+     *                                  arrow keys still start from there.
      */
     [[nodiscard]] int currentIndex() const {
         return _current >= 0 && _enabled[_current] ? _current : -1;

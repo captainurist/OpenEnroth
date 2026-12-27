@@ -43,5 +43,6 @@ using enum CharacterStat;
 /**
  * @param stat                          Stat of the active character.
  * @return                              Subject with a popup that describes it.
+ * @offset 0x418083
  */
 [[nodiscard]] PopupSubject statSubject(CharacterStat stat);

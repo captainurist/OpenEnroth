@@ -73,11 +73,8 @@ class AbstractSlider : public Widget {
     [[nodiscard]] Recti trackRect() const;
 
     /**
-     * Gives the slider its arrows, placed from its track, which is set first, and grows it to cover them. The arrows
-     * are the slider's sub-controls, as in `QScrollBar`, and they move with the track. The art under the slider has
-     * them up, the slider draws them pressed. An arrow steps the value when it's pressed, again after a delay and then
-     * at a steady rate while it's held, see `AUTO_REPEAT_DELAY`. It shows pressed while it's held with the mouse on it.
-     * While the mouse is off it, it stops, and it waits again once the mouse is back, as `QScrollBar`'s arrows do.
+     * Adds an arrow at each end of the track, which steps the value and repeats while it's held, as in `QScrollBar`.
+     * Call it after setting the track. The slider draws only a pressed arrow, the art under it shows them up.
      *
      * @param size                      Size of each arrow.
      * @param subLinePressed            Image of the arrow towards 0 while it's pressed.

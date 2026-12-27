@@ -360,7 +360,6 @@ static constexpr std::array<const char *, 25> dlhu_texnames_by_face = {
     "pc15lhu", "pc16lhu", "pc17lhu", "pc18lhu", "pc19lhu", "pc20lhu", "pc21lhu",
     "pc22lhu", "pc23lhu", "pc24lhu", "pc25lhu"};
 
-//----- (0043CC7C) --------------------------------------------------------
 /**
  * Draws a paperdoll's doll and its equipment.
  *
@@ -368,6 +367,7 @@ static constexpr std::array<const char *, 25> dlhu_texnames_by_face = {
  * @param art                           Where the paperdoll goes.
  * @param ringViewShown                 Whether the ring view goes over the doll, which then has no magnifying glass.
  * @param hitMap                        Hit map to add the drawn items to, or null.
+ * @offset 0x43CC7C
  */
 static void CharacterUI_DrawPaperdoll(Character *player, const ArtScale &art, bool ringViewShown, HitMap<int> *hitMap) {
     int index;
@@ -644,12 +644,12 @@ static void CharacterUI_DrawItem(const ArtScale &art, int x, int y, Item *item, 
         hitMap->add({x, y}, item_texture, id);
 }
 
-//----- (0043E825) --------------------------------------------------------
 /**
  * Draws the close-up of a character's hands over the paperdoll, with the rings, the amulet and the gauntlets.
  *
  * @param player                        Character whose paperdoll it is.
  * @param art                           Where the paperdoll goes.
+ * @offset 0x43E825
  */
 static void drawRingView(Character *player, const ArtScale &art) {
     render->DrawQuad2D(ui_character_inventory_paperdoll_rings_background, art.rect(Pointi(6, 0), ui_character_inventory_paperdoll_rings_background->size()));

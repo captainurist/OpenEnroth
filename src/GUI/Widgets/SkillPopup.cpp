@@ -30,7 +30,6 @@ static Color GetSkillColor(Class uPlayerClass, Skill uPlayerSkillType, Mastery s
     return ui_character_skillinfo_cant_learn;
 }
 
-//----- (00417BB5) --------------------------------------------------------
 PopupSubject skillSubject(int characterIndex, Skill skill) {
     const Character &character = pParty->pCharacters[characterIndex];
     int nameWidth = 0;

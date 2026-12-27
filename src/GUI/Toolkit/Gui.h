@@ -124,8 +124,8 @@ class Gui : public SignalEndpoint {
 
     /**
      * @return                          Signal for each change of `focusWidget()`, emitted before the call that changed
-     *                                  it returns, like `Widget::setVisible()`. The destructor of a widget emits
-     *                                  nothing, the change comes with the next call or layout then.
+     *                                  it returns, like `Widget::setVisible()`. When a widget is destroyed, the signal
+     *                                  comes with the next call or layout.
      */
     [[nodiscard]] SignalView<> &focusChanged() {
         return _focusChanged;
@@ -152,9 +152,8 @@ class Gui : public SignalEndpoint {
     [[nodiscard]] std::string hint() const;
 
     /**
-     * Sets how the scale of the tree is chosen while a widget is shown: it's the largest step at which the widget's
-     * smallest size fits the window. In a window too small for all of them it's the scale at which that size fits. Of
-     * the widgets that are shown the one given last counts, so when it's gone, the scale is chosen for the one before.
+     * Makes the scale of the tree the largest of `steps` at which the widget fits the window, or the exact scale at
+     * which it fits if that's below all of them. If several such widgets are shown, the last one given counts.
      *
      * @param steps                     Window pixels that an art pixel can take, in ascending order.
      * @param mustFit                   Widget in the tree, like the page of a screen. Its smallest size is measured at

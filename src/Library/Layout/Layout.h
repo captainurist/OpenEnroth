@@ -166,9 +166,8 @@ class Layout {
     }
 
     /**
-     * @return                          Size in art pixels that `geometry()` shows. It's the smallest one that covers
-     *                                  the rectangle, but within the limits of the size, so for a layout of a fixed
-     *                                  size it's that one, however `geometry()` was rounded.
+     * @return                          Size of `geometry()` in art pixels, rounded up. For a layout of a fixed size
+     *                                  it's exactly that size.
      */
     [[nodiscard]] Sizei artSize() const;
 

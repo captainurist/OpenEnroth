@@ -37,8 +37,8 @@ class ShopShelvesWidget : public CanvasWidget, public PopupSource {
     void setItem(int slot, std::shared_ptr<GraphicsImage> image, Pointi position);
 
     /**
-     * @return                          Slot of the item that shows under the mouse, else of the topmost one whose
-     *                                  picture covers the mouse with a transparent pixel, or -1 when there's none.
+     * @return                          Slot of the item under the mouse, or -1. The transparent parts of a picture
+     *                                  count too, unless another item shows there.
      */
     [[nodiscard]] int hoveredItem() const;
 

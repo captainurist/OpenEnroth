@@ -97,5 +97,6 @@ void loadInterfaceFonts();
  * and the gold.
  *
  * @param alignment                     The party's alignment.
+ * @offset 0x4226EF
  */
 void loadInterfaceArt(PartyAlignment alignment);

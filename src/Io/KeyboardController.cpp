@@ -27,7 +27,7 @@ bool KeyboardController::keyReleaseEvent(const PlatformKeyEvent *event) {
 }
 
 bool KeyboardController::activationEvent(const PlatformWindowEvent *event) {
-    reset(); // The releases go to another window.
+    reset(); // Another window gets the releases, so the keys would stay down here.
     return false;
 }
 

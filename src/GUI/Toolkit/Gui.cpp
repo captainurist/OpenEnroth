@@ -166,7 +166,7 @@ void Gui::moveMouse(Pointi position) {
 bool Gui::mousePress(const PlatformMouseEvent *event) {
     moveMouse(event->pos);
     if (_grabButtons & event->button)
-        releaseGrab(event->button); // Its release never came.
+        releaseGrab(event->button); // A held button can't be pressed again, so its release got lost.
 
     if (pressWidget(event)) {
         _takenButtons |= event->button;
@@ -211,7 +211,7 @@ bool Gui::mouseMove(const PlatformMouseEvent *event) {
     moveMouse(event->pos);
     for (PlatformMouseButton button : {BUTTON_LEFT, BUTTON_MIDDLE, BUTTON_RIGHT})
         if ((_grabButtons & button) && !(event->buttons & button))
-            releaseGrab(button); // Its release never came.
+            releaseGrab(button); // The button is up already, so its release got lost.
 
     if (_grabber) {
         _grabber->event(event);

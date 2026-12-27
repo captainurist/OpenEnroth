@@ -717,7 +717,6 @@ void CharacterScreen::toggleRingView() {
     placeDetailButton();
 }
 
-//----- (00468F8A) --------------------------------------------------------
 void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown) {
     if (!pParty->hasActiveCharacter())
         return;

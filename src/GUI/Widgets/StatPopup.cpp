@@ -15,7 +15,6 @@ static uint64_t experienceRequiredForLevel(int level) {
     return 1000ULL * level * (level + 1) / 2;
 }
 
-//----- (00418083) --------------------------------------------------------
 PopupSubject statSubject(CharacterStat stat) {
     Character &character = pParty->activeCharacter();
 

@@ -19,6 +19,7 @@ class TextPopup : public Popup {
      * @param text                      Text under it.
      * @param width                     Width of the popup in art pixels.
      * @param placement                 Where it opens.
+     * @offset 0x4179BC
      */
     TextPopup(std::string title, std::string text, int width = DEFAULT_WIDTH, PopupPlacement placement = POPUP_BELOW_MOUSE);
     virtual ~TextPopup() override;

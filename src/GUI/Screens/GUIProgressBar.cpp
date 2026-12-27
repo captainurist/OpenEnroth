@@ -100,7 +100,7 @@ bool GUIProgressBar::IsActive() {
 }
 
 void GUIProgressBar::drawFullScreen() {
-    render->ClearTarget(); // The picture can leave bars at the sides of the window.
+    render->ClearTarget(); // The picture doesn't cover a wide window, and the previous frame would show beside it.
     render->BeginScene2D();
 
     FullScreenImageWidget picture(loading_bg);

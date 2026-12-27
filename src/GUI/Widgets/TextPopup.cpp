@@ -18,7 +18,6 @@
 #include "MessagePopup.h"
 #include "PopupFilter.h"
 
-//----- (004179BC) --------------------------------------------------------
 TextPopup::TextPopup(std::string title, std::string text, int width, PopupPlacement placement) : Popup(placement) {
     setFixedWidth(width);
     addChild(makeTitle(assets->pFontCreate.get(), colorTable.PaleCanary, std::move(title)), 0, 0);

@@ -77,7 +77,7 @@ void PopupFilter::closePopup() {
     if (!_popup)
         return;
 
-    _subjectName.clear(); // First, because the removal can tell `closeStalePopup()` about a change of the hover.
+    _subjectName.clear(); // First, because removing the page can call `closeStalePopup()`, which would close the popup again.
     _gui->root()->removeChild(&_page);
     _popup = nullptr;
 }
@@ -100,7 +100,7 @@ bool PopupFilter::mousePressEvent(const PlatformMouseEvent *event) {
 
 bool PopupFilter::mouseMoveEvent(const PlatformMouseEvent *event) {
     if (_isHeld && !(event->buttons & BUTTON_RIGHT))
-        endHold(); // Its release never came.
+        endHold(); // The button is up already, so its release got lost.
     if (!_isHeld)
         return false;
 

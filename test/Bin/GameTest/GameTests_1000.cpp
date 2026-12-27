@@ -607,8 +607,8 @@ GAME_TEST(Issues, Issue1274a) {
 }
 
 GAME_TEST(Issues, Issue1274b) {
-    // After switching to a character who isn't a member of the guild, a right click where a topic was still brought up
-    // the skill's popup.
+    // The guild's topics go away after switching to a character who isn't a member. A right click where one had been
+    // still brought up the skill's popup.
     auto houseTape = tapes.house();
     auto activeTape = tapes.activeCharacterIndex();
     auto textTape = tapes.allGUIWindowsText();
@@ -622,7 +622,7 @@ GAME_TEST(Issues, Issue1274b) {
     test.startTaping();
     game.hoverGuiButton("HouseDialogue_Option2"); // Learning, which Zoltan and Roderick can both learn.
     game.tick();
-    game.pressButton(BUTTON_RIGHT); // Zoltan is a member and sees the tooltip.
+    game.pressButton(BUTTON_RIGHT); // Zoltan is a member and sees the skill's popup.
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
@@ -633,12 +633,12 @@ GAME_TEST(Issues, Issue1274b) {
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    auto tooltipTape = textTape.map([](const auto &frame) {
+    auto popupTape = textTape.map([](const auto &frame) {
         return frame.contains([](const std::string &text) { return text.starts_with("Learning skill directly increases"); });
     });
     EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND));
     EXPECT_EQ(activeTape, tape(0, 1));
-    EXPECT_EQ(tooltipTape.unique(), tape(false, true, false));
+    EXPECT_EQ(popupTape.unique(), tape(false, true, false));
 }
 
 GAME_TEST(Issues, Issue1275) {

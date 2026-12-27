@@ -53,15 +53,13 @@ void escapeTopScreen();
 void closeAllScreens();
 
 /**
- * Closes the targeted spell screen and returns to the game screen, except over the character screen, where it only
- * resets the cursor.
+ * Closes the targeted spell screen and returns to the game screen.
  */
 void closeTargetedSpellWindow();
 
 /**
- * Closes the house, the menu and the chest and returns to the game screen unpaused. Closes the targeted spell screen
- * too, except over the character screen, where it only resets the cursor. Makes the next character who can act the
- * active one, if the active one can't act or is recovering.
+ * Closes the house, the menu, the chest and the targeted spell screen, and returns to the game screen unpaused. Makes
+ * the next character who can act the active one, if the active one can't act or is recovering.
  */
 void onEscape();
 

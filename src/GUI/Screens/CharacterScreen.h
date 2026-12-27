@@ -194,13 +194,13 @@ void setCharacterScreenPage(CharacterPage page);
 void openInventory();
 
 /**
- * Handles a click on the active character's paperdoll: equips or uses the item the party holds, or else picks up the
- * clicked item, or makes it the target of the spell that waits for an item. A held scroll whose spell targets an item
- * closes the character screen.
+ * Handles a left click on the active character's paperdoll. Equips or uses the held item, or picks up the clicked one.
+ * While a spell waits for an item, the clicked one is its target.
  *
  * @param point                         Mouse position in art pixels from the paperdoll's top left corner.
  * @param clickedSlot                   Slot the paperdoll shows at the point, see `PaperdollWidget::slotAt()`.
  * @param ringViewShown                 Whether the paperdoll shows the close-up of the hands.
+ * @offset 0x468F8A
  */
 void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown);
 

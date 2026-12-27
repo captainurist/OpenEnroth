@@ -64,7 +64,7 @@ class SaveSlotListWidget : public ListWidget {
 
     /**
      * @return                          Signal of a double click on a slot, which is the current one by then. Two clicks
-     *                                  on a row are none when the list scrolled in between, as they hit two slots.
+     *                                  on one row don't count if the list scrolled between them.
      */
     [[nodiscard]] SignalView<> &slotDoubleClicked() {
         return _slotDoubleClicked;

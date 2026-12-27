@@ -18,13 +18,14 @@ struct LayoutTrack {
 };
 
 /**
- * Splits a length between tracks. The tracks with a stretch above zero divide all of it that the others leave at their
- * minimums, in proportion to their stretch, as with Qt's stretch factors or `fr` in CSS. So tracks with the same
- * stretch have the same size, unless that's outside the limits of one of them. Such a track gets the limit, and the
- * others divide the rest. What's left when every stretching track is at its maximum goes to the other tracks in equal
- * parts, up to their maximum, and what none of them can take stays unused at the end. What a track with steps can't use
- * for a whole step goes to the others in the same way. What doesn't divide evenly goes to the first tracks that have
- * room, one each.
+ * Splits a length between tracks:
+ * * The tracks with a stretch above zero share what the others leave at their minimums, in proportion to their stretch,
+ *   as with Qt's stretch factors or `fr` in CSS.
+ * * A track that would go past one of its limits gets that limit, and the others share the rest.
+ * * When every stretching track is at its maximum, the other tracks grow in equal parts, up to their maximums.
+ * * A track with a step takes whole steps.
+ * * Pixels that don't divide evenly go to the first tracks that have room, one each. What no track can take stays
+ *   unused at the end.
  *
  * @param tracks                        Tracks to size, `0 <= minSize <= maxSize <= MAX_LAYOUT_SIZE` for each. At most
  *                                      one has a step.

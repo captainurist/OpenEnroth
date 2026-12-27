@@ -225,10 +225,11 @@ class HouseScreen : public InGameScreen {
 
     /**
      * Adds a field in which the player types an amount of gold. Enter calls `amountEntered` and goes back a page.
-     * Losing the focus only goes back.
+     * Escape and losing the focus only go back.
      *
      * @param page                      Page to add the field to.
-     * @param amountEntered             Called with the amount that the player typed.
+     * @param amountEntered             Called with the amount that the player typed, or with the largest `int` if
+     *                                  that is less.
      */
     void addAmount(HousePageWidget *page, std::function<void(int amount)> amountEntered);
 

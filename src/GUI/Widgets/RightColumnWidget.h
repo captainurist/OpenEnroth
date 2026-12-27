@@ -41,8 +41,7 @@ class RightColumnWidget : public GridWidget {
     }
 
     /**
-     * Shows the dark tablet of dialogues in the frame's window. The window and the tablet reach down to the bottom
-     * panel then, while in a taller column without the tablet flagstones do.
+     * Shows the dark tablet of dialogues in the column, down to the bottom panel.
      *
      * @return                          Container over the tablet for the pages of the dialogue, see `ColumnPageWidget`.
      */

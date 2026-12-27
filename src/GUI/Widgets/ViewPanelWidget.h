@@ -61,8 +61,8 @@ class ViewPanelWidget : public StackWidget {
     }
 
     /**
-     * @param hides                     Whether `backdrop()` shows around `center()` instead of the world, or black
-     *                                  without one.
+     * @param hides                     Whether to hide the world around `center()` behind `backdrop()`, or behind black
+     *                                  if there's none.
      */
     void setHidesWorld(bool hides) {
         _hidesWorld = hides;
