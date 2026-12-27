@@ -107,7 +107,7 @@ class AbstractSlider : public Widget {
     /**
      * @return                          Signal for each change of `value()`, by the player or by a setter.
      */
-    [[nodiscard]] SignalView<> &valueChanged() {
+    [[nodiscard]] Signal<> &valueChanged() {
         return _valueChanged;
     }
 
@@ -115,7 +115,7 @@ class AbstractSlider : public Widget {
      * @return                          Signal for each change of `value()` that the player makes, emitted after
      *                                  `valueChanged()`.
      */
-    [[nodiscard]] SignalView<> &valueEdited() {
+    [[nodiscard]] Signal<> &valueEdited() {
         return _valueEdited;
     }
 
@@ -123,7 +123,7 @@ class AbstractSlider : public Widget {
      * @return                          Signal for each action, also one that the value is already at the end for. A
      *                                  held arrow's repeats emit it only while they move the value.
      */
-    [[nodiscard]] SignalView<SliderAction> &actionTriggered() {
+    [[nodiscard]] Signal<SliderAction> &actionTriggered() {
         return _actionTriggered;
     }
 

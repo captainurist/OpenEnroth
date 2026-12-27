@@ -13,7 +13,7 @@ class SpellbookWidget : public ListWidget {
     /**
      * @return                          Signal for a press of that key.
      */
-    [[nodiscard]] SignalView<> &turned() {
+    [[nodiscard]] Signal<> &turned() {
         return _turned;
     }
 

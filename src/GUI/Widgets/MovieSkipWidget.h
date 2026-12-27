@@ -12,7 +12,7 @@ class MovieSkipWidget : public Widget {
     /**
      * @return                          Signal for each press. The repeats of a held key don't emit it.
      */
-    [[nodiscard]] SignalView<> &skipped() {
+    [[nodiscard]] Signal<> &skipped() {
         return _skipped;
     }
 

@@ -78,7 +78,7 @@ class TopicListWidget : public ListWidget, public PopupSource {
      * @return                          Signal of a click on a topic, emitted where the click is handled. A slot can
      *                                  replace the topics.
      */
-    [[nodiscard]] SignalView<DialogueId> &topicClicked() {
+    [[nodiscard]] Signal<DialogueId> &topicClicked() {
         return _topicClicked;
     }
 

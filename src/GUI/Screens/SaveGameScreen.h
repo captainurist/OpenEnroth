@@ -17,7 +17,7 @@ class SaveGameScreen : public SaveLoadScreen {
      *                                  Save once the save has a name. The file name of a new save is empty. Whoever
      *                                  opens the menu does the saving.
      */
-    [[nodiscard]] SignalView<std::string, std::string> &saveChosen() {
+    [[nodiscard]] Signal<std::string, std::string> &saveChosen() {
         return _saveChosen;
     }
 

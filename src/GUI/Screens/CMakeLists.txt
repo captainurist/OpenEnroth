@@ -36,7 +36,6 @@ set(GUI_SCREENS_SOURCES
         MovieScreen.cpp
         NPCTopics.cpp
         OpenScreens.cpp
-        OptionBindings.cpp
         OptionsScreen.cpp
         PartyCreationScreen.cpp
         QuestBookScreen.cpp
@@ -100,7 +99,6 @@ set(GUI_SCREENS_HEADERS
         MovieScreen.h
         NPCTopics.h
         OpenScreens.h
-        OptionBindings.h
         OptionsScreen.h
         PartyCreationScreen.h
         QuestBookScreen.h

@@ -68,7 +68,7 @@ class ListWidget : public GridWidget {
     /**
      * @return                          Signal for each change of `currentIndex()`.
      */
-    [[nodiscard]] SignalView<> &currentIndexChanged() {
+    [[nodiscard]] Signal<> &currentIndexChanged() {
         return _currentIndexChanged;
     }
 
@@ -158,7 +158,7 @@ class ListWidget : public GridWidget {
      *                                  `QAbstractItemView::activated()`. For an entry with a button, the button clicks
      *                                  instead. The mouse doesn't emit it.
      */
-    [[nodiscard]] SignalView<int> &activated() {
+    [[nodiscard]] Signal<int> &activated() {
         return _activated;
     }
 

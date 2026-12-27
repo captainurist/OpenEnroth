@@ -48,14 +48,14 @@ class PartyCreationScreen : public Screen {
      * @return                          Signal emitted when the player accepts the party, which has every bonus point
      *                                  spent and four skills for each character then.
      */
-    [[nodiscard]] SignalView<> &accepted() {
+    [[nodiscard]] Signal<> &accepted() {
         return _accepted;
     }
 
     /**
      * @return                          Signal emitted when the player leaves without a party.
      */
-    [[nodiscard]] SignalView<> &cancelled() {
+    [[nodiscard]] Signal<> &cancelled() {
         return _cancelled;
     }
 

@@ -52,7 +52,7 @@ class HouseSpeakersWidget : public GridWidget {
     /**
      * @return                          Emitted when the player picks somebody, with the index.
      */
-    [[nodiscard]] SignalView<int> &speakerClicked() {
+    [[nodiscard]] Signal<int> &speakerClicked() {
         return _speakerClicked;
     }
 

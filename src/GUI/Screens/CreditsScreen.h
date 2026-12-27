@@ -30,14 +30,14 @@ class CreditsScreen : public Screen {
     /**
      * @return                          Signal for the end of the text.
      */
-    [[nodiscard]] SignalView<> &finished() {
+    [[nodiscard]] Signal<> &finished() {
         return _finished;
     }
 
     /**
      * @return                          Signal for Escape. Whoever shows the credits closes them.
      */
-    [[nodiscard]] SignalView<> &closeRequested() {
+    [[nodiscard]] Signal<> &closeRequested() {
         return _closeRequested;
     }
 

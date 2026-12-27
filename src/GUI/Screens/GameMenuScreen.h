@@ -33,21 +33,21 @@ class GameMenuScreen : public MenuScreen {
      * @return                          Signal for Escape and for the button that goes back to the game. Whoever opens
      *                                  the menu closes it.
      */
-    [[nodiscard]] SignalView<> &resumeRequested() {
+    [[nodiscard]] Signal<> &resumeRequested() {
         return _resumeRequested;
     }
 
     /**
      * @return                          Signal for the second click on New Game, which confirms the first one.
      */
-    [[nodiscard]] SignalView<> &newGameRequested() {
+    [[nodiscard]] Signal<> &newGameRequested() {
         return _newGameRequested;
     }
 
     /**
      * @return                          Signal for the second click on Quit, which confirms the first one.
      */
-    [[nodiscard]] SignalView<> &quitRequested() {
+    [[nodiscard]] Signal<> &quitRequested() {
         return _quitRequested;
     }
 

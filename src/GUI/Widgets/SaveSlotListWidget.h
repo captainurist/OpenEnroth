@@ -58,7 +58,7 @@ class SaveSlotListWidget : public ListWidget {
      * @return                          Signal of a click on a row. Its slot is the current one by then, unless the row
      *                                  is below the last slot.
      */
-    [[nodiscard]] SignalView<> &rowClicked() {
+    [[nodiscard]] Signal<> &rowClicked() {
         return _rowClicked;
     }
 
@@ -66,7 +66,7 @@ class SaveSlotListWidget : public ListWidget {
      * @return                          Signal of a double click on a slot, which is the current one by then. Two clicks
      *                                  on one row don't count if the list scrolled between them.
      */
-    [[nodiscard]] SignalView<> &slotDoubleClicked() {
+    [[nodiscard]] Signal<> &slotDoubleClicked() {
         return _slotDoubleClicked;
     }
 

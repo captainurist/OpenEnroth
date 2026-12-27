@@ -24,7 +24,7 @@ class KeyBindingButton : public Button {
     /**
      * @return                          Signal emitted when the key was pressed.
      */
-    [[nodiscard]] SignalView<> &keyChosen() {
+    [[nodiscard]] Signal<> &keyChosen() {
         return _keyChosen;
     }
 

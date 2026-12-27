@@ -15,7 +15,6 @@
 
 #include "GameMenuScreen.h"
 #include "KeyBindingsScreen.h"
-#include "OptionBindings.h"
 #include "VideoOptionsScreen.h"
 
 OptionsMenuSkin options_menu_skin;  // 507C60
@@ -57,35 +56,24 @@ OptionsScreen::OptionsScreen() {
             engine->config->settings.TurnSpeed.setValue(speed);
         });
     }
-    auto checkTurnSpeed = [this](int speed) {
-        int selected = speed == 128 ? 0 : speed == 64 ? 1 : 2;
-        for (int i = 0; i < 3; i++)
-            _turnSpeeds[i].setChecked(i == selected);
-    };
-    checkTurnSpeed(engine->config->settings.TurnSpeed.value());
-    engine->config->settings.TurnSpeed.changed().connect(this, [checkTurnSpeed] {
-        checkTurnSpeed(engine->config->settings.TurnSpeed.value());
-    });
 
     struct Toggle {
         Button *button;
+        ConfigEntry<bool> &option;
         std::string_view id;
         const std::shared_ptr<GraphicsImage> &image;
         Pointi position;
     };
-    for (const Toggle &toggle : {Toggle{&_walkSound, "GameOptions_WalkSound", options_menu_skin.uTextureID_WalkSound, {12, 295}},
-                                 Toggle{&_showDamage, "GameOptions_ShowDamage", options_menu_skin.uTextureID_ShowDamage, {120, 295}},
-                                 Toggle{&_alwaysRun, "GameOptions_AlwaysRun", options_menu_skin.uTextureID_AlwaysRun, {12, 317}},
-                                 Toggle{&_flipOnExit, "GameOptions_FlipOnExit", options_menu_skin.uTextureID_FlipOnExit, {120, 317}}}) {
+    for (const Toggle &toggle : {Toggle{&_walkSound, engine->config->settings.WalkSound, "GameOptions_WalkSound", options_menu_skin.uTextureID_WalkSound, {12, 295}},
+                                 Toggle{&_showDamage, engine->config->settings.ShowHits, "GameOptions_ShowDamage", options_menu_skin.uTextureID_ShowDamage, {120, 295}},
+                                 Toggle{&_alwaysRun, engine->config->settings.AlwaysRun, "GameOptions_AlwaysRun", options_menu_skin.uTextureID_AlwaysRun, {12, 317}},
+                                 Toggle{&_flipOnExit, engine->config->settings.FlipOnExit, "GameOptions_FlipOnExit", options_menu_skin.uTextureID_FlipOnExit, {120, 317}}}) {
         toggle.button->setId(std::string(toggle.id));
         toggle.button->setFixedSize(toggle.image->size());
         toggle.button->setCheckedImage(toggle.image);
+        toggle.button->clicked().connect(this, [&option = toggle.option] { option.toggle(); });
         view()->addChild(toggle.button, toggle.position);
     }
-    bindToggle(this, &_walkSound, engine->config->settings.WalkSound);
-    bindToggle(this, &_showDamage, engine->config->settings.ShowHits);
-    bindToggle(this, &_alwaysRun, engine->config->settings.AlwaysRun);
-    bindToggle(this, &_flipOnExit, engine->config->settings.FlipOnExit);
 
     struct Volume {
         Slider *slider;
@@ -102,7 +90,7 @@ OptionsScreen::OptionsScreen() {
         slider.setStepWidth(17);
         slider.setMaximum(9);
         slider.setArrows({16, 16}, options_menu_skin.uTextureID_ArrowLeft, {-20, 0}, options_menu_skin.uTextureID_ArrowRight, {172, 0});
-        bindSlider(this, &slider, volume.level);
+        slider.valueEdited().connect(this, [&slider, &level = volume.level] { level.setValue(slider.value()); });
         view()->addChild(&slider, {235, volume.y});
     }
     _sound.valueEdited().connect(this, [this] {
@@ -140,6 +128,18 @@ OptionsScreen::OptionsScreen() {
 OptionsScreen::~OptionsScreen() = default;
 
 void OptionsScreen::updateWidgets() {
+    const auto &settings = engine->config->settings;
+    int turnSpeed = settings.TurnSpeed.value();
+    int turnSpeedIndex = turnSpeed == 128 ? 0 : turnSpeed == 64 ? 1 : 2;
+    for (int i = 0; i < 3; i++)
+        _turnSpeeds[i].setChecked(i == turnSpeedIndex);
+    _walkSound.setChecked(settings.WalkSound.value());
+    _showDamage.setChecked(settings.ShowHits.value());
+    _alwaysRun.setChecked(settings.AlwaysRun.value());
+    _flipOnExit.setChecked(settings.FlipOnExit.value());
+    _sound.setValue(settings.SoundLevel.value());
+    _music.setValue(settings.MusicLevel.value());
+    _voice.setValue(settings.VoiceLevel.value());
     for (Slider *slider : {&_sound, &_music, &_voice})
         slider->setThumb(options_menu_skin.uTextureID_SoundLevels[slider->value()], {2, 0});
 }

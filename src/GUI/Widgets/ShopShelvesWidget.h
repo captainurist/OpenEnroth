@@ -45,7 +45,7 @@ class ShopShelvesWidget : public CanvasWidget, public PopupSource {
     /**
      * @return                          Signal with the slot of an item that the player clicks.
      */
-    [[nodiscard]] SignalView<int> &itemClicked() {
+    [[nodiscard]] Signal<int> &itemClicked() {
         return _itemClicked;
     }
 

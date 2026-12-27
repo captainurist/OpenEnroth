@@ -49,7 +49,7 @@ class LineEdit : public Label {
      * @return                          Signal emitted when the player presses Enter, or a select key that types
      *                                  nothing.
      */
-    [[nodiscard]] SignalView<> &accepted() {
+    [[nodiscard]] Signal<> &accepted() {
         return _accepted;
     }
 
@@ -57,7 +57,7 @@ class LineEdit : public Label {
      * @return                          Signal emitted when the player presses Escape, or when the focus goes to
      *                                  another widget while the field is shown.
      */
-    [[nodiscard]] SignalView<> &cancelled() {
+    [[nodiscard]] Signal<> &cancelled() {
         return _cancelled;
     }
 

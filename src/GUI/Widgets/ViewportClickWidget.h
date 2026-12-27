@@ -16,7 +16,7 @@ class ViewportClickWidget : public Widget, public PopupSource {
     /**
      * @return                          Signal for a press of the left mouse button.
      */
-    [[nodiscard]] SignalView<> &clicked() {
+    [[nodiscard]] Signal<> &clicked() {
         return _clicked;
     }
 

@@ -127,7 +127,7 @@ class Gui : public SignalEndpoint {
      *                                  it returns, like `Widget::setVisible()`. When a widget is destroyed, the signal
      *                                  comes with the next call or layout.
      */
-    [[nodiscard]] SignalView<> &focusChanged() {
+    [[nodiscard]] Signal<> &focusChanged() {
         return _focusChanged;
     }
 
@@ -141,7 +141,7 @@ class Gui : public SignalEndpoint {
     /**
      * @return                          Signal for each change of `hoverWidget()`, emitted like `focusChanged()`.
      */
-    [[nodiscard]] SignalView<> &hoverChanged() {
+    [[nodiscard]] Signal<> &hoverChanged() {
         return _hoverChanged;
     }
 
@@ -172,7 +172,7 @@ class Gui : public SignalEndpoint {
      * @return                          Signal emitted by `update()`, once a frame, for a screen to copy the game's
      *                                  state into its widgets. A handler shouldn't change the game.
      */
-    [[nodiscard]] SignalView<> &updating() {
+    [[nodiscard]] Signal<> &updating() {
         return _updating;
     }
 

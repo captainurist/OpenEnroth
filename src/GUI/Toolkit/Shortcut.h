@@ -66,7 +66,7 @@ class Shortcut : public SignalEndpoint {
      * @return                          Signal emitted at once when a key activates the shortcut, as
      *                                  `QShortcut::activated()`.
      */
-    [[nodiscard]] SignalView<> &activated() {
+    [[nodiscard]] Signal<> &activated() {
         return _activated;
     }
 

@@ -78,7 +78,6 @@ target_link_libraries(engine
         library_compression
         library_logger
         library_serialization
-        library_signals
         library_color
         library_lod_formats
         library_buildinfo

@@ -23,14 +23,14 @@ class LoadGameScreen : public SaveLoadScreen {
      *                                  selected and for `quickLoad()`. The save can be loaded, see `canLoadGame()`.
      *                                  Whoever opens the menu does the loading.
      */
-    [[nodiscard]] SignalView<std::string> &loadChosen() {
+    [[nodiscard]] Signal<std::string> &loadChosen() {
         return _loadChosen;
     }
 
     /**
      * @return                          Signal for Escape and for Cancel. Whoever opens the menu closes it.
      */
-    [[nodiscard]] SignalView<> &closeRequested() {
+    [[nodiscard]] Signal<> &closeRequested() {
         return _closeRequested;
     }
 

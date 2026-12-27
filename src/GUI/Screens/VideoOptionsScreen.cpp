@@ -16,7 +16,6 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "OptionBindings.h"
 #include "OptionsScreen.h"
 
 static constexpr Color ui_gamemenu_video_gamma_title_color = colorTable.PaleCanary;
@@ -58,30 +57,29 @@ VideoOptionsScreen::VideoOptionsScreen() {
     _gamma.setStepWidth(17);
     _gamma.setMaximum(9);
     _gamma.setArrows({17, 17}, options_menu_skin.uTextureID_ArrowLeft, {-21, 1}, options_menu_skin.uTextureID_ArrowRight, {171, 1});
-    bindSlider(this, &_gamma, engine->config->graphics.Gamma);
     view()->addChild(&_gamma, {13, 152});
     _gamma.valueEdited().connect(this, [this] {
+        engine->config->graphics.Gamma.setValue(_gamma.value());
         pAudioPlayer->playUISound(SOUND_ClickMovingSelector);
         updateGammaPreview();
     });
 
     struct Toggle {
         Button *button;
+        ConfigEntry<bool> &option;
         std::string_view id;
         const std::shared_ptr<GraphicsImage> &image;
         int y;
     };
-    for (const Toggle &toggle : {Toggle{&_bloodSplats, "VideoOptions_BloodSplats", game_ui_menu_options_video_bloodsplats, 272},
-                                 Toggle{&_coloredLights, "VideoOptions_ColoredLights", game_ui_menu_options_video_coloredlights, 294},
-                                 Toggle{&_tinting, "VideoOptions_Tinting", game_ui_menu_options_video_tinting, 316}}) {
+    for (const Toggle &toggle : {Toggle{&_bloodSplats, engine->config->graphics.BloodSplats, "VideoOptions_BloodSplats", game_ui_menu_options_video_bloodsplats, 272},
+                                 Toggle{&_coloredLights, engine->config->graphics.ColoredLights, "VideoOptions_ColoredLights", game_ui_menu_options_video_coloredlights, 294},
+                                 Toggle{&_tinting, engine->config->graphics.Tinting, "VideoOptions_Tinting", game_ui_menu_options_video_tinting, 316}}) {
         toggle.button->setId(std::string(toggle.id));
         toggle.button->setFixedSize({214, 18});
         toggle.button->setCheckedImage(toggle.image, {1, 1}); // The art of an effect that's on sits a pixel inside.
+        toggle.button->clicked().connect(this, [&option = toggle.option] { option.toggle(); });
         view()->addChild(toggle.button, {11, toggle.y});
     }
-    bindToggle(this, &_bloodSplats, engine->config->graphics.BloodSplats);
-    bindToggle(this, &_coloredLights, engine->config->graphics.ColoredLights);
-    bindToggle(this, &_tinting, engine->config->graphics.Tinting);
 
     view()->addChild(&_gammaPreview, {266, 161});
 
@@ -101,6 +99,11 @@ VideoOptionsScreen::~VideoOptionsScreen() = default;
 
 //----- (00414D9A) --------------------------------------------------------
 void VideoOptionsScreen::updateWidgets() {
+    const auto &graphics = engine->config->graphics;
+    _bloodSplats.setChecked(graphics.BloodSplats.value());
+    _coloredLights.setChecked(graphics.ColoredLights.value());
+    _tinting.setChecked(graphics.Tinting.value());
+    _gamma.setValue(graphics.Gamma.value());
     _gamma.setThumb(game_ui_menu_options_video_gamma_positions[_gamma.value()], {0, 2});
 }
 

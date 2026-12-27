@@ -38,14 +38,14 @@ class Button : public Widget {
     Button();
     virtual ~Button() override;
 
-    [[nodiscard]] SignalView<> &clicked() {
+    [[nodiscard]] Signal<> &clicked() {
         return _clicked;
     }
 
     /**
      * @return                          Signal for the second click of a double click, emitted after `clicked()`.
      */
-    [[nodiscard]] SignalView<> &doubleClicked() {
+    [[nodiscard]] Signal<> &doubleClicked() {
         return _doubleClicked;
     }
 
