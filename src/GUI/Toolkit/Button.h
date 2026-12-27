@@ -43,7 +43,8 @@ class Button : public Widget {
     }
 
     /**
-     * @return                          Signal for the second click of a double click, emitted after `clicked()`.
+     * @return                          Signal for the second click of a double click, emitted after `clicked()` if that
+     *                                  leaves the button live, see `Gui::isLive()`.
      */
     [[nodiscard]] Signal<> &doubleClicked() {
         return _doubleClicked;

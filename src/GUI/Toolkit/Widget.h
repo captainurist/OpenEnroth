@@ -274,7 +274,8 @@ class Widget : public SignalEndpoint {
     }
 
     /**
-     * The one call that the `Gui` makes on a widget for input. It calls the handler for the type of the event.
+     * The call that the `Gui` makes on a widget for input, apart from `mouseDoubleClickEvent()`. It calls the handler
+     * for the type of the event.
      *
      * A press, a move and a turn of the wheel go to the widget under the mouse, a key press to the focus widget. What a
      * widget doesn't take goes to the container it's in. A widget that takes a press grabs the mouse, as in Qt: until
@@ -299,7 +300,7 @@ class Widget : public SignalEndpoint {
 
     /**
      * Called after `mousePressEvent()` for the second press of a double click, if that took the press and the widget is
-     * still shown.
+     * still live, see `Gui::isLive()`.
      *
      * @param event                     The second press.
      */
