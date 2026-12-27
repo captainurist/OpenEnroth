@@ -3,8 +3,6 @@
 #include <array>
 #include <vector>
 
-#include "Engine/PartyEnums.h"
-
 #include "GUI/Toolkit/Button.h"
 #include "GUI/Toolkit/CanvasWidget.h"
 #include "GUI/Toolkit/ComposedImageWidget.h"

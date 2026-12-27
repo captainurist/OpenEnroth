@@ -41,7 +41,7 @@ class FsmState : public SignalEndpoint {
 
     /**
      * @return                          Whether a transition was asked for with `requestTransition()` and not taken
-     *                                  yet. A state takes no input once it has asked for one.
+     *                                  yet.
      */
     [[nodiscard]] bool hasRequestedTransition() const {
         return !_requestedTransition.empty();

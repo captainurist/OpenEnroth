@@ -9,11 +9,11 @@
 
 #include "GUI/Toolkit/Label.h"
 #include "GUI/Toolkit/LineEdit.h"
-#include "GUI/Widgets/GUIDialogues.h"
 
 #include "Library/Color/Color.h"
 
 #include "ColumnPageWidget.h"
+#include "GUIDialogues.h"
 #include "TopicListWidget.h"
 
 class GUIFont;

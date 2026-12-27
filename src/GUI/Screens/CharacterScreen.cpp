@@ -245,6 +245,7 @@ void CharacterScreen::setUpStatsPage() {
     _statsHeader.setBackgroundTransparentForMouseEvents(true);
     _statsHeader.setFixedSize(headerSize);
     _statsHeader.grid()->setColumn(0, {.stretch = 1});
+    _statsHeader.grid()->setColumnSpacing(8);
     _statsHeader.addChild(&_statAreas.emplace_back(STAT_SKILL_POINTS), 0, 1);
     _statsHeader.addChild(&_statsTitle, 0, 0);
     _statsHeader.addChild(&_statsSkillPoints, 0, 1);

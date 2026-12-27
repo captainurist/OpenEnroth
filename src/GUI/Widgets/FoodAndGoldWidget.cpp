@@ -3,7 +3,6 @@
 #include <cassert>
 #include <string>
 
-#include "Engine/mm7_data.h"
 #include "Engine/Party.h"
 
 #include "GUI/GUIFont.h"

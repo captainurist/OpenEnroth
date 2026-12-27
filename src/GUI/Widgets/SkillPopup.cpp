@@ -20,7 +20,9 @@ static constexpr Color ui_character_skillinfo_can_learn = colorTable.White;
 static constexpr Color ui_character_skillinfo_can_learn_gm = colorTable.Yellow;
 static constexpr Color ui_character_skillinfo_cant_learn = colorTable.Red;
 
-//----- (00417AD4) --------------------------------------------------------
+/**
+ * @offset 0x417AD4
+ */
 static Color GetSkillColor(Class uPlayerClass, Skill uPlayerSkillType, Mastery skill_mastery) {
     if (skillMaxMasteryPerClass[uPlayerClass][uPlayerSkillType] >= skill_mastery)
         return ui_character_skillinfo_can_learn;

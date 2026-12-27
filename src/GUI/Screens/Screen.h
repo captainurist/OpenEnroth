@@ -9,7 +9,6 @@
 #include "GUI/Toolkit/Shortcut.h"
 
 #include "Library/Geometry/Point.h"
-#include "Library/Geometry/Size.h"
 #include "Library/Signals/SignalEndpoint.h"
 
 #include "ScreenPageWidget.h"

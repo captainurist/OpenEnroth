@@ -9,12 +9,12 @@
 #include "GUI/Toolkit/Button.h"
 #include "GUI/Toolkit/Label.h"
 #include "GUI/Toolkit/ListWidget.h"
-#include "GUI/Widgets/GUIDialogues.h"
 
 #include "Library/Color/Color.h"
 #include "Library/Geometry/Point.h"
 #include "Library/Signals/Signal.h"
 
+#include "GUIDialogues.h"
 #include "PopupSource.h"
 
 /**

@@ -6408,9 +6408,10 @@ GAME_TEST(Prs, Pr3087jt) {
         game.pressAndReleaseKey(key);
         game.tick();
     }
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK));
+
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick();
-
     EXPECT_EQ(selectedTape, tape(SPELL_NONE, SPELL_FIRE_TORCH_LIGHT, SPELL_NONE));
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_GAME));
     EXPECT_EQ(torchTape, tape(false, true));
@@ -6951,8 +6952,8 @@ GAME_TEST(Prs, Pr3087ks) {
 }
 
 GAME_TEST(Prs, Pr3087kt) {
-    // After an item spell has worked, a click in another character's inventory should do nothing while the spell's window
-    // waits to close.
+    // After an item spell has worked, a click in another character's inventory should do nothing while the spell's
+    // window waits to close.
     auto screenTape = tapes.screen();
     auto activeTape = tapes.activeCharacterIndex();
     auto enchantmentsTape = tapes.custom([] {
