@@ -1,0 +1,211 @@
+#pragma once
+
+#include <array>
+#include <deque>
+#include <vector>
+#include <string>
+#include <memory>
+#include <optional>
+
+#include "Engine/Data/AwardEnums.h"
+#include "Engine/Objects/CharacterEnums.h"
+
+#include "GUI/Toolkit/Button.h"
+#include "GUI/Toolkit/CanvasWidget.h"
+#include "GUI/Toolkit/GridWidget.h"
+#include "GUI/Toolkit/Label.h"
+#include "GUI/Toolkit/ScrollBar.h"
+#include "GUI/Toolkit/WheelNotches.h"
+#include "GUI/Widgets/InventoryGridWidget.h"
+#include "GUI/Widgets/PaperdollWidget.h"
+#include "GUI/Widgets/PopupButton.h"
+#include "GUI/Widgets/RightColumnWidget.h"
+#include "GUI/Widgets/StatPopup.h"
+#include "GUI/Widgets/StatAreaWidget.h"
+
+#include "Library/Geometry/Point.h"
+
+#include "InGameScreen.h"
+#include "SharedShortcuts.h"
+
+/**
+ * The character screen over the game screen: the stats, skills, inventory or awards page in the middle of the 3D
+ * view, and the paperdoll in the right column. It also shows the inventory over shops.
+ */
+class CharacterScreen : public InGameScreen {
+ public:
+    /**
+     * @param screen                    `SCREEN_CHARACTERS`, or `SCREEN_SHOP_INVENTORY` over a shop.
+     * @param page                      Page to open on, or none for the page the last character screen was left on.
+     */
+    explicit CharacterScreen(ScreenType screen, std::optional<CharacterPage> page = {});
+    virtual ~CharacterScreen() override;
+
+    virtual void updateWidgets() override;
+
+    /**
+     * Closes the character screen, or over a shop, goes back to the shop.
+     */
+    virtual void escape() override;
+
+    virtual bool wheelEvent(const PlatformWheelEvent *event) override;
+
+    /**
+     * Opens a page with its tab shown pressed and a click, as the tab does.
+     *
+     * @param page                      `CHARACTER_PAGE_STATS`, `CHARACTER_PAGE_SKILLS`,
+     *                                  `CHARACTER_PAGE_INVENTORY` or `CHARACTER_PAGE_AWARDS`.
+     */
+    void showPage(CharacterPage page);
+
+    /**
+     * @return                          The open page, `CHARACTER_PAGE_STATS`, `CHARACTER_PAGE_SKILLS`,
+     *                                  `CHARACTER_PAGE_INVENTORY` or `CHARACTER_PAGE_AWARDS`.
+     */
+    [[nodiscard]] CharacterPage page() const {
+        return _page;
+    }
+
+ private:
+    /**
+     * Row of the stats page: a name, and a value with its maximum around a slash in columns that line up between rows,
+     * or a value right-aligned across them.
+     */
+    struct StatRow {
+        Label name;
+        Label value;
+        Label slash;
+        Label maximum;
+        Label wide;
+    };
+
+    /**
+     * Row of the skills page: a button over the skill's name and level.
+     */
+    struct SkillRow {
+        Skill skill = SKILL_INVALID;
+        int group = 0; // Weapons, magic, armor or misc.
+        PopupButton button;
+        Label name;
+        Label level;
+    };
+
+    void setUpStatsPage();
+    void setUpSkillsPage();
+    void setUpAwardsPage();
+
+    void setPage(CharacterPage page);
+    [[nodiscard]] Button *pageTab(CharacterPage page);
+
+    void updateStatsPage(Character &character);
+
+    /**
+     * @offset 0x419719
+     *
+     * @param character                 Whose skills the page shows.
+     */
+    void updateSkillsPage(const Character &character);
+
+    /**
+     * @offset 0x41A000
+     */
+    void updateAwardsPage();
+
+    /**
+     * @offset 0x419100
+     */
+    void fillAwardsData();
+    std::string getAchievedAwardsString(int idx);
+    [[nodiscard]] std::unique_ptr<Label> makeAwardLabel(int index);
+
+    void placeDetailButton();
+    void toggleRingView();
+
+ private:
+    CharacterPage _page = CHARACTER_PAGE_STATS;
+    int _awardsCharacterId = -1;
+    int _shownAwardsStart = -1; // First award of the shown labels, or -1 when they need making.
+    std::vector<AwardId> _achievedAwardsList;
+
+    Button _around; // Takes the clicks around the page, like vanilla's button over the top left of the screen did.
+    Button _statsTab;
+    Button _skillsTab;
+    Button _inventoryTab;
+    Button _awardsTab;
+    Button _exit;
+
+    CanvasWidget _statsPage;
+    GridWidget _statsHeader;
+    Label _statsTitle;
+    Label _statsSkillPoints;
+    GridWidget _attributesGrid;
+    GridWidget _vitalsGrid;
+    GridWidget _conditionGrid;
+    GridWidget _levelGrid;
+    GridWidget _combatGrid;
+    GridWidget _resistancesGrid;
+    std::array<StatRow, 7> _attributes;
+    std::array<StatRow, 3> _vitals;
+    Label _condition;
+    Label _quickSpell;
+    std::array<StatRow, 3> _level; // Age, level and experience.
+    std::array<StatRow, 4> _combat;
+    std::array<StatRow, 6> _resistances;
+    std::deque<StatAreaWidget> _statAreas; // Under the labels of each row. In a deque because the grids point to them.
+
+    CanvasWidget _skillsPage;
+    Label _skillsTitle;
+    Label _skillsSkillPoints;
+    StatAreaWidget _skillPointsArea{STAT_SKILL_POINTS};
+    std::array<Label, 4> _skillGroupNames;
+    std::array<Label, 4> _skillGroupLevels;
+    std::array<Label, 4> _noSkills;
+    std::array<GridWidget, 2> _skillsGrids; // Weapons and magic, armor and misc.
+    std::deque<SkillRow> _skillRows; // Of every skill, the widgets in it can't move.
+
+    WheelNotches _wheelNotches; // Over the awards page.
+    CanvasWidget _awardsPage;
+    Label _awardsTitle;
+    std::vector<std::unique_ptr<Label>> _awardLabels;
+    ScrollBar _awardsScroll;
+
+    InventoryGridWidget _inventory;
+    RightColumnWidget _column;
+    PaperdollWidget _paperdoll;
+    Button _detail;
+    std::optional<SharedShortcuts> _sharedShortcuts; // None over a shop, the party has to leave it first.
+};
+
+/**
+ * @return                              The character screen, or null while it's closed.
+ */
+[[nodiscard]] CharacterScreen *characterScreen();
+
+/**
+ * Makes the next character screen open on a page, as if the last one was left on it.
+ *
+ * @param page                          Page to open on.
+ */
+void setCharacterScreenPage(CharacterPage page);
+
+/**
+ * Opens the active character's inventory, or the first character's when nobody is active.
+ */
+void openInventory();
+
+/**
+ * Handles a left click on the active character's paperdoll. Equips or uses the held item, or picks up the clicked one.
+ * While a spell waits for an item, the clicked one is its target.
+ *
+ * @param point                         Mouse position in art pixels from the paperdoll's top left corner.
+ * @param clickedSlot                   Slot the paperdoll shows at the point, see `PaperdollWidget::slotAt()`.
+ * @param ringViewShown                 Whether the paperdoll shows the close-up of the hands.
+ * @offset 0x468F8A
+ */
+void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown);
+
+class GraphicsImage;
+extern std::shared_ptr<GraphicsImage> ui_character_skills_background;
+extern std::shared_ptr<GraphicsImage> ui_character_awards_background;
+extern std::shared_ptr<GraphicsImage> ui_character_stats_background;
+

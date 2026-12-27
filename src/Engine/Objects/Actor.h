@@ -48,6 +48,8 @@ struct ActorJob {
     uint8_t uMonth = 0;
 };
 
+class Screen;
+
 class Actor {
  public:
     Actor() {}

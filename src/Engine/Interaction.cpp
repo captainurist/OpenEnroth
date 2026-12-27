@@ -6,17 +6,21 @@
 #include "Engine/Evt/Processor.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Outdoor.h"
+#include "Engine/Graphics/Vis.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Actor.h"
+#include "Engine/Objects/Character.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Party.h"
 #include "Engine/Tables/ItemTable.h"
+#include "Engine/TurnEngine/TurnEngine.h"
 
-#include "GUI/GUIMessageQueue.h"
-#include "GUI/GUIWindow.h"
-#include "GUI/UI/UIBranchlessDialogue.h"
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/Screens/BranchlessDialogueScreen.h"
+#include "GUI/Screens/DialogueScreen.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Widgets/StatusBar.h"
 
 #include "Library/Logger/Logger.h"
 
@@ -51,7 +55,7 @@ void InteractWithActor(int id) {
 
     Actor::AI_FaceObject(id, Pid::character(0), 0);
     if (pActors[id].npcId) {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_StartNPCDialogue, id, 0);
+        startActorDialogue(id);
     } else if (pNPCStats->pGroups[pActors[id].group]) {
         if (!pNPCStats->pCatchPhrases[pNPCStats->pGroups[pActors[id].group]].empty()) {
             branchless_dialogue_str = pNPCStats->pCatchPhrases[pNPCStats->pGroups[pActors[id].group]];
@@ -76,7 +80,7 @@ void DoInteractionWithTopmostZObject(Pid pid) {
     auto type = pid.type();
 
     // was SCREEN_BRANCHLESS_NPC_DIALOG
-    if (current_screen_type != SCREEN_GAME)
+    if (currentScreenType() != SCREEN_GAME)
         return;
 
     switch (type) {
@@ -131,5 +135,37 @@ void DoInteractionWithTopmostZObject(Pid pid) {
         default:
             MM_WARNING("Warning: Invalid ID reached!");
             break;
+    }
+}
+
+//----- (0046A14B) --------------------------------------------------------
+void interactWithPickedObject() {
+    Pid pid = engine->PickKeyboard(engine->config->gameplay.KeyboardInteractionDepth.value(),
+                                    &vis_decoration_noevent_filter, &vis_door_filter).pid;
+    if (pid)
+        DoInteractionWithTopmostZObject(pid);
+}
+
+static bool canActiveCharacterActNow() {
+    if (!pParty->hasActiveCharacter())
+        return false;
+    if (!pParty->bTurnBasedModeOn)
+        return true;
+    return pTurnEngine->turn_stage != TE_WAIT && pTurnEngine->turn_stage != TE_MOVEMENT &&
+           !(pTurnEngine->flags & TE_HAVE_PENDING_ACTIONS);
+}
+
+void attackWithActiveCharacter() {
+    if (canActiveCharacterActNow())
+        Character::_42ECB5_CharacterAttacksActor();
+}
+
+void stealFromActor(int actorId) {
+    if (!canActiveCharacterActNow())
+        return;
+    if (pActors[actorId].aiState == AIState::Dead) {
+        pActors[actorId].LootActor();
+    } else {
+        Actor::StealFrom(actorId);
     }
 }

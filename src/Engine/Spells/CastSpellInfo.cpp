@@ -11,6 +11,7 @@
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Vis.h"
+#include "Engine/Graphics/ActorSprites.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Localization.h"
@@ -31,10 +32,16 @@
 #include "Engine/Spells/Spells.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
 
-#include "GUI/GUIMessageQueue.h"
-#include "GUI/UI/ItemGrid.h"
-#include "GUI/UI/UIStatusBar.h"
-#include "GUI/UI/UISpell.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/Screens/LloydsBeaconBookScreen.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Screens/TownPortalBookScreen.h"
+#include "GUI/Widgets/ItemGrid.h"
+#include "GUI/Widgets/StatusBar.h"
+#include "GUI/Screens/WorldTargetScreen.h"
+#include "GUI/Screens/ItemTargetScreen.h"
+
+#include "Library/Color/ColorTable.h"
 
 #include "Io/Mouse.h"
 
@@ -80,6 +87,17 @@ static void spellFailed(CastSpellInfo *pCastSpell, LstrId error_str_id) {
     engine->_statusBar->setEvent(error_str_id);
     pAudioPlayer->playUISound(SOUND_spellfail0201);
     pCastSpell->uSpellID = SPELL_NONE;
+}
+
+/**
+ * Notifies that a spell failed on the item picked for it, and closes its screen a second later.
+ *
+ * @param pCastSpell                    Spell that failed.
+ * @param error_str_id                  Status bar text that says why.
+ */
+static void enchantingFailed(CastSpellInfo *pCastSpell, LstrId error_str_id) {
+    spellFailed(pCastSpell, error_str_id);
+    enchantingScreen()->escapeAfter(Duration::fromRealtimeSeconds(1)); // Vanilla closes it before the text can be read.
 }
 
 /**
@@ -284,16 +302,18 @@ void CastSpellInfoHelpers::castSpell() {
                 }
             }
             if (castSuccessful) {
-                int param2 = std::to_underlying(pCastSpell->flags & ON_CAST_CastViaScroll);
-                engine->_messageQueue->addMessageCurrentFrame(UIMSG_OnCastTownPortal, Pid(OBJECT_Character, pCastSpell->casterCharacterIndex).packed(), param2);
+                Pid caster(OBJECT_Character, pCastSpell->casterCharacterIndex);
+                SpellCastFlags castFlags = pCastSpell->flags & ON_CAST_CastViaScroll;
                 pAudioPlayer->playSpellSound(pCastSpell->uSpellID, false, SOUND_MODE_EXCLUSIVE);
+                openTownPortalBook(caster, castFlags);
             }
         } else if (pCastSpell->uSpellID == SPELL_WATER_LLOYDS_BEACON) {
             if (engine->_currentLoadedMapId == MAP_ARENA) {
                 spellFailed(pCastSpell, LSTR_SPELL_FAILED);
             } else {
-                int param2 = std::to_underlying(pCastSpell->flags & ON_CAST_CastViaScroll);
-                engine->_messageQueue->addMessageCurrentFrame(UIMSG_OnCastLloydsBeacon, Pid(OBJECT_Character, pCastSpell->casterCharacterIndex).packed(), param2);
+                Pid caster(OBJECT_Character, pCastSpell->casterCharacterIndex);
+                SpellCastFlags castFlags = pCastSpell->flags & ON_CAST_CastViaScroll;
+                openLloydsBook(caster, castFlags);
                 pCastSpell->flags |= ON_CAST_NoRecoverySpell;
             }
         } else {
@@ -648,10 +668,7 @@ void CastSpellInfoHelpers::castSpell() {
                             item->specialEnchantment != ITEM_ENCHANTMENT_NULL ||
                             item->standardEnchantment ||
                             !item->isWeapon()) {
-                        AfterEnchClickEventId = UIMSG_Escape;
-                        AfterEnchClickEventSecondParam = 0;
-                        AfterEnchClickEventTimeout = Duration::fromRealtimeSeconds(1); // was 1 tick, increased to make message readable
-                        spellFailed(pCastSpell, LSTR_SPELL_FAILED);
+                        enchantingFailed(pCastSpell, LSTR_SPELL_FAILED);
                         pPlayer->SpendMana(uRequiredMana); // decrease mana on failure
                         setSpellRecovery(pCastSpell, recoveryTime);
                         continue;
@@ -1263,10 +1280,7 @@ void CastSpellInfoHelpers::castSpell() {
                 {
                     InventoryEntry entry = pParty->pCharacters[pCastSpell->targetCharacterIndex].inventory.entry(pCastSpell->targetInventoryIndex);
                     if (!entry || !entry->isWand() || entry->IsBroken()) {
-                        AfterEnchClickEventId = UIMSG_Escape;
-                        AfterEnchClickEventSecondParam = 0;
-                        AfterEnchClickEventTimeout = Duration::fromRealtimeSeconds(1); // was 1 tick, increased to make message readable
-                        spellFailed(pCastSpell, LSTR_SPELL_FAILED);
+                        enchantingFailed(pCastSpell, LSTR_SPELL_FAILED);
                         pPlayer->SpendMana(uRequiredMana); // decrease mana on failure
                         setSpellRecovery(pCastSpell, recoveryTime);
                         continue;
@@ -1298,10 +1312,7 @@ void CastSpellInfoHelpers::castSpell() {
                     }
 
                     if (uNewCharges <= 0 || chargeFailed) {
-                        AfterEnchClickEventId = UIMSG_Escape;
-                        AfterEnchClickEventSecondParam = 0;
-                        AfterEnchClickEventTimeout = Duration::fromRealtimeSeconds(1); // was 1 tick, increased to make message readable
-                        spellFailed(pCastSpell, chargeFailed ? LSTR_WAND_ALREADY_CHARGED : LSTR_SPELL_FAILED);
+                        enchantingFailed(pCastSpell, chargeFailed ? LSTR_WAND_ALREADY_CHARGED : LSTR_SPELL_FAILED);
                         pPlayer->SpendMana(uRequiredMana); // decrease mana on failure
                         setSpellRecovery(pCastSpell, recoveryTime);
                         continue;
@@ -2062,15 +2073,19 @@ void CastSpellInfoHelpers::castSpell() {
 
                 case SPELL_EARTH_TELEKINESIS:
                 {
+                    int obj_id = spell_targeted_at.id();
+                    bool isTargetTaken = // The interact key can take it between the click and the cast.
+                        (spell_targeted_at.type() == OBJECT_Sprite && pSpriteObjects[obj_id].uObjectDescID == 0) ||
+                        (spell_targeted_at.type() == OBJECT_Actor && pActors[obj_id].aiState == Removed);
+
                     // Vanilla behaviour changed:
                     // before if spell was targeted wrong, mana was spend on spell failure
-                    if (!spell_targeted_at) {
+                    if (!spell_targeted_at || isTargetTaken) {
                         spellFailed(pCastSpell, LSTR_SPELL_FAILED);
                         setSpellRecovery(pCastSpell, failureRecoveryTime);
                         continue;
                     }
 
-                    int obj_id = spell_targeted_at.id();
                     if (spell_targeted_at.type() == OBJECT_Sprite) {
                         if (pSpriteObjects[obj_id].containing_item.isGold()) {
                             pParty->partyFindsGold(pSpriteObjects[obj_id].containing_item.goldAmount, GOLD_RECEIVE_SHARE);
@@ -2879,7 +2894,8 @@ void CastSpellInfoHelpers::cancelSpellCastInProgress() {
             engine->_statusBar->clearEvent();
             IsEnchantingInProgress = false;
             enchantingActiveCharacter = -1;
-            back_to_game();
+            if (currentScreenType() == SCREEN_GAME)
+                gameTimer->setPaused(false);
 
             targeted_spell_canceled = true;
         }
@@ -3036,41 +3052,15 @@ void pushSpellOrRangedAttack(SpellId spell,
 
     // TODO: if no more place for spells in queue then spell is just ignored?
     //       Need assert?
-    if (result != -1 && pGUIWindow_CastTargetedSpell == nullptr) {
-        Sizei renDims = render->GetRenderDimensions();
-        if (flags & ON_CAST_TargetedCharacter) {
-            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_Character>(Pointi(0, 0), renDims, &pCastSpellInfo[result]);
-            pParty->placeHeldItemInInventoryOrDrop();
-            return;
-        }
-        if (flags & ON_CAST_TargetedActor) {
-            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_Actor>(Pointi(0, 0), renDims, &pCastSpellInfo[result]);
-            pParty->placeHeldItemInInventoryOrDrop();
-            return;
-        }
-        if (flags & ON_CAST_TargetedTelekinesis) {
-            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_Telekinesis>(Pointi(0, 0), renDims, &pCastSpellInfo[result]);
-            pParty->placeHeldItemInInventoryOrDrop();
-            return;
-        }
+    if (result != -1 && pGUIWindow_CastTargetedSpell == nullptr && (flags & ON_CAST_CastingInProgress)) {
         if (flags & ON_CAST_TargetedEnchantment) {
-            pGUIWindow_CastTargetedSpell = pCastSpellInfo[result].GetCastSpellInInventoryWindow();
+            pGUIWindow_CastTargetedSpell = pCastSpellInfo[result].makeTargetScreen();
             IsEnchantingInProgress = true;
             enchantingActiveCharacter = pParty->activeCharacterIndex();
-            pParty->placeHeldItemInInventoryOrDrop();
-            return;
+        } else {
+            pGUIWindow_CastTargetedSpell = std::make_unique<WorldTargetScreen>(&pCastSpellInfo[result]);
         }
-        if (flags & ON_CAST_TargetedActorOrCharacter) {
-            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_ActorOrCharacter>(Pointi(0, 0), renDims, &pCastSpellInfo[result]);
-            pParty->placeHeldItemInInventoryOrDrop();
-            return;
-        }
-        if (flags & ON_CAST_TargetedHireling) {
-            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_Hirelings>(Pointi(0, 0), renDims, &pCastSpellInfo[result]);
-            // Next line was added to do something with picked item on Sacrifice cast
-            pParty->placeHeldItemInInventoryOrDrop();
-            return;
-        }
+        pParty->placeHeldItemInInventoryOrDrop();
     }
 }
 
@@ -3087,6 +3077,23 @@ void pushNPCSpell(SpellId spell) {
 
 void pushScrollSpell(SpellId spell, int casterIndex) {
     pushSpellOrRangedAttack(spell, casterIndex, SCROLL_OR_NPC_SPELL_SKILL_VALUE, ON_CAST_CastViaScroll);
+}
+
+void pushSpellUnlessPartyMoves(SpellId spell, int casterIndex, CombinedSkillValue skill, SpellCastFlags flags) {
+    if (pTurnEngine->turn_stage != TE_MOVEMENT)
+        pushSpellOrRangedAttack(spell, casterIndex, skill, flags);
+}
+
+void castQuickSpell(Pid target) {
+    if (engine->IsUnderwater()) {
+        engine->_statusBar->setEvent(LSTR_YOU_CAN_NOT_DO_THAT_WHILE_YOU_ARE);
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+    if (!pParty->hasActiveCharacter() || pParty->activeCharacter().timeToRecovery)
+        return;
+    pushSpellOrRangedAttack(pParty->activeCharacter().uQuickSpell, pParty->activeCharacterIndex(),
+                            CombinedSkillValue::none(), ON_CAST_CastViaQuickSpell, target);
 }
 
 bool isSpellFreeNow(Skill school) {

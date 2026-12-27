@@ -36,8 +36,13 @@ class PlatformMouseEvent: public PlatformWindowEvent {
     PlatformMouseButtons buttons; // Currently pressed mouse buttons.
     Pointi pos; // Window-relative cursor position.
     Pointf rel; // Mouse motion since the last mouse event.
-    bool isDoubleClick = false;
+    bool isDoubleClick = false; // Whether the press comes soon after another one near it. True for the third one too.
 };
+
+/**
+ * A notch of a mouse wheel in the units of `PlatformWheelEvent::angleDelta`, 15 degrees.
+ */
+inline constexpr int WHEEL_NOTCH = 120;
 
 class PlatformWheelEvent: public PlatformWindowEvent {
  public:

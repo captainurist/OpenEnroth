@@ -2,8 +2,7 @@
 
 #include <Media/Audio/AudioPlayer.h>
 #include <Engine/Engine.h>
-#include <GUI/GUIMessageQueue.h>
-#include <GUI/UI/UICredits.h>
+#include <GUI/Screens/CreditsScreen.h>
 
 #include <memory>
 
@@ -12,25 +11,17 @@ CreditsState::CreditsState() {
 
 FsmAction CreditsState::enter() {
     pAudioPlayer->MusicStop();
-    engine->_messageQueue->clear();
 
     pAudioPlayer->MusicPlayTrack(MUSIC_CREDITS);
 
-    _uiCredits = std::make_unique<GUICredits>();
-    current_screen_type = SCREEN_CREATORS;
-    SetCurrentMenuID(MENU_CREDITSPROC);
+    _uiCredits = std::make_unique<CreditsScreen>();
+    auto goBack = [this] { requestTransition("back"); };
+    _uiCredits->finished().connect(this, goBack);
+    _uiCredits->closeRequested().connect(this, goBack);
     return FsmAction::none();
 }
 
 FsmAction CreditsState::update() {
-    while (engine->_messageQueue->haveMessages()) {
-        UIMessageType messageType;
-        engine->_messageQueue->popMessage(&messageType, nullptr, nullptr);
-
-        if (messageType == UIMSG_Escape || messageType == UIMSG_CreditsFinished)
-            return FsmAction::transition("back");
-    }
-
     return FsmAction::none();
 }
 

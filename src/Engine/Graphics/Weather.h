@@ -2,18 +2,48 @@
 
 #include <array>
 
+#include "Engine/Graphics/Viewport.h"
+
 #include "Library/Geometry/Point.h"
+#include "Library/Geometry/Size.h"
+#include "Library/Layout/ArtScale.h"
 
 class Weather {
  public:
-    void DrawSnow();
+    /**
+     * Puts the snowflakes at random places of the 3D view.
+     */
     void Initialize();
-    void Draw();
+
+    /**
+     * Scatters the snowflakes again if the 3D view has another size now.
+     *
+     * @param size                      Size of the view in art pixels.
+     */
+    void setSize(Sizei size);
+
+    /**
+     * Moves the snowflakes on, if it's snowing.
+     */
+    void update();
+
+    /**
+     * Draws the snowflakes, if it's snowing.
+     *
+     * @param art                       Where the 3D view goes.
+     */
+    void Draw(const ArtScale &art) const;
     bool OnPlayerTurn(int dangle);
 
-    std::array<Pointi, 1000> Screen_Coord;
+    std::array<Pointi, 1000> Screen_Coord; // In art pixels, from the 3D view's top left corner.
     bool bNight = false;
     bool bRenderSnow = false;
+
+ private:
+    [[nodiscard]] bool isSnowing() const;
+
+ private:
+    Sizei _size = VIEW_OPENING_SIZE; // Of the 3D view that the snowflakes are in, in art pixels.
 };
 
 extern Weather *pWeather;

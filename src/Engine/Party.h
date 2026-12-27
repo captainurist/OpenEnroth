@@ -97,7 +97,7 @@ struct Party {
 
     /**
      * Picks the active character for the next action. Keeps the current one if it can act and has recovered,
-     * otherwise picks the next character that has, or no one if none has.
+     * otherwise picks the next character that has, or no one if none has. Picks no one in the monsters' turn.
      */
     void switchToNextActiveCharacter();
 
@@ -297,7 +297,8 @@ struct Party {
     PartyTimeStruct PartyTimes;
     Vec3f pos;
     Vec3f velocity; // Party speed, negative z => falling, positive z => jumping.
-                 // Note that only z component is preserved between frames, x & y are fully determined by the keys pressed.
+                 // Note that only z component is preserved between frames, x & y are fully determined by the keys
+                 // pressed.
     int _viewYaw = 0; // View yaw in polar coordinates, 0 is positive X, 512 (pi/2) is positive Y.
     int _viewPitch = 0; // View pitch in polar coordinates, 0 is horizontal, positive is looking up, negative is looking down.
     int sPartySavedFlightZ = 0; // this saves the Z position when flying without bob mods
@@ -394,6 +395,16 @@ struct Party {
         assert(hasActiveCharacter());
         return pCharacters[_activeCharacterIndex];
     }
+
+    /**
+     * Has the party look at an item, for its popup. The active character identifies and repairs it if their skills are
+     * up to it, and comments on how that went. The status bar says so when their skills aren't up to it. An item that
+     * needs no skill is identified even when nobody is active. With an active character, a temporary enchantment that
+     * has run out is removed too.
+     *
+     * @param item                      The item.
+     */
+    void inspectItem(Item *item);
 
  private:
     int _activeCharacterIndex = -1;
