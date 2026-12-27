@@ -8840,6 +8840,25 @@ GAME_TEST(Issues, Issue3363) {
     EXPECT_EQ(speedTape, tape(std::pair(std::string("-10"), colorTable.Red), std::pair(std::string("-17"), colorTable.Red)));
 }
 
+GAME_TEST(Issues, Issue3365) {
+    // Putting on an item that takes more endurance than a character's endurance and health together killed the
+    // character, even at full health.
+    auto enduranceTape = charTapes.stat(3, ATTRIBUTE_ENDURANCE);
+    auto hpTape = charTapes.hp(3);
+    auto conditionTape = charTapes.condition(3);
+    game.startNewGame();
+    test.startTaping();
+    game.goToInventory(3);
+    pParty->setHoldingItem(Item(ITEM_RELIC_SCHOLARS_CAP)); // Takes 50 points of endurance.
+    game.pressAndReleaseButton(BUTTON_LEFT, 550, 100); // Puts the cap on.
+    game.tick();
+    game.goToGame();
+
+    EXPECT_EQ(enduranceTape, tape(13, -37));
+    EXPECT_EQ(hpTape, tape(22));
+    EXPECT_EQ(conditionTape, tape(CONDITION_GOOD));
+}
+
 GAME_TEST(Issues, Issue3366) {
     // The game froze when 2000000000 was typed in a bank. The text cursor after an amount this wide ended right at the
     // edge of its box, where a character no longer counted as fitting, so it was moved to a new line forever.
@@ -8932,4 +8951,24 @@ GAME_TEST(Issues, Issue3370) {
     game.tick();
 
     EXPECT_CONTAINS(textTape.back(), "10% mais");
+}
+
+GAME_TEST(Issues, Issue3378) {
+    // A character who died from the drain of Ethric's Staff kept the spell points and died without a sound, unlike in
+    // any other death.
+    auto hpTape = charTapes.hp(3);
+    auto manaTape = charTapes.mp(3);
+    auto conditionTape = charTapes.condition(3);
+    auto soundsTape = tapes.sounds();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[3].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_RELIC_ETHRICS_STAFF));
+    pParty->pCharacters[3].health = -12; // Dies at -13, where health and the 13 points of endurance add up to 0.
+    test.startTaping();
+    game.tick(100); // The staff takes a point of health.
+
+    EXPECT_EQ(hpTape, tape(-12, -13));
+    EXPECT_EQ(manaTape, tape(36, 0));
+    EXPECT_EQ(conditionTape, tape(CONDITION_UNCONSCIOUS, CONDITION_DEAD));
+    EXPECT_EQ(soundsTape.flatten(), tape(pParty->pCharacters[3].speechSounds(SPEECH_DEAD).front()));
 }
