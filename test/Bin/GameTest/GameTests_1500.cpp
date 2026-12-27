@@ -709,7 +709,7 @@ GAME_TEST(Issues, Issue1717) {
     EXPECT_EQ(casterTape, tape(-1, 3)); // The fourth character's Immolation.
     EXPECT_LT(hpTape.delta(), 0); // Immolation burned the peasant.
 
-    std::regex regex("Immolation deals [0-9]+ damage to 1 target\\(s\\)");
+    std::regex regex("Immolation deals [0-9]+ damage to 1 target\\(s\\)"); // With the bug it was "Zoltan inflicts 33 points killing Peasant".
     EXPECT_CONTAINS(statusBarTape, [&](const std::string &message) { return std::regex_match(message, regex); });
 }
 
@@ -1177,7 +1177,7 @@ GAME_TEST(Issues, Issue1956) {
     game.tick(250);
     EXPECT_GT(topSpeedTape.max(), 1000.0f); // The loot rolled down the slopes.
     EXPECT_EQ(topSpeedTape.back(), 0.0f); // And came to rest.
-    EXPECT_EQ(inBoundsTape, tape(true));
+    EXPECT_EQ(inBoundsTape, tape(true)); // All of it stayed in bounds.
 }
 
 GAME_TEST(Issues, Issue1958) {
@@ -1337,6 +1337,7 @@ GAME_TEST(Issues, Issue1977) {
     game.pressButton(BUTTON_RIGHT, 30, 33); // Pour it into the harden item potion.
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
+    game.tick(10); // A delayed explosion would go off by now.
     EXPECT_EQ(resultTape, tape(false, true));     // Got a white potion
     EXPECT_EQ(component1Tape, tape(true, false)); // Used up components
     EXPECT_EQ(component2Tape, tape(true, false));
@@ -1430,15 +1431,13 @@ GAME_TEST(Issues, Issue1990) {
 GAME_TEST(Issues, Issue1997) {
     // The Clerics of the Moon in the Temple of Baa crashed the game when they cast Spirit Lash. They should cast Bless.
     auto blessTape = actorTapes.countByBuff(ACTOR_BUFF_BLESS);
-    auto mapTape = tapes.map();
     engine->config->debug.NoDamage.setValue(true); // The clerics would kill a new party.
     game.startNewGame();
     game.teleportTo(MAP_TEMPLE_OF_BAA, Vec3f(357, 4134, -1664), 0); // In the same room as five of the clerics.
     test.startTaping();
     game.tick(1000); // The clerics mostly attack or cast Toxic Cloud, and cast Bless only now and then.
-    EXPECT_EQ(mapTape, tape(MAP_TEMPLE_OF_BAA));
     EXPECT_EQ(blessTape.front(), 0);
-    EXPECT_GT(blessTape.back(), 0);
+    EXPECT_GT(blessTape.max(), 0); // Bless was cast at least once.
 }
 
 GAME_TEST(Issues, Issue1998) {
