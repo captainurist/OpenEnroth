@@ -15,7 +15,7 @@
 #include "Engine/Data/SoundEnums.h"
 #include "Engine/Graphics/FaceEnums.h"
 #include "GUI/GUIEnums.h"
-#include "GUI/GUIDialogues.h"
+#include "GUI/Widgets/GUIDialogues.h"
 
 #include "Core/Time/Time.h"
 

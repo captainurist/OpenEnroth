@@ -13,7 +13,7 @@
 
 #include "Engine/Random/Random.h"
 
-#include "GUI/GUIDialogues.h"
+#include "GUI/Widgets/GUIDialogues.h"
 
 #include "Library/Color/ColorTable.h"
 

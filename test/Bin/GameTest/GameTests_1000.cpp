@@ -7,11 +7,11 @@
 
 #include "Testing/Game/GameTest.h"
 
-#include "GUI/GUIDialogues.h"
 #include "GUI/GUIEnums.h"
 #include "GUI/Screens/BookScreen.h"
 #include "GUI/Screens/GameScreen.h"
 #include "GUI/Screens/OpenScreens.h"
+#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/StatusBar.h"
 #include "GUI/Screens/HouseScreen.h"
 #include "GUI/Screens/RestScreen.h"

@@ -44,7 +44,7 @@
 #include "Engine/Seasons.h"
 #include "Engine/Data/TileEnumFunctions.h"
 
-#include "GUI/GUIProgressBar.h"
+#include "GUI/Screens/GUIProgressBar.h"
 #include "GUI/Screens/OpenScreens.h"
 #include "GUI/Screens/TravelScreen.h"
 

@@ -29,10 +29,10 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Tables/TransitionTable.h"
 
-#include "GUI/GUIDialogues.h"
 #include "GUI/GUIEnums.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
+#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/GameText.h"
 #include "GUI/Widgets/InterfaceArt.h"
 #include "GUI/Widgets/StatusBar.h"

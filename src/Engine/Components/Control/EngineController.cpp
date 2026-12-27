@@ -10,8 +10,8 @@
 #include <vector>
 
 #include "GUI/GUIEnums.h"
-#include "GUI/GUIProgressBar.h"
 #include "GUI/Screens/CharacterScreen.h"
+#include "GUI/Screens/GUIProgressBar.h"
 #include "GUI/Screens/OpenScreens.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/Toolkit/Widget.h"

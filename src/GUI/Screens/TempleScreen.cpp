@@ -14,7 +14,7 @@
 #include "Engine/PriceCalculator.h"
 #include "Engine/Spells/CastSpellInfo.h"
 
-#include "GUI/GUIDialogues.h"
+#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"

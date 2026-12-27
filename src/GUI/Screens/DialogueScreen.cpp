@@ -16,8 +16,8 @@
 #include "Engine/Party.h"
 #include "Engine/Pid.h"
 
-#include "GUI/GUIDialogues.h"
 #include "GUI/GUIEnums.h"
+#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/GameText.h"
 #include "GUI/Widgets/InterfaceArt.h"
 

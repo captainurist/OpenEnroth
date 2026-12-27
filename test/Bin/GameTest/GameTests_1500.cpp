@@ -24,11 +24,11 @@
 
 #include "Library/Random/SequentialRandomEngine.h"
 
-#include "GUI/GUIDialogues.h"
 #include "GUI/GUIEnums.h"
 #include "GUI/Screens/OpenScreens.h"
 #include "GUI/Screens/PartyCreationScreen.h"
 #include "GUI/Screens/SaveLoadScreen.h"
+#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/StatusBar.h"
 #include "Engine/Graphics/BspRenderer.h"
 #include "Engine/Graphics/Outdoor.h"

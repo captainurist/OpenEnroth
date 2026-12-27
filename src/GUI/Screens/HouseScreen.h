@@ -11,10 +11,10 @@
 #include "Engine/Data/HouseEnums.h"
 #include "Engine/Tables/HouseTable.h"
 
-#include "GUI/GUIDialogues.h"
 #include "GUI/Toolkit/Button.h"
 #include "GUI/Toolkit/GuiTimer.h"
 #include "GUI/Widgets/DialogueTextWidget.h"
+#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/HouseMovieWidget.h"
 #include "GUI/Widgets/HousePageWidget.h"
 #include "GUI/Widgets/HouseSpeakersWidget.h"

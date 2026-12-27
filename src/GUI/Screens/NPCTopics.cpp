@@ -19,7 +19,7 @@
 #include "Engine/Random/Random.h"
 #include "Engine/Tables/ItemTable.h"
 
-#include "GUI/GUIDialogues.h"
+#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Library/Color/ColorTable.h"

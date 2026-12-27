@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "GUI/GUIDialogues.h"
+#include "GUI/Widgets/GUIDialogues.h"
 #include "Engine/Objects/Character.h"
 #include "Engine/Data/HouseEnums.h"
 

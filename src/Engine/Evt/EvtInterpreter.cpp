@@ -33,7 +33,7 @@
 #include "Utility/String/Transformations.h"
 
 #include "GUI/GUIEnums.h"
-#include "GUI/GUIProgressBar.h"
+#include "GUI/Screens/GUIProgressBar.h"
 #include "GUI/Screens/HouseScreen.h"
 #include "GUI/Screens/DialogueScreen.h"
 #include "GUI/Screens/BranchlessDialogueScreen.h"

@@ -1,4 +1,4 @@
-#include "GUI/GUIProgressBar.h"
+#include "GUIProgressBar.h"
 
 #include <algorithm>
 #include <cmath>

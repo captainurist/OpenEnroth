@@ -12,13 +12,13 @@
 
 #include "Arcomage/Arcomage.h"
 
-#include "GUI/GUIDialogues.h"
 #include "GUI/GUIEnums.h"
 #include "GUI/Screens/OpenScreens.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Screens/NPCTopics.h"
 #include "GUI/Screens/BookScreen.h"
 #include "GUI/Screens/SaveLoadScreen.h"
+#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/StatusBar.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/Toolkit/LineEdit.h"

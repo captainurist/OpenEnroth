@@ -20,10 +20,10 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Tables/MerchantTable.h"
 
-#include "GUI/GUIDialogues.h"
 #include "GUI/GUIEnums.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
+#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/GameText.h"
 #include "GUI/Widgets/ItemGrid.h"
 #include "GUI/Widgets/ItemPopup.h"

@@ -62,9 +62,8 @@
 
 #include "Arcomage/Arcomage.h"
 
-#include "GUI/GUIDialogues.h"
 #include "GUI/GUIEnums.h"
-#include "GUI/GUIProgressBar.h"
+#include "GUI/Screens/GUIProgressBar.h"
 #include "GUI/Screens/GameScreen.h"
 #include "GUI/Screens/LoadGameScreen.h"
 #include "GUI/Screens/OpenScreens.h"
@@ -72,6 +71,7 @@
 #include "GUI/UiPresentation.h"
 #include "GUI/Screens/ChestScreen.h"
 #include "GUI/Screens/ShopScreen.h"
+#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/PopupFilter.h"
 #include "GUI/Screens/DialogueScreen.h"
 #include "GUI/Screens/SpellbookScreen.h"

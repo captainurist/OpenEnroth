@@ -6,7 +6,7 @@
 
 #include "Engine/Objects/ItemEnums.h"
 
-#include "GUI/GUIDialogues.h"
+#include "GUI/Widgets/GUIDialogues.h"
 
 /**
  * What a weapon or an armor shop has on a shelf.

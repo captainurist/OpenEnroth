@@ -37,11 +37,11 @@
 
 #include "Application/GameConfig.h"
 
-#include "GUI/GUIDialogues.h"
 #include "GUI/GUIEnums.h"
 #include "GUI/GUIFont.h"
 #include "GUI/Toolkit/FrameArt.h"
 #include "GUI/UiPresentation.h"
+#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/InterfaceArt.h"
 #include "GUI/Widgets/ItemGrid.h"
 #include "GUI/Widgets/StatusBar.h"

@@ -75,7 +75,7 @@
 #include "Engine/Resources/LOD.h"
 
 #include "GUI/GUIEnums.h"
-#include "GUI/GUIProgressBar.h"
+#include "GUI/Screens/GUIProgressBar.h"
 #include "GUI/Screens/OpenScreens.h"
 #include "GUI/Widgets/InterfaceArt.h"
 #include "GUI/Widgets/StatusBar.h"

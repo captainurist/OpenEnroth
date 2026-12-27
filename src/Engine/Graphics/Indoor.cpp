@@ -44,7 +44,7 @@
 #include "Engine/Resources/LOD.h"
 #include "Engine/SaveLoad.h"
 
-#include "GUI/GUIProgressBar.h"
+#include "GUI/Screens/GUIProgressBar.h"
 
 #include "Media/Audio/AudioPlayer.h"
 

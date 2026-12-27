@@ -2,7 +2,7 @@
 
 #include "Engine/Data/HouseEnums.h"
 
-#include "GUI/GUIDialogues.h"
+#include "GUI/Widgets/GUIDialogues.h"
 
 #include "HouseScreen.h"
 

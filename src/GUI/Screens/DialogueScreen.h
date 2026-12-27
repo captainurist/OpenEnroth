@@ -5,11 +5,11 @@
 
 #include "Engine/ArenaEnums.h"
 
-#include "GUI/GUIDialogues.h"
 #include "GUI/Toolkit/Button.h"
 #include "GUI/Toolkit/GuiTimer.h"
 #include "GUI/Widgets/ColumnPageWidget.h"
 #include "GUI/Widgets/DialogueTextWidget.h"
+#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/RightColumnWidget.h"
 #include "GUI/Widgets/TopicListWidget.h"
 

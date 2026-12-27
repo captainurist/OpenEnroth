@@ -15,13 +15,13 @@
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Indoor.h"
 
-#include "GUI/GUIDialogues.h"
 #include "GUI/GUIEnums.h"
 #include "GUI/Screens/BookScreen.h"
 #include "GUI/Screens/CharacterScreen.h"
 #include "GUI/Screens/HouseScreen.h"
 #include "GUI/Screens/DialogueScreen.h"
 #include "GUI/Screens/OpenScreens.h"
+#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Utility/String/Ascii.h"

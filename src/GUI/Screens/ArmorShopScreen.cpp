@@ -9,7 +9,7 @@
 #include "Engine/Random/Random.h"
 #include "Engine/Tables/ItemTable.h"
 
-#include "GUI/GUIDialogues.h"
+#include "GUI/Widgets/GUIDialogues.h"
 
 #include "Utility/IndexedArray.h"
 

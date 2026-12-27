@@ -30,8 +30,8 @@
 #include "Engine/Snapshots/CompositeSnapshots.h"
 
 #include "GUI/GUIEnums.h"
-#include "GUI/GUIProgressBar.h"
 #include "GUI/Screens/ChestScreen.h"
+#include "GUI/Screens/GUIProgressBar.h"
 #include "GUI/Screens/OpenScreens.h"
 #include "GUI/Screens/SaveLoadScreen.h"
 #include "GUI/Widgets/StatusBar.h"

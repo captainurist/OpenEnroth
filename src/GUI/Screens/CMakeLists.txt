@@ -14,6 +14,7 @@ set(GUI_SCREENS_SOURCES
         CreditsScreen.cpp
         DialogueScreen.cpp
         EntryExitScreen.cpp
+        GUIProgressBar.cpp
         GameMenuScreen.cpp
         GameOverScreen.cpp
         GameScreen.cpp
@@ -77,6 +78,7 @@ set(GUI_SCREENS_HEADERS
         CreditsScreen.h
         DialogueScreen.h
         EntryExitScreen.h
+        GUIProgressBar.h
         GameMenuScreen.h
         GameOverScreen.h
         GameScreen.h

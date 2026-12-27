@@ -13,7 +13,7 @@
 #include "Engine/Party.h"
 #include "Engine/PriceCalculator.h"
 
-#include "GUI/GUIDialogues.h"
+#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Arcomage/Arcomage.h"

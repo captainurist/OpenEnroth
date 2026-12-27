@@ -3,7 +3,7 @@
 #include <cassert>
 
 #include "Engine/Data/AwardEnums.h"
-#include "GUI/GUIDialogues.h"
+#include "GUI/Widgets/GUIDialogues.h"
 
 #include "ArenaEnums.h"
 

@@ -81,6 +81,7 @@ set(GUI_WIDGETS_HEADERS
         FoodAndGoldWidget.h
         FullScreenImageWidget.h
         FullScreenLoadingBar.h
+        GUIDialogues.h
         GameText.h
         HirelingButton.h
         HirelingPopup.h

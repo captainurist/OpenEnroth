@@ -34,9 +34,8 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Tables/NPCTable.h"
 
-#include "GUI/GUIDialogues.h"
 #include "GUI/GUIEnums.h"
-#include "GUI/GUIProgressBar.h"
+#include "GUI/Screens/GUIProgressBar.h"
 #include "GUI/Screens/OpenScreens.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Screens/BookScreen.h"
@@ -46,6 +45,7 @@
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/Toolkit/LineEdit.h"
 #include "GUI/Widgets/CharacterPortraitWidget.h"
+#include "GUI/Widgets/GUIDialogues.h"
 
 #include "Library/Platform/Interface/Platform.h"
 
