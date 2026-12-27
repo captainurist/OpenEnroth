@@ -1152,7 +1152,7 @@ void back_to_game() {
     holdingMouseRightButton = false;
     rightClickItemActionPerformed = false;
     identifyOrRepairReactionPlayed = false;
-    monsterIdReactionPlayed = false;
+    lastMonsterInspection = {};
 
     pGUIWindow_ScrollWindow = nullptr;
 
