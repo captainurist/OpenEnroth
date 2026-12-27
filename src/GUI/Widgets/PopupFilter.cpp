@@ -7,8 +7,6 @@
 #include <optional>
 #include <utility>
 
-#include "Engine/Party.h"
-
 #include "GUI/Toolkit/Gui.h"
 
 #include "Io/Mouse.h"
@@ -82,13 +80,6 @@ void PopupFilter::closePopup() {
     _popup = nullptr;
 }
 
-void PopupFilter::react(SpeechId speech) {
-    if (speech == SPEECH_NONE || _hasReacted || !pParty->hasActiveCharacter())
-        return;
-    _hasReacted = true;
-    pParty->activeCharacter().playReaction(speech);
-}
-
 bool PopupFilter::mousePressEvent(const PlatformMouseEvent *event) {
     if (event->button != BUTTON_RIGHT)
         return false;
@@ -150,6 +141,5 @@ void PopupFilter::closeStalePopup() {
 
 void PopupFilter::endHold() {
     closePopup();
-    _hasReacted = false;
     _isHeld = false;
 }

@@ -227,31 +227,43 @@ GAME_TEST(Issues, Issue1051) {
     EXPECT_EQ(frameTimeTape, tape(15)); // Don't redo this at different FPS, the problem won't reproduce.
 }
 
-GAME_TEST(Issues, Issue1068) {
-    // Attacking or killing a monster asserted when a hireling boosted a skill that the character didn't have.
+GAME_TEST(Issues, Issue1068a) {
+    // An attack asserted when a hireling boosted Armsmaster and the attacker didn't have the skill.
     auto armsmasterTape = charTapes.haveSkills(SKILL_ARMSMASTER);
+    auto recoveringTape = charTapes.areRecovering();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    pParty->pHirelings[0].name = "Arms Master";
+    pParty->pHirelings[0].profession = NPC_PROFESSION_ARMS_MASTER;
+    game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOG_C, SPAWN_DUMMY);
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Roderick, who doesn't have Armsmaster.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // Strikes at the magog.
+    game.tick();
+    EXPECT_EQ(armsmasterTape, tape({true, false, false, false}));
+    EXPECT_EQ(recoveringTape, tape({false, false, false, false}, {false, true, false, false})); // Roderick struck.
+}
+
+GAME_TEST(Issues, Issue1068b) {
+    // Killing a monster asserted when a Scholar was hired and nobody had Learning.
+    auto learningTape = charTapes.haveSkills(SKILL_LEARNING);
     auto expTape = charTapes.experiences();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    NPCData &armsMaster = pParty->pHirelings[0];
-    armsMaster.name = "Arms Master";
-    armsMaster.profession = NPC_PROFESSION_ARMS_MASTER; // Boosts Armsmaster.
-    armsMaster.flags = NPC_HIRED;
-    NPCData &scholar = pParty->pHirelings[1];
-    scholar.name = "Scholar";
-    scholar.profession = NPC_PROFESSION_SCHOLAR; // Boosts experience.
-    scholar.flags = NPC_HIRED;
     test.startTaping();
     engine->config->debug.NoActors.setValue(false);
-    Actor *gogling = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOG_A, SPAWN_DUMMY);
-    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Roderick, who doesn't have Armsmaster.
-    game.tick();
-    for (int i = 0; i < 200 && gogling->hp > 0; i++) {
-        game.pressAndReleaseKey(PlatformKey::KEY_A); // Whoever has recovered strikes, Roderick first.
+    pParty->pHirelings[0].name = "Scholar";
+    pParty->pHirelings[0].profession = NPC_PROFESSION_SCHOLAR;
+    Actor *magog = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOG_C, SPAWN_DUMMY);
+    magog->hp = 1;
+    for (int i = 0; i < 100 && magog->hp > 0; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // Whoever has recovered strikes.
         game.tick();
     }
-    EXPECT_EQ(armsmasterTape, tape({true, false, false, false}));
-    EXPECT_EQ(expTape.delta(), tape(30, 30, 30, 30)); // A quarter of the Gogling's 119 is 29, and the Scholar's 5% adds 1.
+    EXPECT_EQ(learningTape, tape({false, false, false, false}));
+    EXPECT_EQ(expTape.delta(), tape(132, 132, 132, 132)); // A quarter of the magog's 504 is 126, and the Scholar's 5% adds 6.
 }
 
 GAME_TEST(Issues, Issue1093) {

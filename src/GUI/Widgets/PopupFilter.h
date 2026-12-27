@@ -5,8 +5,6 @@
 #include <optional>
 #include <string>
 
-#include "Engine/Objects/CharacterEnums.h"
-
 #include "GUI/Toolkit/FloatingWidget.h"
 
 #include "Library/Platform/Filters/PlatformEventFilter.h"
@@ -59,15 +57,6 @@ class PopupFilter : public PlatformEventFilter, public SignalEndpoint {
         return _isHeld;
     }
 
-    /**
-     * Lets the active character say something about the subject of the popup that opens. A character does that once,
-     * however many popups open before the button goes up. Popups of items don't use this, a character comments on each
-     * of them, see `Party::inspectItem()`.
-     *
-     * @param speech                    What to say, or `SPEECH_NONE`.
-     */
-    void react(SpeechId speech);
-
  protected:
     virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
     virtual bool mouseMoveEvent(const PlatformMouseEvent *event) override;
@@ -106,5 +95,4 @@ class PopupFilter : public PlatformEventFilter, public SignalEndpoint {
     std::unique_ptr<Popup> _popup;
     std::string _subjectName; // Of what the popup is about, or empty when it isn't about what's under the mouse.
     bool _isHeld = false; // Whether the right button is held for popups.
-    bool _hasReacted = false;
 };

@@ -17,7 +17,6 @@
 #include "Application/GameConfig.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/UiPresentation.h"
 
 #include "Library/Color/ColorTable.h"
 
@@ -25,7 +24,6 @@
 
 #include "MonsterDollWidget.h"
 #include "MonsterHealthBar.h"
-#include "PopupFilter.h"
 
 static constexpr int EFFECT_INDENT = 16;
 static constexpr int DETAIL_INDENT = 20;
@@ -353,7 +351,8 @@ static SpeechId monsterSpeech(const Actor &actor) {
 PopupSubject monsterSubject(int actorId) {
     int characterId = pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1; // What the popup says depends on the character's skill.
     return {fmt::format("actor {} for character {}", actorId, characterId), [actorId] {
-        popupFilter()->react(monsterSpeech(pActors[actorId]));
+        if (SpeechId speech = monsterSpeech(pActors[actorId]); speech != SPEECH_NONE)
+            pParty->activeCharacter().playReaction(speech);
         return std::make_unique<MonsterPopup>(actorId);
     }};
 }

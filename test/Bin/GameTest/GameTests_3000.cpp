@@ -35,6 +35,7 @@
 #include "Engine/Graphics/LocationFunctions.h"
 #include "Engine/Graphics/ParticleEngine.h"
 #include "Engine/Graphics/Viewport.h"
+#include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/Weather.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Objects/Actor.h"
@@ -91,11 +92,15 @@
 
 #include "Utility/ScopeGuard.h"
 #include "Utility/ScopedRollback.h"
+#include "Utility/Memory/Blob.h"
+#include "Utility/Streams/BlobOutputStream.h"
 
 #include "Library/Color/ColorTable.h"
 #include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Platform/Interface/PlatformEvents.h"
 #include "Library/Layout/ArtScale.h"
+#include "Library/Lod/LodReader.h"
+#include "Library/Lod/LodWriter.h"
 #include "Library/Serialization/EnumSerialization.h"
 #include "Library/Serialization/Serialization.h"
 #include "Library/Snapshots/SnapshotSerialization.h"
@@ -392,28 +397,37 @@ enum class SaveDamage {
 using enum SaveDamage;
 
 static void breakQuickSave(SaveDamage damage) {
-    // Leaves the quick save alone, cuts it in half, takes its list of NPCs away, overwrites the start of each map in
-    // it, or moves it to a map from a mod that isn't there.
-    std::string path = fmt::format("saves/{}", getCurrentQuickSave());
-    std::string save(ufs->read(path).str());
-    switch (damage) {
-    case SAVE_UNDAMAGED:
+    // Leaves the quick save alone, cuts it in half, takes its list of NPCs away, clears half of each map in it, or
+    // moves it to a map from a mod that isn't there.
+    if (damage == SAVE_UNDAMAGED)
         return;
-    case SAVE_CUT_OFF:
-        save.resize(save.size() / 2);
-        break;
-    case SAVE_WITHOUT_NPCS:
-        save.replace(save.find("npcdata.bin"), 11, "moddata.bin");
-        break;
-    case SAVE_WITH_DAMAGED_MAPS:
-        for (size_t pos = save.find("mvii"); pos != std::string::npos; pos = save.find("mvii", pos + 1)) // In the header of every compressed map, 12 bytes before the data.
-            save.replace(pos + 12, 16, 16, '\0');
-        break;
-    case SAVE_FROM_UNKNOWN_MAP:
-        save.replace(save.find("out01.odm"), 9, "mod01.odm");
-        break;
+
+    std::string path = fmt::format("saves/{}", getCurrentQuickSave());
+    Blob original = Blob::copy(ufs->read(path)); // A file can't be written while its contents are in use.
+    Blob broken;
+    if (damage == SAVE_CUT_OFF) {
+        broken = original.subBlob(0, original.size() / 2);
+    } else if (damage == SAVE_FROM_UNKNOWN_MAP) {
+        SaveGame save;
+        deserialize(original, &save, tags::via<SaveGame_MM7>);
+        save.header.locationName = "mod01.odm";
+        serialize(save, &broken, tags::via<SaveGame_MM7>);
+    } else {
+        LodReader reader(Blob::share(original));
+        BlobOutputStream stream(&broken);
+        LodWriter writer(&stream, reader.info());
+        for (const std::string &name : reader.ls()) {
+            std::string data(reader.read(name).str());
+            if (damage == SAVE_WITHOUT_NPCS && name == "npcdata.bin")
+                continue;
+            if (damage == SAVE_WITH_DAMAGED_MAPS && (name.ends_with(".ddm") || name.ends_with(".dlv")))
+                std::fill(data.begin() + data.size() / 2, data.end(), '\0'); // The compressed data no longer unpacks to the size it should.
+            writer.write(name, Blob::fromString(std::move(data)));
+        }
+        writer.close();
+        stream.close();
     }
-    ufs->write(path, Blob::fromString(save));
+    ufs->write(path, broken);
 }
 
 static void writeSaves(EngineController &game, int count) {
@@ -9233,4 +9247,48 @@ GAME_TEST(Issues, Issue3378) {
     EXPECT_EQ(manaTape, tape(36, 0));
     EXPECT_EQ(conditionTape, tape(CONDITION_UNCONSCIOUS, CONDITION_DEAD));
     EXPECT_CONTAINS_ANY(soundsTape.flatten(), pParty->pCharacters[3].speechSounds(SPEECH_DEAD));
+}
+
+GAME_TEST(Prs, Pr3387a) {
+    // When the mouse slides from one monster to another with the right button held, the character should comment on
+    // each of them once.
+    auto commentTape = tapes.custom([] { return std::pair(engine->PickMouseForInfo().pid.id(), pParty->pCharacters[0].portrait == PORTRAIT_47); }); // The face that goes with the comment.
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    pParty->pCharacters[0].setSkillValue(SKILL_MONSTER_ID, CombinedSkillValue(1, MASTERY_NOVICE));
+    int leftId = game.spawnMonster(pParty->pos + Vec3f(-150, 500, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
+    int rightId = game.spawnMonster(pParty->pos + Vec3f(150, 500, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
+    game.pointMouseAtActor(leftId);
+    test.startTaping();
+    game.pressButton(BUTTON_RIGHT); // Opens the popup of the first goblin.
+    game.tick(21); // The comment on the first goblin ends.
+    game.pointMouseAtActor(rightId); // Slides on to the second goblin.
+    game.tick(21); // The comment on the second goblin ends.
+
+    EXPECT_EQ(commentTape, tape(std::pair(leftId, true), std::pair(leftId, false), std::pair(rightId, true), std::pair(rightId, false)));
+}
+
+GAME_TEST(Prs, Pr3387b) {
+    // While the right button is held over a monster, a digit key should let another character comment on it too.
+    auto commentTape = tapes.custom([] {
+        const auto &characters = pParty->pCharacters;
+        return std::tuple(pParty->activeCharacterIndex(), characters[0].portrait == PORTRAIT_47, characters[1].portrait == PORTRAIT_47); // The face that goes with the comment.
+    });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    pParty->pCharacters[0].setSkillValue(SKILL_MONSTER_ID, CombinedSkillValue(1, MASTERY_NOVICE));
+    pParty->pCharacters[1].setSkillValue(SKILL_MONSTER_ID, CombinedSkillValue(1, MASTERY_NOVICE));
+    int goblinId = game.spawnMonster(pParty->pos + Vec3f(0, 500, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
+    game.pointMouseAtActor(goblinId);
+    test.startTaping();
+    game.pressButton(BUTTON_RIGHT); // Opens the popup of the goblin.
+    game.tick(21); // The first character's comment ends.
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Selects the second character, which closes the popup.
+    game.tick();
+    game.pointMouseAtActor(goblinId); // The mouse moves, and the popup opens again.
+    game.tick(21); // The second character's comment ends.
+
+    EXPECT_EQ(commentTape, tape(std::tuple(0, true, false), std::tuple(0, false, false), std::tuple(1, false, false), std::tuple(1, false, true), std::tuple(1, false, false)));
 }
