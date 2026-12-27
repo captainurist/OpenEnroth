@@ -38,6 +38,7 @@
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Library/Color/ColorTable.h"
+#include "Library/Serialization/Serialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
@@ -747,8 +748,9 @@ void HouseScreen::addSkills(HousePageWidget *page, const std::vector<DialogueId>
 void HouseScreen::addAmount(HousePageWidget *page, std::function<void(int amount)> amountEntered) {
     LineEdit *amount = page->addAmount();
     amount->accepted().connect(this, [this, amount, amountEntered = std::move(amountEntered)] {
-        int64_t value = std::strtoll(amount->text().c_str(), nullptr, 10);
-        amountEntered(static_cast<int>(std::min<int64_t>(value, std::numeric_limits<int>::max()))); // Nobody has more gold than that.
+        int64_t value = 0;
+        if (tryDeserialize(amount->text(), &value)) // The text may be empty.
+            amountEntered(static_cast<int>(std::min<int64_t>(value, std::numeric_limits<int>::max()))); // Nobody has more gold than that.
         goBack();
     });
     amount->cancelled().connect(this, &HouseScreen::goBack);
