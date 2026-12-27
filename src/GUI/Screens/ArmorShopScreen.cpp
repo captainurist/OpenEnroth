@@ -5,11 +5,10 @@
 
 #include "Engine/Graphics/Image.h"
 #include "Engine/Objects/Item.h"
+#include "Engine/GUIDialogues.h"
 #include "Engine/Party.h"
 #include "Engine/Random/Random.h"
 #include "Engine/Tables/ItemTable.h"
-
-#include "GUI/Widgets/GUIDialogues.h"
 
 #include "Utility/IndexedArray.h"
 

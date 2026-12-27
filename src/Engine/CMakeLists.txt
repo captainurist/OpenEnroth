@@ -36,6 +36,7 @@ set(ENGINE_HEADERS
         EngineEnums.h
         EngineGlobals.h
         EngineIocContainer.h
+        GUIDialogues.h
         HitMap.h
         Interaction.h
         Localization.h

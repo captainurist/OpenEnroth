@@ -4,11 +4,11 @@
 #include <vector>
 
 #include "Engine/Objects/Item.h"
+#include "Engine/GUIDialogues.h"
 #include "Engine/Party.h"
 #include "Engine/PriceCalculator.h"
 #include "Engine/Tables/ItemTable.h"
 
-#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/ItemPopup.h"
 
 #include "Utility/IndexedArray.h"

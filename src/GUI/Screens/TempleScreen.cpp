@@ -7,6 +7,7 @@
 #include "Engine/Data/HouseEnums.h"
 #include "Engine/Engine.h"
 #include "Engine/Graphics/LocationFunctions.h"
+#include "Engine/GUIDialogues.h"
 #include "Engine/Localization.h"
 #include "Engine/LocationInfo.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
@@ -14,7 +15,6 @@
 #include "Engine/PriceCalculator.h"
 #include "Engine/Spells/CastSpellInfo.h"
 
-#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"

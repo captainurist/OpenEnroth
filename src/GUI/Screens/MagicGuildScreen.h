@@ -3,9 +3,9 @@
 #include <optional>
 #include <string>
 
+#include "Engine/GUIDialogues.h"
 #include "Engine/Data/HouseEnums.h"
 
-#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/ShopShelvesWidget.h"
 
 #include "HouseScreen.h"

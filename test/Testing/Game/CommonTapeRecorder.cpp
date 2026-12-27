@@ -10,6 +10,7 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Objects/NPC.h"
+#include "Engine/GUIDialogues.h"
 #include "Engine/mm7_data.h"
 #include "Engine/Party.h"
 #include "Engine/Engine.h"
@@ -21,7 +22,6 @@
 #include "GUI/Screens/HouseScreen.h"
 #include "GUI/Screens/DialogueScreen.h"
 #include "GUI/Screens/OpenScreens.h"
-#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Utility/String/Ascii.h"

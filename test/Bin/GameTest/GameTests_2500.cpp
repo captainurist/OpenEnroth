@@ -10,6 +10,7 @@
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/EngineIocContainer.h"
+#include "Engine/GUIDialogues.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SaveLoad.h"
@@ -45,7 +46,6 @@
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/Toolkit/LineEdit.h"
 #include "GUI/Widgets/CharacterPortraitWidget.h"
-#include "GUI/Widgets/GUIDialogues.h"
 
 #include "Library/Platform/Interface/Platform.h"
 

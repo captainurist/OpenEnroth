@@ -4,9 +4,8 @@
 #include <vector>
 
 #include "Engine/ArenaEnums.h"
+#include "Engine/GUIDialogues.h"
 #include "Engine/Tables/NPCTable.h"
-
-#include "GUI/Widgets/GUIDialogues.h"
 
 std::string npcTopicText(DialogueId topic, NPCData *npcData);
 

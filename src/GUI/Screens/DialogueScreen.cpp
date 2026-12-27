@@ -9,6 +9,7 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Image.h"
+#include "Engine/GUIDialogues.h"
 #include "Engine/Localization.h"
 #include "Engine/mm7_data.h"
 #include "Engine/Objects/Actor.h"
@@ -17,7 +18,6 @@
 #include "Engine/Pid.h"
 
 #include "GUI/GUIEnums.h"
-#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/GameText.h"
 #include "GUI/Widgets/InterfaceArt.h"
 

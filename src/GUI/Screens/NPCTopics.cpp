@@ -10,6 +10,7 @@
 #include "Engine/Data/HouseEnumFunctions.h"
 #include "Engine/Engine.h"
 #include "Engine/Evt/Processor.h"
+#include "Engine/GUIDialogues.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
@@ -19,7 +20,6 @@
 #include "Engine/Random/Random.h"
 #include "Engine/Tables/ItemTable.h"
 
-#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Library/Color/ColorTable.h"

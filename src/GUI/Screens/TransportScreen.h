@@ -3,10 +3,10 @@
 #include <optional>
 #include <string>
 
+#include "Engine/GUIDialogues.h"
 #include "Engine/Data/HouseEnums.h"
 
 #include "GUI/Toolkit/GuiTimer.h"
-#include "GUI/Widgets/GUIDialogues.h"
 
 #include "HouseScreen.h"
 

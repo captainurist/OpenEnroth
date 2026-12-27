@@ -3,10 +3,9 @@
 #include <optional>
 #include <string>
 
+#include "Engine/GUIDialogues.h"
 #include "Engine/Objects/MonsterEnums.h"
 #include "Engine/Data/HouseEnums.h"
-
-#include "GUI/Widgets/GUIDialogues.h"
 
 #include "HouseScreen.h"
 

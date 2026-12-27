@@ -1,11 +1,11 @@
 #include "MercenaryGuildScreen.h"
 
 #include "Engine/Engine.h"
+#include "Engine/GUIDialogues.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 #include "Engine/PriceCalculator.h"
 
-#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"

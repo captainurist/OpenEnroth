@@ -5,10 +5,10 @@
 #include <string>
 #include <vector>
 
+#include "Engine/GUIDialogues.h"
 #include "Engine/Data/HouseEnums.h"
 
 #include "GUI/Toolkit/GuiTimer.h"
-#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/InventoryWidget.h"
 #include "GUI/Widgets/ShopShelvesWidget.h"
 

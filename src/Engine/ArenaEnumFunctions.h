@@ -2,8 +2,8 @@
 
 #include <cassert>
 
+#include "Engine/GUIDialogues.h"
 #include "Engine/Data/AwardEnums.h"
-#include "GUI/Widgets/GUIDialogues.h"
 
 #include "ArenaEnums.h"
 

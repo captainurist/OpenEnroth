@@ -7,13 +7,12 @@
 
 #include "Engine/Objects/Monsters.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
+#include "Engine/GUIDialogues.h"
 #include "Engine/Localization.h"
 #include "Engine/Data/AwardEnums.h"
 #include "Engine/Party.h"
 
 #include "Engine/Random/Random.h"
-
-#include "GUI/Widgets/GUIDialogues.h"
 
 #include "Library/Color/ColorTable.h"
 

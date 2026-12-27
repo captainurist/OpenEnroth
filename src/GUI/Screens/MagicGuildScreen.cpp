@@ -7,6 +7,7 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Data/HouseEnumFunctions.h"
 #include "Engine/Engine.h"
+#include "Engine/GUIDialogues.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Item.h"
 #include "Engine/Party.h"
@@ -16,7 +17,6 @@
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/Tables/MerchantTable.h"
 
-#include "GUI/Widgets/GUIDialogues.h"
 #include "GUI/Widgets/GameText.h"
 #include "GUI/Widgets/SpellPopup.h"
 #include "GUI/Widgets/StatusBar.h"
