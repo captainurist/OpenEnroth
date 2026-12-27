@@ -42,7 +42,6 @@ FsmAction MainMenuState::update() {
 
         switch (messageType) {
         case UIMSG_MainMenu_ShowPartyCreationWnd:
-            SetCurrentMenuID(MENU_NEWGAME);
             transition = "newGame";
             break;
         case UIMSG_MainMenu_ShowLoadWindow:
