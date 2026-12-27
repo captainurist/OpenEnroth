@@ -67,9 +67,13 @@ bool Button::mousePressEvent(const PlatformMouseEvent *event) {
         return false;
     if (_showsPress)
         showPressed();
-    if (_clicked.emit() && event->isDoubleClick) // The click can destroy the button.
-        _doubleClicked.emit();
+    click();
     return true;
+}
+
+void Button::mouseDoubleClickEvent(const PlatformMouseEvent *event) {
+    if (event->button == BUTTON_LEFT)
+        _doubleClicked.emit(); // Can destroy the button.
 }
 
 void Button::updateSize() {

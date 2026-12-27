@@ -127,6 +127,8 @@ bool Widget::mousePressEvent(const PlatformMouseEvent *event) {
     return false;
 }
 
+void Widget::mouseDoubleClickEvent(const PlatformMouseEvent *event) {}
+
 bool Widget::mouseReleaseEvent(const PlatformMouseEvent *event) {
     return false;
 }

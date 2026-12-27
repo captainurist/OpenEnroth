@@ -189,8 +189,11 @@ bool Gui::pressWidget(const PlatformMouseEvent *event) {
         _grabber = widget; // First, because the handler can destroy the widget, see `forget()`.
         _grabButtons = event->button;
         _pressed = press.isDoubleClick ? nullptr : widget; // The third of three clicks starts over.
-        if (widget->event(&press))
+        if (widget->event(&press)) {
+            if (press.isDoubleClick && _grabber == widget) // The handler hasn't destroyed or hidden the widget.
+                widget->mouseDoubleClickEvent(&press);
             return true;
+        }
         _pressed = nullptr;
         _grabber = nullptr;
         _grabButtons = {};

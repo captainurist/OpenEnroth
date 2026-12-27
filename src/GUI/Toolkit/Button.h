@@ -189,6 +189,7 @@ class Button : public Widget {
 
  protected:
     virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
+    virtual void mouseDoubleClickEvent(const PlatformMouseEvent *event) override;
 
  private:
     void updateSize();

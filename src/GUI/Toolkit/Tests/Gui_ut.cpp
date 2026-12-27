@@ -411,6 +411,43 @@ UNIT_TEST(Gui, DoubleClick) {
     EXPECT_EQ(clicks, "mss2soo2");
 }
 
+UNIT_TEST(Gui, DoubleClickOnGoneButton) {
+    // A button that the second click of a double click destroys or hides should emit no double click.
+    for (bool isDestroyed : {false, true}) {
+        TestGui gui;
+        auto button = std::make_unique<Button>();
+        int clicks = 0;
+        bool isDoubleClicked = false;
+        button->setFixedSize({20, 20});
+        button->doubleClicked().connect(&gui, [&] { isDoubleClicked = true; });
+        button->clicked().connect(&gui, [&] {
+            if (++clicks < 2)
+                return;
+            if (isDestroyed) {
+                button.reset();
+            } else {
+                button->setVisible(false);
+            }
+        });
+        gui.root()->addChild(button.get());
+        gui.layoutIfDirty();
+
+        for (bool isDoubleClick : {false, true}) {
+            PlatformMouseEvent event;
+            event.type = EVENT_MOUSE_BUTTON_PRESS;
+            event.button = BUTTON_LEFT;
+            event.buttons = BUTTON_LEFT;
+            event.pos = Pointi(10, 10);
+            event.isDoubleClick = isDoubleClick;
+            gui.event(&event);
+            sendMouse(&gui, EVENT_MOUSE_BUTTON_RELEASE, BUTTON_LEFT, event.pos);
+        }
+
+        EXPECT_EQ(clicks, 2);
+        EXPECT_FALSE(isDoubleClicked);
+    }
+}
+
 UNIT_TEST(Gui, MouseOfPages) {
     // The mouse should go to the topmost page that has a widget there. A modal page should keep it from the pages under
     // it, also beside its own widgets, and a disabled page should give it to nobody.

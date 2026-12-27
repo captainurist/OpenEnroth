@@ -296,6 +296,15 @@ class Widget : public SignalEndpoint {
     }
 
     virtual bool mousePressEvent(const PlatformMouseEvent *event);
+
+    /**
+     * Called after `mousePressEvent()` for the second press of a double click, if that took the press and the widget is
+     * still shown.
+     *
+     * @param event                     The second press.
+     */
+    virtual void mouseDoubleClickEvent(const PlatformMouseEvent *event);
+
     virtual bool mouseReleaseEvent(const PlatformMouseEvent *event);
     virtual bool mouseMoveEvent(const PlatformMouseEvent *event);
     virtual bool wheelEvent(const PlatformWheelEvent *event);
