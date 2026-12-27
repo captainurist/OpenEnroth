@@ -408,10 +408,10 @@ static void breakQuickSave(SaveDamage damage) {
     if (damage == SAVE_CUT_OFF) {
         broken = original.subBlob(0, original.size() / 2);
     } else if (damage == SAVE_FROM_UNKNOWN_MAP) {
-        SaveGame save;
-        deserialize(original, &save, tags::via<SaveGame_MM7>);
-        save.header.locationName = "mod01.odm";
-        serialize(save, &broken, tags::via<SaveGame_MM7>);
+        auto save = std::make_unique<SaveGame>(); // 200 KB, and a test on macOS has 512 KB of stack.
+        deserialize(original, save.get(), tags::via<SaveGame_MM7>);
+        save->header.locationName = "mod01.odm";
+        serialize(*save, &broken, tags::via<SaveGame_MM7>);
     } else {
         LodReader reader(Blob::share(original));
         BlobOutputStream stream(&broken);
@@ -7664,15 +7664,15 @@ GAME_TEST(Issues, Issue3286a) {
         auto goldTape = tapes.gold();
         auto soundsTape = tapes.sounds();
         game.startNewGame();
-        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
         game.tick();
         breakQuickSave(damage);
-        game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Turn-based mode should stay on too.
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Turns turn-based mode on, which should stay on too.
         pParty->SetGold(1);
         game.tick();
         test.startTaping();
-        game.pressAndReleaseKey(PlatformKey::KEY_F9);
-        game.tick(5);
+        game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
+        game.tick(5); // A load would show its loading screen by now.
 
         EXPECT_EQ(screenTape, tape(SCREEN_GAME));
         EXPECT_EQ(turnBasedTape, tape(true));
@@ -7699,7 +7699,7 @@ GAME_TEST(Issues, Issue3286b) {
             auto healthTape = charTapes.hp(0);
             auto soundsTape = tapes.sounds();
             game.startNewGame();
-            game.pressAndReleaseKey(PlatformKey::KEY_F5);
+            game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
             game.tick();
             pParty->pCharacters[0].health = 1; // The save has more.
             breakQuickSave(damage);
@@ -7717,7 +7717,7 @@ GAME_TEST(Issues, Issue3286b) {
                 game.pressGuiButton("MainMenu_LoadGame");
                 game.tick();
             }
-            game.pressAndReleaseKey(PlatformKey::KEY_F9);
+            game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
             if (damage == SAVE_UNDAMAGED)
                 game.skipLoadingScreen();
             game.tick(5);
@@ -7730,22 +7730,23 @@ GAME_TEST(Issues, Issue3286b) {
 }
 
 GAME_TEST(Issues, Issue3286c) {
-    // A quick load in the main menu should win over the key of a button that comes right after it.
+    // A quick load in the main menu should win over the New Game key pressed right after it.
     auto screenTape = tapes.screen();
     auto goldTape = tapes.gold();
     game.startNewGame();
     pParty->SetGold(1);
-    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
     game.tick();
+    pParty->SetGold(2);
     game.goToMainMenu();
     test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_F9);
-    game.pressAndReleaseKey(PlatformKey::KEY_N);
+    game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
+    game.pressAndReleaseKey(PlatformKey::KEY_N); // New Game.
     game.skipLoadingScreen();
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME));
-    EXPECT_EQ(goldTape.back(), 1);
+    EXPECT_EQ(goldTape, tape(1)); // What the save has, a new game has 200.
 }
 
 GAME_TEST(Issues, Issue3286d) {
@@ -9252,21 +9253,21 @@ GAME_TEST(Issues, Issue3378) {
 GAME_TEST(Prs, Pr3387a) {
     // When the mouse slides from one monster to another with the right button held, the character should comment on
     // each of them once.
-    auto commentTape = tapes.custom([] { return std::pair(engine->PickMouseForInfo().pid.id(), pParty->pCharacters[0].portrait == PORTRAIT_47); }); // The face that goes with the comment.
+    auto commentTape = tapes.custom([] { return std::pair(engine->PickMouseForInfo().pid, pParty->pCharacters[0].portrait == PORTRAIT_47); }); // The face that goes with the comment.
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     engine->config->debug.NoActors.setValue(false);
-    pParty->pCharacters[0].setSkillValue(SKILL_MONSTER_ID, CombinedSkillValue(1, MASTERY_NOVICE));
+    pParty->pCharacters[0].setSkillValue(SKILL_MONSTER_ID, CombinedSkillValue::novice());
     int leftId = game.spawnMonster(pParty->pos + Vec3f(-150, 500, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
     int rightId = game.spawnMonster(pParty->pos + Vec3f(150, 500, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
     game.pointMouseAtActor(leftId);
     test.startTaping();
-    game.pressButton(BUTTON_RIGHT); // Opens the popup of the first goblin.
-    game.tick(21); // The comment on the first goblin ends.
-    game.pointMouseAtActor(rightId); // Slides on to the second goblin.
-    game.tick(21); // The comment on the second goblin ends.
+    game.pressButton(BUTTON_RIGHT); // Opens the popup of the left goblin.
+    game.tick(21); // The comment on the left goblin ends.
+    game.pointMouseAtActor(rightId); // Slides on to the right goblin.
+    game.tick(21); // The comment on the right goblin ends.
 
-    EXPECT_EQ(commentTape, tape(std::pair(leftId, true), std::pair(leftId, false), std::pair(rightId, true), std::pair(rightId, false)));
+    EXPECT_EQ(commentTape, tape(std::pair(Pid::actor(leftId), true), std::pair(Pid::actor(leftId), false), std::pair(Pid::actor(rightId), true), std::pair(Pid::actor(rightId), false)));
 }
 
 GAME_TEST(Prs, Pr3387b) {
@@ -9278,8 +9279,8 @@ GAME_TEST(Prs, Pr3387b) {
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     engine->config->debug.NoActors.setValue(false);
-    pParty->pCharacters[0].setSkillValue(SKILL_MONSTER_ID, CombinedSkillValue(1, MASTERY_NOVICE));
-    pParty->pCharacters[1].setSkillValue(SKILL_MONSTER_ID, CombinedSkillValue(1, MASTERY_NOVICE));
+    pParty->pCharacters[0].setSkillValue(SKILL_MONSTER_ID, CombinedSkillValue::novice());
+    pParty->pCharacters[1].setSkillValue(SKILL_MONSTER_ID, CombinedSkillValue::novice());
     int goblinId = game.spawnMonster(pParty->pos + Vec3f(0, 500, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
     game.pointMouseAtActor(goblinId);
     test.startTaping();
