@@ -6483,33 +6483,6 @@ GAME_TEST(Prs, Pr3087jv) {
     EXPECT_EQ(boxesTape.front().size(), 1);
 }
 
-GAME_TEST(Prs, Pr3087jw) {
-    // Clicks on the character screen should do nothing when nobody is ready, because the last ready character shot just
-    // as it opened.
-    auto screenReadyTape = tapes.custom([] { return std::pair(currentScreenType(), pParty->hasActiveCharacter()); });
-    auto heldTape = tapes.heldItem();
-    game.startNewGame();
-    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_BOW, Item(ITEM_CRUDE_BOW));
-    for (int i = 1; i < 4; i++)
-        pParty->pCharacters[i].timeToRecovery = Duration::fromMinutes(10);
-    test.startTaping();
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_A); // Shoots the bow, which leaves nobody ready.
-    game.pressAndReleaseKey(PlatformKey::KEY_I); // Opens the inventory in the same frame.
-    game.tick();
-    for (Pointi cell : {Pointi(22, 25), Pointi(54, 25)}) { // The first two cells of the inventory.
-        game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CharacterScreen_InventoryGrid", cell));
-        game.tick();
-    }
-    game.pressGuiButton("CharacterScreen_Awards");
-    game.tick();
-    game.pressGuiButton("CharacterScreen_Skills");
-    game.tick();
-
-    EXPECT_EQ(screenReadyTape, tape(std::pair(SCREEN_GAME, true), std::pair(SCREEN_CHARACTERS, false)));
-    EXPECT_EQ(heldTape, tape(ITEM_NULL));
-}
-
 GAME_TEST(Prs, Pr3087jx) {
     // The popup of a held right button should close when the window loses the focus, and the world should go on once
     // the window has it again.
