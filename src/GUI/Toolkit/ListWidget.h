@@ -178,6 +178,12 @@ class ListWidget : public GridWidget {
      */
     virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
 
+    /**
+     * @param arrow                     Arrow key.
+     * @return                          Index of the entry that the key goes to, or -1 when it goes nowhere.
+     */
+    [[nodiscard]] int nextIndex(NavigationAction arrow) const;
+
  private:
     /**
      * Makes the entry under the mouse the current one, if it's enabled.
@@ -197,12 +203,6 @@ class ListWidget : public GridWidget {
      * @return                          The arrow key that the list takes, or nothing if it's none.
      */
     [[nodiscard]] std::optional<NavigationAction> takenArrow(PlatformKey key) const;
-
-    /**
-     * @param arrow                     Arrow key.
-     * @return                          Index of the entry that the key goes to, or -1 when it goes nowhere.
-     */
-    [[nodiscard]] int nextIndex(NavigationAction arrow) const;
 
  private:
     std::vector<bool> _enabled; // For each entry.

@@ -31,8 +31,7 @@ using enum TopicSpacing;
  * Topics of a dialogue from top to bottom, each a button with its text centered and wrapped in it.
  *
  * The current topic follows the mouse, and the dialog select key clicks it. The first shown topic is the current one to
- * begin with. A hidden topic is a disabled item of the list. When the current topic becomes one later, the arrow keys
- * still start from it, as vanilla's keys stay on a hidden topic.
+ * begin with. When the current topic gets hidden, the next shown one takes over.
  *
  * A right press on a skill that the active character can learn there opens the skill's popup.
  */
@@ -114,7 +113,6 @@ class TopicListWidget : public ListWidget, public PopupSource {
     Color _color;
     Color _currentColor;
     bool _textAsHint = false;
-    bool _needsCurrent = false; // Whether the next `setTexts()` that shows a topic makes the first shown one current.
     std::vector<std::unique_ptr<Topic>> _topics;
     Signal<DialogueId> _topicClicked;
 };

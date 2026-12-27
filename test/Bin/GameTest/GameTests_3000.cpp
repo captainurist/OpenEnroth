@@ -8394,17 +8394,15 @@ GAME_TEST(Issues, Issue3319a) {
     pParty->SetGold(1000);
     game.teleportTo(MAP_DEYJA, Vec3f(-18770, 15616, 0), 180); // In front of the Temple of Dark.
     test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Enter the temple.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Donate.
     game.tick();
     EXPECT_EQ(goldTape, tape(1000, 960));
 
     game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Learn Skills.
-    game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Donate.
-    game.pressAndReleaseKey(PlatformKey::KEY_UP); // Learn Skills.
-    game.pressAndReleaseKey(PlatformKey::KEY_UP); // Donate.
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // From the last topic past the hidden one to Donate.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Donate again.
     game.tick();
     EXPECT_EQ(goldTape, tape(1000, 960, 920));
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
@@ -8424,9 +8422,29 @@ GAME_TEST(Issues, Issue3319b) {
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_5); // Talk to the cook.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_UP); // From the first topic to the last one, Make Food.
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Make food.
     game.tick();
     EXPECT_EQ(foodTape.delta(), 1);
+}
+
+GAME_TEST(Issues, Issue3319c) {
+    // When another character became active in a temple and didn't need healing, no topic was highlighted anymore, and
+    // Enter opened an empty page. The next topic should get the highlight.
+    auto dialogueTape = tapes.dialogueType();
+    auto goldTape = tapes.gold();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[0].health = 1;
+    game.teleportTo(MAP_DEYJA, Vec3f(-18770, 15616, 0), 180); // In front of the Temple of Dark.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Enter the temple. The first character can be healed there.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // The second character is healthy.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Donate.
+    game.tick();
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
+    EXPECT_EQ(goldTape, tape(200, 160));
 }
 
 GAME_TEST(Issues, Issue3320) {

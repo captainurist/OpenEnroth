@@ -1,6 +1,5 @@
 #include "TopicListWidget.h"
 
-#include <algorithm>
 #include <memory>
 #include <optional>
 #include <string>
@@ -34,7 +33,6 @@ void TopicListWidget::setColors(Color color, Color currentColor) {
 void TopicListWidget::setTopics(std::string_view idPrefix, const std::vector<DialogueId> &topics) {
     setCount(std::ssize(topics));
     _topics.clear();
-    _needsCurrent = true;
     for (int i = 0; i < count(); i++) {
         Topic &topic = *_topics.emplace_back(std::make_unique<Topic>());
         topic.button.setId(fmt::format("{}{}", idPrefix, i));
@@ -63,11 +61,8 @@ void TopicListWidget::setTexts(const std::vector<std::string> &texts) {
         topic.label.setVisible(topic.shown);
         setEntryEnabled(i, topic.shown);
     }
-    if (auto first = std::ranges::find(_topics, true, [](const auto &topic) { return topic->shown; }); _needsCurrent && first != _topics.end()) {
-        if (currentIndex() < 0)
-            setCurrentIndex(first - _topics.begin());
-        _needsCurrent = false;
-    }
+    if (currentIndex() < 0)
+        setCurrentIndex(nextIndex(NAVIGATION_DOWN));
     updateRows();
 }
 
