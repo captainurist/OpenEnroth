@@ -10,12 +10,7 @@
 #include "Engine/Party.h"
 #include "Engine/Tables/QuestTable.h"
 
-#include "Library/Color/ColorTable.h"
-
 #include "Media/Audio/AudioPlayer.h"
-
-static constexpr Color ui_book_quests_title_color = colorTable.White;
-static constexpr Color ui_book_quests_text_color = colorTable.White;
 
 QuestBookScreen::QuestBookScreen() :
     BookScreen(BOOK_QUESTS, assets->getIcon("sbquiknot")) {
@@ -31,7 +26,7 @@ QuestBookScreen::QuestBookScreen() :
         if (pParty->_questBits[i] && !pQuestTable[i].empty())
             _activeQuestsIdx.push_back(i);
 
-    setTitle(std::string(localization->str(LSTR_CURRENT_QUESTS)), ui_book_quests_title_color, Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));
+    setTitle(std::string(localization->str(LSTR_CURRENT_QUESTS)), Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));
     showPage();
 }
 
@@ -58,7 +53,7 @@ void QuestBookScreen::showPage() {
     std::vector<std::string> quests;
     for (int i = _startingQuestIdx; i < _activeQuestsIdx.size(); i++)
         quests.push_back(pQuestTable[_activeQuestsIdx[i]]);
-    _currentPageQuests = showEntries(quests, ui_book_quests_text_color);
+    _currentPageQuests = showEntries(quests);
     _previousPageTab->setChecked(_startingQuestIdx == 0);
     _nextPageTab->setChecked(_startingQuestIdx + _currentPageQuests >= _activeQuestsIdx.size());
 }

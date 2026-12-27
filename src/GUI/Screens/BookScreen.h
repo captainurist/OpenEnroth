@@ -68,8 +68,7 @@ class BookScreen : public InGameScreen {
     Button *addButton(Pointi position, Sizei size, InputAction action, std::string_view hint);
 
     /**
-     * Adds a tab on the side of the pages, a button with the tab's art: up while it can act, and down, a bit to the
-     * right, while it's pressed or checked. The book checks a tab while it can't act.
+     * Adds a tab on the side of the pages. It shows `down` while it's pressed or can't act, else `up`.
      *
      * @param position                  Top left corner of the button on the pages.
      * @param size                      Size of the button.
@@ -97,20 +96,17 @@ class BookScreen : public InGameScreen {
 
     /**
      * @param text                      Title of the pages.
-     * @param color                     Its color.
      * @param area                      Part of the pages it's centered in, and the top of the title.
      */
-    void setTitle(std::string text, Color color, const Recti &area);
+    void setTitle(std::string text, const Recti &area);
 
     /**
-     * Shows entries from the first one on until one crosses the end of the page, with a divider under each entry
-     * before that one.
+     * Shows the entries that fit on the page, at least the first, each with a divider under it.
      *
      * @param entries                   Texts of the entries.
-     * @param color                     Color of their text.
      * @return                          How many entries are shown.
      */
-    int showEntries(const std::vector<std::string> &entries, Color color);
+    int showEntries(const std::vector<std::string> &entries);
 
  protected:
     std::shared_ptr<GraphicsImage> ui_book_button8_off;

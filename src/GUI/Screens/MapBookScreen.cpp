@@ -11,7 +11,6 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-static constexpr Color ui_book_map_title_color = colorTable.White;
 static constexpr Color ui_book_map_coordinates_color = colorTable.White;
 
 static constexpr Recti MAP_RECT(89, 41, 264, 264); // The map on the pages.
@@ -76,7 +75,7 @@ MapBookScreen::MapBookScreen() :
     _coordinates.setText(localization->format(LSTR_X_D_Y_D, static_cast<int>(pParty->pos.x), static_cast<int>(pParty->pos.y)));
     view()->addChild(&_coordinates, {MAP_RECT.x, 320});
     if (engine->_currentLoadedMapId != MAP_INVALID)
-        setTitle(pMapTable->pInfos[engine->_currentLoadedMapId].name, ui_book_map_title_color, Recti(MAP_RECT.x, 12, MAP_RECT.w, 0));
+        setTitle(pMapTable->pInfos[engine->_currentLoadedMapId].name, Recti(MAP_RECT.x, 12, MAP_RECT.w, 0));
 }
 
 bool MapBookScreen::wheelEvent(const PlatformWheelEvent *event) {

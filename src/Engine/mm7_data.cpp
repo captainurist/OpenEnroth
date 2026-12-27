@@ -2244,7 +2244,6 @@ Duration ItemEnchantmentTimer;
 unsigned int uNumBlueFacesInBLVMinimap;
 std::array<uint16_t, 50> pBlueFacesInBLVMinimapIDs;
 
-
 int uCurrentHouse_Animation;
 std::string branchless_dialogue_str;
 int npcIdToDismissAfterDialogue;

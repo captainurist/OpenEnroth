@@ -19,6 +19,7 @@ class InGameScreen : public Screen {
     virtual ~InGameScreen() override;
 
     virtual void close() override;
+    virtual void escape() override = 0;
 
     /**
      * @return                          What `page()` shows over the 3D view.

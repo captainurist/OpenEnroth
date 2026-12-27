@@ -11,12 +11,7 @@
 #include "Engine/Party.h"
 #include "Engine/Tables/AutonoteTable.h"
 
-#include "Library/Color/ColorTable.h"
-
 #include "Media/Audio/AudioPlayer.h"
-
-static constexpr Color ui_book_autonotes_title_color = colorTable.White;
-static constexpr Color ui_book_autonotes_text_color = colorTable.White;
 
 AutonoteType autonoteBookDisplayType;
 
@@ -66,7 +61,7 @@ AutonotesBookScreen::AutonotesBookScreen() :
         _noteTabs.push_back({button, tab.type});
     }
 
-    setTitle(std::string(localization->str(LSTR_AUTO_NOTES)), ui_book_autonotes_title_color, Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));
+    setTitle(std::string(localization->str(LSTR_AUTO_NOTES)), Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));
     recalculateCurrentNotesTypePages();
 }
 
@@ -114,7 +109,7 @@ void AutonotesBookScreen::showPage() {
     std::vector<std::string> notes;
     for (int i = _startingNotesIdx; i < _activeNotesIdx.size(); i++)
         notes.push_back(pAutonoteTxt[_activeNotesIdx[i]].pText);
-    _currentPageNotes = showEntries(notes, ui_book_autonotes_text_color);
+    _currentPageNotes = showEntries(notes);
     _previousPageTab->setChecked(_startingNotesIdx == 0);
     _nextPageTab->setChecked(_startingNotesIdx + _currentPageNotes >= _activeNotesIdx.size());
 }

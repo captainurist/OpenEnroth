@@ -44,9 +44,7 @@ class GraphicsImage;
  * A screen over it puts pages into them, see `InGameScreen`. What such a page covers takes no input when the page
  * is modal, and isn't drawn when it's opaque.
  *
- * In an interface bigger than vanilla's, the frame grows around the 3D view: the top and left strips repeat, the
- * minimap grows by courses of stones, flagstones take what is left of the right column, and the portraits stay centered
- * on a band of slab with bays. The pieces of the vanilla frame are panels with their controls where the art has them.
+ * In an interface bigger than vanilla's, the frame grows around the 3D view.
  */
 class GameScreen : public Screen {
  public:
@@ -190,7 +188,7 @@ class GameScreen : public Screen {
     ComposedImageWidget _lowerArt;
 
     WheelNotches _wheelNotches;
-    GridWidget _minimapPanel; // The map under its frame, torchlight and wizard eye.
+    StackWidget _minimapPanel; // The map under its frame, torchlight and wizard eye.
     MinimapWidget _minimap;
     ComposedImageWidget _minimapFrame;
     MinimapIconsWidget _minimapIcons;

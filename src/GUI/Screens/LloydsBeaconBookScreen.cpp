@@ -112,7 +112,7 @@ LloydsBeaconBookScreen::LloydsBeaconBookScreen(Pid casterPid, SpellCastFlags cas
 void LloydsBeaconBookScreen::showBeacons() {
     Character *pPlayer = &pParty->pCharacters[_casterPid.id()];
 
-    setTitle(std::string(localization->str(_recallingBeacon ? LSTR_RECALL_BEACON : LSTR_SET_BEACON)), colorTable.White,
+    setTitle(std::string(localization->str(_recallingBeacon ? LSTR_RECALL_BEACON : LSTR_SET_BEACON)),
              Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));
     _setBeacon.setChecked(!_recallingBeacon);
     _recallBeacon.setChecked(_recallingBeacon);

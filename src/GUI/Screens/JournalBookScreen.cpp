@@ -19,7 +19,6 @@
 #include "Utility/String/Format.h"
 #include "Utility/String/Split.h"
 
-static constexpr Color ui_book_journal_title_color = colorTable.White;
 static constexpr Color ui_book_journal_text_color = colorTable.White;
 static constexpr Color ui_book_journal_text_shadow = colorTable.Black;
 
@@ -86,6 +85,6 @@ void JournalBookScreen::showPage() {
     _nextPageTab->setChecked(_currentIdx + 1 >= _pages.size());
 
     std::string title = _pages.empty() ? std::string() : _pages[_currentIdx].title;
-    setTitle(title, ui_book_journal_title_color, Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));
+    setTitle(title, Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));
     _page.setText(_pages.empty() ? std::string() : _pages[_currentIdx].text);
 }

@@ -99,7 +99,7 @@ void BookScreen::addPageTabs(std::string_view idPrefix, Sizei size, LstrId previ
         tab->setRepeat(true);
 }
 
-void BookScreen::setTitle(std::string text, Color color, const Recti &area) {
+void BookScreen::setTitle(std::string text, const Recti &area) {
     if (!_title.parent()) {
         _title.setFont(assets->pFontBookTitle.get());
         _title.setAlignment(LABEL_ALIGN_CENTER);
@@ -108,11 +108,10 @@ void BookScreen::setTitle(std::string text, Color color, const Recti &area) {
         view()->moveChild(&_title, area.topLeft());
     }
     _title.setFixedWidth(area.w);
-    _title.setColor(color);
     _title.setText(std::move(text));
 }
 
-int BookScreen::showEntries(const std::vector<std::string> &entries, Color color) {
+int BookScreen::showEntries(const std::vector<std::string> &entries) {
     for (std::unique_ptr<Label> &label : _entries)
         view()->removeChild(label.get());
     for (std::unique_ptr<ImageWidget> &divider : _dividers)
@@ -132,7 +131,6 @@ int BookScreen::showEntries(const std::vector<std::string> &entries, Color color
         label->setFont(font);
         label->setWordWrap(true);
         label->setFixedWidth(width);
-        label->setColor(color);
         label->setText(text);
         int height = label->textHeight(width);
         if (!_entries.empty() && y + height > pageEnd)

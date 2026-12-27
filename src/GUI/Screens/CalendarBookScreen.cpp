@@ -16,7 +16,6 @@
 
 #include "CalendarBookScreen.h"
 
-static constexpr Color ui_book_calendar_title_color = colorTable.White;
 static constexpr Color ui_book_calendar_time_color = colorTable.Tundora;
 static constexpr Color ui_book_calendar_day_color = colorTable.Tundora;
 static constexpr Color ui_book_calendar_month_color = colorTable.Tundora;
@@ -67,7 +66,7 @@ CalendarBookScreen::CalendarBookScreen() :
     ui_book_calendar_moon_2_2 = assets->getIcon("moon_2");
     ui_book_calendar_moon_full = assets->getIcon("moon_ful");
 
-    setTitle(std::string(localization->str(LSTR_TIME_IN_ERATHIA)), ui_book_calendar_title_color, Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));
+    setTitle(std::string(localization->str(LSTR_TIME_IN_ERATHIA)), Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));
 
     // Rows of a name, a colon and a value, in columns as wide as their text, centered on the parchment.
     GUIFont *font = assets->pFontBookCalendar.get();

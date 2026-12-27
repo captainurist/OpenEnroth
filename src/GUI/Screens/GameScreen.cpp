@@ -348,11 +348,9 @@ GameScreen::GameScreen() {
     _minimapFrame.setTransparentForMouseEvents(true);
     _minimap.layout()->setMargins({20, 18, 15, 0});
     _minimap.setHintFunction(dateTimeText);
-    _minimapPanel.grid()->setColumn(0, {.stretch = 1});
-    _minimapPanel.grid()->setRow(0, {.stretch = 1});
-    _minimapPanel.addChild(&_minimap, 0, 0);
-    _minimapPanel.addChild(&_minimapFrame, 0, 0);
-    _minimapPanel.addChild(&_minimapIcons, 0, 0);
+    _minimapPanel.addChild(&_minimap);
+    _minimapPanel.addChild(&_minimapFrame);
+    _minimapPanel.addChild(&_minimapIcons);
 
     // The compass in its opening in the end of the minimap's frame, and the party buff icons, with the zoom buttons and
     // the hirelings.

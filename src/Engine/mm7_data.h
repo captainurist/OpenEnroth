@@ -68,7 +68,6 @@ extern Duration ItemEnchantmentTimer; // 50C9A8 Timer for enchanting animation f
 extern unsigned int uNumBlueFacesInBLVMinimap;
 extern std::array<uint16_t, 50> pBlueFacesInBLVMinimapIDs;
 
-
 extern int uCurrentHouse_Animation;
 
 extern std::string branchless_dialogue_str;

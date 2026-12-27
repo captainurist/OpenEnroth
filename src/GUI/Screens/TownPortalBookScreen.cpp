@@ -19,7 +19,6 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 
-#include "Library/Color/ColorTable.h"
 #include "Library/Geometry/Rect.h"
 
 #include "OpenScreens.h"
@@ -120,7 +119,7 @@ TownPortalBookScreen::TownPortalBookScreen(Pid casterPid, SpellCastFlags castFla
         view()->addChild(marker.get(), townPortalButtonsPos[i].topLeft() - LEGACY_VIEWPORT.topLeft());
     }
 
-    setTitle(std::string(localization->str(LSTR_TOWN_PORTAL)), colorTable.White, Recti(0, 22, LEGACY_VIEWPORT.w, 0));
+    setTitle(std::string(localization->str(LSTR_TOWN_PORTAL)), Recti(0, 22, LEGACY_VIEWPORT.w, 0));
 }
 
 /**
